@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { LobbyListField } from "./lobby-list-field";
 
 type Choice = Partial<Lobby["options"] & { count: number }>;
 
@@ -68,6 +69,7 @@ export function LobbyCreateDialog({
     const options = gameOptionsForPlayers(definition, settings, count);
     onChange(options, count, entry, { ...options, count });
   };
+  const applyIdea = (next: unknown) => onChange(gameOptionsSchema.parse(definition.options.parse(next)), capacity, entry, {});
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent aria-describedby={undefined} className="w-[min(28rem,calc(100%-2rem))]">
       <DialogTitle>{editing ? "Editar partida" : "Configurar sala"}</DialogTitle>
@@ -100,12 +102,17 @@ export function LobbyCreateDialog({
           </fieldset>}
           {visibleSettings(definition, settings).map(field => {
             const value = settingValue(settings, field.key);
-            const change = (next: string | boolean) => {
+            const change = (next: string | boolean | string[]) => {
               const choice = { ...field.reset, [field.key]: next };
               const options = gameOptionsSchema.parse(definition.options.parse({ ...settings, ...choice }));
               const count = Math.min(capacity, definition.maxPlayers(options));
               onChange(options, count, entry, { ...choice, count });
             };
+            if (field.type === "list" && field.list) return <LobbyListField key={field.key} label={field.label} rules={field.list}
+              items={Array.isArray(value) ? value : []} ideas={editing ? definition.ideas?.read(settings) ?? [] : []}
+              onChange={next => change(next)}
+              onAccept={name => applyIdea(definition.ideas!.accept(settings, name))}
+              onDismiss={name => applyIdea(definition.ideas!.dismiss(settings, name))} />;
             if (field.presentation === "segmented") {
               return <fieldset key={field.key} className="min-w-0" aria-label={field.ariaLabel}>
                 <legend className="mb-2 text-sm font-semibold">{field.label}</legend>

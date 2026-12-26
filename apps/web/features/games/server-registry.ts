@@ -3,6 +3,7 @@ import type {GameId} from "@croebet/shared";
 import {getInitialMatches,type InitialMatches} from "./server-matches";
 
 export const gameServerLoaders:Record<GameId,(code:string|undefined)=>Promise<InitialMatches>>={
+ adedonha:code=>getInitialMatches(code,"adedonha"),
  codenames:code=>getInitialMatches(code,"codenames"),
  hexisland:code=>getInitialMatches(code,"hexisland"),
  solo:code=>getInitialMatches(code,"solo"),

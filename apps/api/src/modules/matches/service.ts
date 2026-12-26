@@ -561,8 +561,8 @@ export async function kickMatch(pool: Pool, actor: string, sessionHash: string, 
     return response;
   }, true);
 }
-type LobbyAction = "join"|"leave"|"close"|"start"|"update"|"confirm-entry"|"keep-open"|"reset-board"|"choose-team"|"choose-master"|"set-master-slots";
-type LobbyInput = { commandId: string; expectedVersion?: number; entryAmount?: number; masterSlots?: number; guessSeconds?: number | null; team?: CodenamesTeam | null; claim?: boolean } | UpdateLobby;
+type LobbyAction = "join"|"leave"|"close"|"start"|"update"|"suggest"|"confirm-entry"|"keep-open"|"reset-board"|"choose-team"|"choose-master"|"set-master-slots";
+type LobbyInput = { commandId: string; name?: string; expectedVersion?: number; entryAmount?: number; masterSlots?: number; guessSeconds?: number | null; team?: CodenamesTeam | null; claim?: boolean } | UpdateLobby;
 export async function lobbyAction(pool: Pool, actor: string, sessionHash: string, code: string, kind: LobbyAction, input: LobbyInput) {
   return matchTransaction(pool,actor,sessionHash,async(client)=>{
     const found=await client.query<Row>("select * from game_matches where code=$1 for update",[code]); const row=found.rows[0];
@@ -619,6 +619,13 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
       if(row.version!==input.expectedVersion || Number(row.entry_amount)!==input.entryAmount || !input.entryAmount)throw new MatchError("VERSION_CONFLICT",409,"O valor ou a sala mudou. Confira e confirme novamente.");
       await client.query("update game_match_players set confirmed_entry_amount=$3 where match_id=$1 and user_id=$2",[row.id,actor,input.entryAmount]);
       row.version++;
+    } else if(kind==="suggest") {
+      if(!member)throw new MatchError("NOT_A_PARTICIPANT",403,"Entre na sala para sugerir.");
+      const ideas=getGameDefinition(row.game_slug)?.ideas;
+      if(!ideas)throw new MatchError("ACTION_UNAVAILABLE",409,"Este jogo não recebe sugestões.");
+      const suggested=ideas.add(row.options,"name" in input ? input.name ?? "" : "",member.displayName || member.username);
+      if(!suggested)throw new MatchError("IDEA_UNAVAILABLE",409,"Essa sugestão já está na sala ou a lista está cheia.");
+      row.options=definition.options.parse(suggested); row.version++;
     } else if(kind==="leave") {
       if(!member && !(row.development && row.owner_id===actor)) throw new MatchError("NOT_FOUND",404,"Você não está nesta sala.");
       await client.query("delete from game_match_players where match_id=$1 and (user_id=$2 or (kind='guest' and controller_id=$2))",[row.id,actor]);
@@ -992,7 +999,7 @@ export async function commandMatch(pool: Pool, actor: string, sessionHash: strin
     await authorizeRoomAccess(client,row,actor);
     if (abandon && driver.membership) throw new MatchError("ACTION_UNAVAILABLE",409,"Saia pela sala para liberar seu papel.");
     const state=driver.parse(row.state);
-    if(!driver.human(state,member.seat))throw new MatchError("PARTICIPATION_ENDED",403,"Um bot já controla sua vaga.");
+    if(!driver.human(state,member.seat))throw new MatchError("PARTICIPATION_ENDED",403,getGameDefinition(row.game_slug)?.leaveEmptiesSeat?"Você já saiu desta partida.":"Um bot já controla sua vaga.");
     if(!abandon) {
       const enabled=await client.query("select 1 from games where id=$1 and enabled=true for share",[row.game_id]);
       if(!enabled.rows[0]) throw new MatchError("NOT_FOUND",404,"Jogo indisponível.");

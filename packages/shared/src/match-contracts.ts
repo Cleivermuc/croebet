@@ -26,6 +26,8 @@ export const lobbyCommandSchema = z.object({ commandId: z.uuid() }).strict();
 export const updateLobbySchema = z.object({ commandId: z.uuid(), expectedVersion: integer.positive(), capacity: integer.min(2).max(12), options: gameOptionsSchema, entryAmount: integer.min(0).default(0) }).strict();
 export type UpdateLobby = z.infer<typeof updateLobbySchema>;
 export const confirmEntrySchema = z.object({ commandId: z.uuid(), expectedVersion: integer.positive(), entryAmount: integer.positive() }).strict();
+/** Proposes an item for the list declared by the game. The host accepts it by editing the lobby. */
+export const lobbyIdeaSchema = z.object({ commandId: z.uuid(), name: z.string().trim().min(1).max(80) }).strict();
 export type ConfirmEntry = z.infer<typeof confirmEntrySchema>;
 export const matchPayoutSchema = z.object({ seat, amount: integer.min(0), house: z.boolean() }).strict();
 export const matchEconomyFields = { entryAmount: integer.min(0).default(0), potTotal: integer.min(0).default(0), payouts: z.array(matchPayoutSchema).max(12).default([]), settlement: z.enum(["pending", "paid", "refunded"]).nullable().default(null) };

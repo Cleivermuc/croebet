@@ -73,7 +73,12 @@
   --animate-codenames-deal: codenames-deal 320ms both;
   --animate-codenames-reveal: codenames-reveal 420ms both;
   --animate-codenames-finish: codenames-finish 340ms both;
+  --animate-adedonha-star: adedonha-star 400ms 500ms ease-out both;
   --animate-codenames-assassin: codenames-reveal 420ms both, codenames-alarm 520ms 310ms ease-out;
+
+  @keyframes adedonha-star {
+    from { opacity: 0; scale: 0.3; rotate: -50deg; }
+  }
 
   @keyframes codenames-arrive {
     from { opacity: 0; translate: 0 0.3rem; }

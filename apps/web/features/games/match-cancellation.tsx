@@ -3,7 +3,7 @@ import { ProfileLink } from "@/features/profile/profile-link";
 import {useEffect, useState} from "react";
 import {LogOut} from "lucide-react";
 import {toast} from "sonner";
-import {cancellationDurationSeconds, commandResultSchema,type Match} from "@croebet/shared";
+import {cancellationDurationSeconds, commandResultSchema,type Match, getGameDefinition } from "@croebet/shared";
 import {randomUUID} from "@/lib/uuid";
 import {managementRequest} from "@/features/admin/management-api";
 import {useSession} from "@/features/auth/session-context";
@@ -11,7 +11,7 @@ import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogClose,DialogTrigger} from "@/components/ui/dialog";
 
-type CancellationMatch=Pick<Match,"code"|"version"|"participants"|"entryAmount"|"cancellation"|"development">;
+type CancellationMatch=Pick<Match,"code"|"version"|"game"|"participants"|"entryAmount"|"cancellation"|"development">;
 export const cancellationRules = "Uma recusa mantém a partida. Se todos aprovarem, ela encerra na hora. Ao fim de 60 segundos, encerra se mais da metade dos jogadores elegíveis tiver aprovado. As entradas são devolvidas no abandono coletivo.";
 
 export async function proposeCancellation(match: Pick<Match, "code" | "version">) {
@@ -82,8 +82,10 @@ export function MatchExitControl({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const buttonLabel = label ?? (onEndTest ? "Encerrar teste" : "Sair da partida");
+  const emptiesSeat = getGameDefinition(match.game)?.leaveEmptiesSeat;
   const descriptions = [
-    onIndividual && (match.development ? "Abandonar sozinho entrega sua vaga a um bot e a partida continua para os demais."
+    onIndividual && (emptiesSeat ? `Abandonar sozinho deixa sua vaga sem jogador${match.entryAmount > 0 ? " e você perde sua entrada" : ""}.`
+      : match.development ? "Abandonar sozinho entrega sua vaga a um bot e a partida continua para os demais."
       : match.entryAmount > 0 ? "Abandonar sozinho entrega sua vaga a um bot e você perde sua entrada."
         : "Abandonar sozinho entrega sua vaga a um bot."),
     canPropose && cancellationRules,

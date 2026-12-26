@@ -1,6 +1,7 @@
 "use client";
 
 import { SeatOutline } from "./seat-outline";
+import { LobbyIdeaDialog } from "./lobby-idea";
 import { gameUrl } from "./game-url";
 import { MatchExitControl } from "./match-cancellation";
 import { managementRequest } from "@/features/admin/management-api";
@@ -975,6 +976,7 @@ export function LobbyScreen({
           const deckTooSmall = dixitLimit !== undefined &&
             (dixitLimit === 0 || lobby.participants.length + lobby.bots > dixitLimit);
           const displayedCapacity = Math.max(filled, seatLimit);
+          const ideas = definition.ideas?.read(lobby.options).length ?? 0;
 
           const nextSeat = filled;
           const canJoin = !active && !lobby.onlyBots && (!lobby.development || permissions.canTestGames || reserved);
@@ -1007,7 +1009,9 @@ export function LobbyScreen({
                     ? "Jogadores offline"
                     : !allConfirmed
                       ? "Aguardando confirmações"
-                      : undefined)
+                      : ideas > 0
+                        ? `${ideas} ${ideas === 1 ? "sugestão para revisar" : "sugestões para revisar"}`
+                        : undefined)
               : joined && (lobby.entryAmount === 0 || confirmed)
                 ? "Aguardando o host"
                 : undefined;
@@ -1300,6 +1304,8 @@ export function LobbyScreen({
                           Sair
                         </Button>
 
+                        {definition.ideas && <LobbyIdeaDialog code={lobby.code} label={definition.ideas.label}
+                          disabled={busy || !connected} onLobbyChange={acceptLobby} />}
                         {continuous && <Button className="bg-tertiary text-white" onClick={() => openMatch(lobby.code)}>Abrir sala</Button>}
                         {lobby.entryAmount > 0 && !confirmed ? (
                           <Button

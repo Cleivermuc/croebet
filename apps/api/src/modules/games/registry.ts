@@ -13,6 +13,7 @@ import { dixit } from "./social/dixit.ts";
 import { prepareDixitSetup } from "./dixit-deck.ts";
 import { government } from "./social/government.ts";
 
+import { adedonhaDriver } from "./adedonha/driver.ts";
 import { codenamesDriver } from "./codenames/driver.ts";
 
 const drivers: Record<GameId,MatchDriver<GameView,GameEngineAction>> = {
@@ -27,6 +28,7 @@ const drivers: Record<GameId,MatchDriver<GameView,GameEngineAction>> = {
   // Keep the persisted rules ID for existing illustrated matches.
   dixit: { ...socialDriver(dixit, 2), prepareSetup: prepareDixitSetup },
   "secret-hitler":socialDriver(government),
+  adedonha:adedonhaDriver,
 };
 export function gameDriver(game:GameId) { return drivers[game]; }
 

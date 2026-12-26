@@ -6,18 +6,23 @@ import { coupOptionsSchema, coupReactionSecondsSchema, socialActionSchema, socia
 import { flip7OptionsSchema, flip7ActionSchema, flip7EventActionSchema, flip7ViewSchema } from "./flip7.js";
 import { soloOptionsSchema, soloActionSchema, soloViewSchema } from "./solo.js";
 import { loveOptionsSchema, loveActionSchema, loveViewSchema } from "./love-letter.js";
+import { adedonhaActionSchema, adedonhaCategoryLimits, adedonhaCategorySchema, adedonhaAnswerSeconds, adedonhaKey, adedonhaMinPlayers, adedonhaOptionsSchema, adedonhaRatingSeconds, adedonhaRounds, adedonhaViewSchema } from "./adedonha.js";
 import { spyfallMaxPlayers, spyfallTableActionSchema, spyfallTableOptionsSchema, spyfallTableViewSchema } from "./spyfall.js";
 
 import { codenamesActionSchema, codenamesOptionsSchema, codenamesViewSchema, type CodenamesAction } from "./codenames.js";
 
 export type SettingField = {
   key: string; label: string; ariaLabel?: string; badgeLabel?:string; badgeVariant?:"default"|"secondary";
-  type: "select" | "switch";
+  /** `list` edits a set of short texts, such as the categories of a match. */
+  type: "select" | "switch" | "list";
   presentation?: "segmented";
   description?: string;
   choices?: {value:string;label:string;shortLabel?:string}[];
   visibleWhen?: {key:string;value:string};
   reset?: Record<string,boolean>;
+  /** Values that never change the number of seats stay out of the configuration search. */
+  affectsSeats?: false;
+  list?: { item: z.ZodType<string>; min: number; max: number; length: number; addLabel: string };
 };
 export type GameMedia = {
   /** Efeito padrão de movimento de carta (compra, troca, roubo). */
@@ -29,11 +34,15 @@ export type GameMedia = {
 };
 export type GameDefinition = {
   casual?: { only?: boolean; botDifficulty?: boolean; chooseCapacity?: boolean };
+  /** People in the lobby can propose an item for a `list` setting; the host decides. */
+  ideas?: { label: string; add: (options: unknown, name: string, by: string) => unknown; accept: (options: unknown, name: string) => unknown; dismiss: (options: unknown, name: string) => unknown; read: (options: unknown) => { name: string; by: string }[] };
   options: z.ZodType; action: z.ZodType; view: z.ZodType;
-  defaults: Record<string,string|boolean>;
+  defaults: Record<string,string|boolean|string[]>;
   developmentOnly: boolean; beta?: boolean; croins: boolean; replay: boolean; kickDuringPlay:boolean; media:GameMedia;
   ranked?: boolean;
   bots?: boolean;
+  /** Nobody takes over a seat that leaves the match. */
+  leaveEmptiesSeat?: true;
   developmentLobbyBots?: boolean;
   continuous?: boolean;
   minPlayers: number; maxPlayers: (options:unknown)=>number;
@@ -124,15 +133,48 @@ export const gameDefinitions = {
   },
   dixit: { ...socialDefinition("dixit"), developmentOnly: false, beta: true },
   "secret-hitler": socialDefinition("secret-hitler"),
+  adedonha: {
+    options: adedonhaOptionsSchema, action: adedonhaActionSchema, view: adedonhaViewSchema,
+    defaults: { mode: "adedonha" }, developmentOnly: false, croins: true, replay: true, kickDuringPlay: false, bots: false, leaveEmptiesSeat: true,
+    media: { card: false, turn: false, reason: "Todos escrevem e votam ao mesmo tempo, sem cartas nem vez." },
+    minPlayers: adedonhaMinPlayers, maxPlayers: () => 12,
+    ideas: {
+      label: "Sugerir categoria",
+      read: options => adedonhaOptionsSchema.parse(options).ideas,
+      add: (options, name, by) => {
+        const current = adedonhaOptionsSchema.parse(options), idea = adedonhaCategorySchema.parse(name);
+        if ([...current.categories, ...current.ideas.map(item => item.name)].some(item => adedonhaKey(item) === adedonhaKey(idea))) return null;
+        return current.ideas.length < adedonhaCategoryLimits.ideas ? { ...current, ideas: [...current.ideas, { name: idea, by }] } : null;
+      },
+      accept: (options, name) => {
+        const current = adedonhaOptionsSchema.parse(options);
+        return { ...current, categories: [...current.categories, name], ideas: current.ideas.filter(item => item.name !== name) };
+      },
+      dismiss: (options, name) => {
+        const current = adedonhaOptionsSchema.parse(options);
+        return { ...current, ideas: current.ideas.filter(item => item.name !== name) };
+      },
+    },
+    settings: [
+      { key: "rounds", label: "Rodadas", type: "select", affectsSeats: false,
+        choices: adedonhaRounds.map(value => ({ value, label: value === "1" ? "1 rodada" : `${value} rodadas` })) },
+      { key: "answerSeconds", label: "Tempo para responder", type: "select", affectsSeats: false,
+        choices: adedonhaAnswerSeconds.map(value => ({ value, label: `${value} s` })) },
+      { key: "ratingSeconds", label: "Tempo para avaliar", description: "Por categoria.", type: "select", affectsSeats: false,
+        choices: adedonhaRatingSeconds.map(value => ({ value, label: `${value} s`, shortLabel: `Avaliação ${value} s` })) },
+      { key: "categories", label: "Categorias", type: "list", affectsSeats: false,
+        list: { item: adedonhaCategorySchema, ...adedonhaCategoryLimits, addLabel: "Nova categoria" } },
+    ],
+  },
 } satisfies Record<string,GameDefinition>;
 export const gameIdSchema=z.enum(Object.keys(gameDefinitions) as [keyof typeof gameDefinitions,...(keyof typeof gameDefinitions)[]]);
 export type GameId=z.infer<typeof gameIdSchema>;
-export const gameOptionsSchema=z.union([skullOptionsSchema,flip7OptionsSchema,loveOptionsSchema,soloOptionsSchema,socialOptionsSchema,coupOptionsSchema,codenamesOptionsSchema,spyfallTableOptionsSchema,hexislandOptionsSchema]);
-export const gameActionSchema=z.union([flip7ActionSchema,loveActionSchema,soloActionSchema,socialActionSchema,codenamesActionSchema,spyfallTableActionSchema,hexislandActionSchema]);
+export const gameOptionsSchema=z.union([adedonhaOptionsSchema,skullOptionsSchema,flip7OptionsSchema,loveOptionsSchema,soloOptionsSchema,socialOptionsSchema,coupOptionsSchema,codenamesOptionsSchema,spyfallTableOptionsSchema,hexislandOptionsSchema]);
+export const gameActionSchema=z.union([adedonhaActionSchema,flip7ActionSchema,loveActionSchema,soloActionSchema,socialActionSchema,codenamesActionSchema,spyfallTableActionSchema,hexislandActionSchema]);
 export type GameOptions=z.infer<typeof gameOptionsSchema>;
 export type GameAction=z.infer<typeof gameActionSchema>;
-export type GameEngineAction=GameAction|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
-export const gameViewSchema=z.union([flip7ViewSchema,loveViewSchema,soloViewSchema,socialViewSchema,codenamesViewSchema,spyfallTableViewSchema,hexislandViewSchema]);
+export type GameEngineAction=GameAction|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"|"adedonha-timeout"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
+export const gameViewSchema=z.union([adedonhaViewSchema,flip7ViewSchema,loveViewSchema,soloViewSchema,socialViewSchema,codenamesViewSchema,spyfallTableViewSchema,hexislandViewSchema]);
 export const gameEventActionSchema=z.union([flip7EventActionSchema,loveActionSchema,soloActionSchema]);
 export type GameView=z.infer<typeof gameViewSchema>;
 export function getGameDefinition(slug:string):GameDefinition|null {
@@ -166,7 +208,7 @@ function playerConfigurations(definition:GameDefinition,options:unknown):GameOpt
   for(let index=0;index<configurations.length;index++){
     const current=configurations[index];
     for(const field of visibleSettings(definition,current)){
-      if(field.type!=="select")continue;
+      if(field.type!=="select" || field.affectsSeats===false)continue;
       for(const choice of field.choices ?? []){
         if(settingValue(current,field.key)===choice.value)continue;
         const parsed=definition.options.safeParse({...current,...field.reset,[field.key]:choice.value});
@@ -190,6 +232,7 @@ export function gameOptionsForPlayers(definition:GameDefinition,options:unknown,
 export function gameSettingBadges(definition:GameDefinition,options:unknown):{label:string;variant:"default"|"secondary"}[] {
   return visibleSettings(definition,options).flatMap(field=>{
     const value=settingValue(options,field.key) ?? definition.defaults[field.key];
+    if(field.type==="list")return Array.isArray(value)?[{label:`${value.length} ${field.label.toLowerCase()}`,variant:"secondary" as const}]:[];
     const label=field.type==="switch"?(value?field.badgeLabel ?? field.label:null):field.choices?.find(c=>c.value===value);
     if(!label)return [];
     return [{label:typeof label==="string"?label:label.shortLabel ?? label.label,variant:field.badgeVariant ?? "secondary"}];

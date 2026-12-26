@@ -21,6 +21,8 @@ export type GameResultSummary = {
   teamWinner?: string;
   teams?: { name: string; remaining: number; winner: boolean }[];
   scoreLabel: string;
+  /** Replaces the sentence about the winners, for matches that end without one. */
+  message?: string;
   scoreIcon?: LucideIcon;
   /** Overrides the standings heading; defaults to "Placar final". */
   standingsTitle?: string;
@@ -53,7 +55,7 @@ export function GameResult({ result, match }: { result: GameResultSummary; match
     <DialogTitle>Resultado da partida</DialogTitle>
     <div className="my-4 grid justify-items-center gap-2 text-center">
       {!result.teams && <div className="flex flex-wrap justify-center gap-3">{winners.map(player => <div className="relative" key={player.seat}><ProfileLink profile={identity(player)} className="block" aria-label={player.name}><ProfileAvatar profile={identity(player)} size="lg" /></ProfileLink><span className="pointer-events-none absolute -bottom-1 -left-1 grid size-6 place-items-center rounded-full bg-brand text-white"><Trophy className="size-3.5" aria-hidden="true" /></span></div>)}</div>}
-      <DialogDescription className="text-lg text-foreground">{result.teams ? <strong>{result.teamWinner ? `${result.teamWinner} venceu a partida!` : "Partida encerrada."}</strong> : <><span className="font-semibold">{winners.map((player, index) => <span key={player.seat}>{index > 0 && " e "}<ProfileLink profile={identity(player)}>{player.name}</ProfileLink></span>)}</span> {winners.length > 1 ? "venceram a partida!" : "venceu a partida!"}</>}</DialogDescription>
+      <DialogDescription className="text-lg text-foreground">{result.message ? result.message : result.teams ? <strong>{result.teamWinner ? `${result.teamWinner} venceu a partida!` : "Partida encerrada."}</strong> : <><span className="font-semibold">{winners.map((player, index) => <span key={player.seat}>{index > 0 && " e "}<ProfileLink profile={identity(player)}>{player.name}</ProfileLink></span>)}</span> {winners.length > 1 ? "venceram a partida!" : "venceu a partida!"}</>}</DialogDescription>
     </div>
     <dl className={cn("grid grid-cols-2 divide-x divide-contrast/12 bg-contrast/6 rounded-2xl p-4 mb-4", !!match?.entryAmount && "grid-cols-3")}>
       <div className="grid content-start justify-items-center gap-1 px-2 text-center"><dt className="flex items-center gap-2 text-sm text-muted">Duração</dt><dd className="font-semibold tabular-nums">{resultDuration(match?.durationSeconds)}</dd></div>

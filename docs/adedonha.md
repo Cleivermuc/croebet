@@ -1,0 +1,79 @@
+# Adedonha
+
+Jogo de stop (adedanha) para grupos, pensado para quem joga conversando numa ligação. A cada rodada sorteia-se uma letra, todos escrevem ao mesmo tempo uma palavra por categoria e depois julgam as respostas dos outros. Usa a [base compartilhada dos jogos](backend-architecture.md#base-compartilhada-dos-jogos).
+
+## Sala
+
+| Configuração | Limites | Padrão |
+| --- | --- | --- |
+| Jogadores | 3 a 12, sem bots | 3 vagas |
+| Rodadas | 1 a 10 | 3 |
+| Tempo para responder | 30 a 180 s, de 15 em 15 | 60 s |
+| Tempo para avaliar, por categoria | 15 a 90 s, de 15 em 15 | 30 s |
+| Categorias | 4 a 12, até 24 caracteres, sem repetição | Nome, Animal, Lugar, Comida, Objeto, Filme ou série |
+| Entrada em Croins | opcional, mesmas regras de [economia das partidas](backend-architecture.md#economia-das-partidas) | 5 quando ligada |
+
+Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e o host aceita ou recusa cada uma na configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
+
+## Rodada
+
+1. **Sorteio:** a letra aparece por 2,5 s. K, W, X e Y ficam fora, e a letra não se repete na partida.
+2. **Respostas:** cada pessoa vê só o que escreveu e o contador de campos preenchidos dos outros. O texto é salvo durante a digitação e volta se a página for recarregada. O campo avisa quando a palavra não começa com a letra.
+3. **Stop:** só é aceito com todas as categorias válidas. Uma resposta é válida quando começa com a letra e tem ao menos duas letras.
+4. **Entrega:** após o Stop ou o fim do tempo, a mesa espera as respostas de todos por até 5 s e avança assim que chegam. Vale o que estava escrito. Resposta inválida conta como vazia.
+5. **Avaliação, uma categoria por vez:** as palavras aparecem embaralhadas e sem autor. Todas começam como válidas e a pessoa marca as que reprova. Ninguém vota na própria palavra. A etapa fecha quando todos com algo a julgar confirmam, ou no fim do tempo.
+6. **Revelação:** autores e resultado aparecem por 2 s, sem pontos.
+7. **Placar da rodada:** avança quando todos tocam em "Estou pronto" ou após 12 s. A última rodada vai direto ao resultado.
+
+Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam uma única carta.
+
+## Votação e pontos
+
+- A palavra vale quando os votos a favor são maioria. No empate, zera. Em mesa de 3, um voto contra um derruba a palavra.
+- Sem nenhum voto, a palavra vale.
+- Marcação feita e não confirmada conta quando o tempo acaba. Quem não marcou nem confirmou não vota.
+
+| Situação | Pontos |
+| --- | --- |
+| Válida e única | 10 |
+| Válida e repetida | 5 |
+| Especial: única, com mais de 10 letras e aprovada por todos os que podiam votar | 15 |
+| Vazia ou anulada | 0 |
+
+Espaços, hífens e pontuação não contam como letras. A especial ganha uma estrela discreta no canto da carta. Se faltar o voto de alguém, vale 10.
+
+O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Os pontos de cada palavra só aparecem quando a partida termina. Vence quem tiver mais pontos; empate divide o pote.
+
+## Abandono e cancelamento
+
+- Quem abandona perde a entrada e a vaga fica sem jogador. A pessoa não responde, não vota e não pode vencer. Palavras já em avaliação continuam na mesa.
+- Com menos de 3 jogadores, a partida é cancelada. Quem ficou divide o pote; a sobra da divisão vai para as primeiras vagas. A partida cancelada não conta no ranking.
+- O abandono coletivo aprovado segue a regra da plataforma e devolve as entradas.
+
+## Privacidade
+
+O servidor projeta o estado por destinatário: respostas em andamento, autoria durante a avaliação, quem reprovou o quê e pontos por palavra não são enviados a quem não pode vê-los. Rascunhos de respostas e de votos ficam fora do replay.
+
+## Implementação
+
+| Parte | Local |
+| --- | --- |
+| Contratos e limites | `packages/shared/src/adedonha.ts` e `game-registry.ts` |
+| Motor e driver | `apps/api/src/modules/games/adedonha/` |
+| Tela | `apps/web/features/games/adedonha/` |
+| Categorias e sugestões na sala | `lobby-list-field.tsx` e `lobby-idea.tsx` em `apps/web/features/games/` |
+| Catálogo | migration [0080_adedonha](../apps/api/drizzle/0080_adedonha.sql) |
+| Testes | `apps/api/tests/adedonha.test.mjs` e `tests/integration/adedonha.test.mjs` |
+
+O motor é dono dos prazos. O driver usa `deferredAutomaticMs` e `concurrentActions`, porque todos agem ao mesmo tempo, e cada comando é preso à rodada e à etapa.
+
+## Implantação
+
+Aplique a migration antes de subir a API e o web. O jogo é cadastrado desativado: envie a capa e ative em Admin → Jogos. Para voltar a uma release sem o módulo, encerre antes as salas e partidas de Adedonha e preserve a migration.
+
+## Pendente
+
+- Confirmar a regra do empate em mesas pequenas.
+- E2E da tela.
+- Modo transmissão, para esconder as respostas de quem compartilha a tela.
+- Fora da primeira versão: dicionário e chat próprio.

@@ -13,7 +13,7 @@ import {gameUrl} from "./game-url";
 export function GameScreen({slug,game,initial,rankings}:{slug:string;game:GameRecord|null;initial:InitialMatches;rankings?:GameRankings}){
  const router=useRouter();
  const id=gameIdSchema.parse(initial.replay?.match.game ?? game?.moduleId ?? slug);
- const Entry=gamePresentations[id].Entry;
+ const {Entry,rules}=gamePresentations[id];
  if(Entry)return <Entry game={game} initial={initial} rankings={rankings}/>;
  if(initial.replay){
   const replay=initial.replay;
@@ -23,5 +23,5 @@ export function GameScreen({slug,game,initial,rankings}:{slug:string;game:GameRe
  if(!game)return null;
  if(initial.unavailable)return <div role="alert" className="space-y-4"><p>{initial.error}</p><Button onClick={()=>router.refresh()}>Tentar novamente</Button></div>;
  if(initial.match)return <GameSession key={initial.revision} game={game} initialRoom={initial.match}/>;
- return <LobbyScreen key={initial.revision} game={game} initial={initial} rankings={rankings}/>;
+ return <LobbyScreen key={initial.revision} game={game} initial={initial} rankings={rankings} rules={rules}/>;
 }

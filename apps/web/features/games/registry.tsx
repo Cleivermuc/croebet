@@ -7,9 +7,10 @@ import {presentation as loveLetter} from "./love-letter/module";
 import {presentation as spyfall} from "./spyfall/table";
 import {presentation as codenames} from "./codenames/module";
 import {presentation as social} from "./social/module";
+import {presentation as adedonha} from "./adedonha/module";
 import {presentation as hexisland} from "./hexisland/presentation";
 
 export const gamePresentations:Record<GameId,GamePresentation>={
-  flip7, codenames, "love-letter":loveLetter, solo, spyfall, hexisland,
+  flip7, codenames, "love-letter":loveLetter, solo, spyfall, hexisland, adedonha,
   skull: social, coup: social, dixit: social, "secret-hitler": social,
 };

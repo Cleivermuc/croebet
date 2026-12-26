@@ -34,7 +34,7 @@ function fixture(game, rulesVersion=gameDriver(game).rulesVersion){
  }};
  return {driver,ids,row,events,receipts,pool:{connect:async()=>client}};
 }
-for(const game of Object.keys(gameDefinitions).filter(game => !gameDefinitions[game].continuous && game !== "spyfall")){
+for(const game of Object.keys(gameDefinitions).filter(game => !gameDefinitions[game].continuous && game !== "spyfall" && game !== "adedonha")){
  test(`${game}: mesmo executor cria, automatiza e conclui bots sem alterar o estado inicial`,()=>{
   const definition=gameDefinitions[game],driver=gameDriver(game);
   const setup=Array.from({length:definition.minPlayers},(_,seat)=>({name:`Bot ${seat+1}`,kind:'normal'}));
