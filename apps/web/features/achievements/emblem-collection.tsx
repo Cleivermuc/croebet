@@ -27,6 +27,9 @@ import { managementRequest } from "@/features/admin/management-api";
 import { cn } from "@/lib/utils";
 import { EmblemArt, EmblemDetails } from "./emblem-art";
 
+const showcaseSlotClassName =
+  "aspect-square w-full min-w-0 overflow-hidden rounded-panel p-0";
+
 export function EmblemCollection({
   data,
 }: {
@@ -215,13 +218,13 @@ export function EmblemCollection({
                         <Button
                           size={null}
                           variant="flat"
-                          className="aspect-square w-full bg-contrast/6"
+                          className={cn(showcaseSlotClassName, "bg-contrast/6")}
                           aria-label={`Editar ${emblem.name}`}
                           disabled={busy}
                         >
                           <EmblemArt
                             emblem={emblem}
-                            className="size-full max-w-20"
+                            className="size-2/3"
                           />
                         </Button>
                       </DropdownMenuTrigger>
@@ -253,12 +256,14 @@ export function EmblemCollection({
                   ) : (
                     <EmblemTooltip emblem={emblem}>
                       <Button
+                        size={null}
+                        variant="flat"
                         aria-label={emblem.name}
-                        className="aspect-square h-auto bg-contrast/6"
+                        className={cn(showcaseSlotClassName, "bg-contrast/6")}
                       >
                         <EmblemArt
                           emblem={emblem}
-                          className="size-full max-w-20"
+                          className="size-2/3"
                         />
                       </Button>
                     </EmblemTooltip>
@@ -270,7 +275,10 @@ export function EmblemCollection({
                     disabled={busy || !items.length}
                     aria-label="Adicionar destaque"
                     onClick={() => setEditing(true)}
-                    className="aspect-square w-full rounded-panel border border-dashed border-contrast/12"
+                    className={cn(
+                      showcaseSlotClassName,
+                      "border border-dashed border-contrast/12",
+                    )}
                   >
                     <Plus className="size-5 text-muted" />
                   </Button>
@@ -322,7 +330,7 @@ export function EmblemCollection({
                       size={null}
                       variant="flat"
                       className={cn(
-                        "relative rounded-panel border border-transparent",
+                        "relative size-16 rounded-panel border border-transparent p-0",
                         editing &&
                           active &&
                           "border-foreground/40 bg-contrast/6",
@@ -342,7 +350,7 @@ export function EmblemCollection({
                           : undefined
                       }
                     >
-                      <EmblemArt emblem={emblem} />
+                      <EmblemArt emblem={emblem} className="size-full" />
 
                       {editing && active ? (
                         <span className="absolute right-0 bottom-0 grid size-5 place-items-center rounded-full bg-tertiary text-tertiary-foreground">
