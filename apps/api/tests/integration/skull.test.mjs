@@ -1,3 +1,4 @@
+import { createHistoricalDevLobby } from "./legacy-dev-fixture.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -20,11 +21,11 @@ test('PostgreSQL Skull: lobby nativo, sigilo, recibos, espectador e humanos sem 
  }
  const [host]=accounts;
  const input={requestId:randomUUID(),game:'skull',capacity:3,options:{mode:'skull',brutal:false},development:true,entryAmount:0};
- await assert.rejects(createMatch(pool,...host,{...input,entryAmount:5}),{code:'TEST_ECONOMY'});
+ await assert.rejects(createMatch(pool,...host,{...input,entryAmount:5}),{code:'DEVELOPMENT_UNAVAILABLE'});
  const casual=await createMatch(pool,...accounts[1],{...input,development:false});
  assert.equal(casual.casual,true);
  await lobbyAction(pool,...accounts[1],casual.code,'close',{commandId:randomUUID(),expectedVersion:casual.version});
- const lobby=await createMatch(pool,...host,input);
+ const lobby=await createHistoricalDevLobby(pool,...host,input);
  for(const guest of accounts.slice(1,3)){
   await inviteLobbyPlayer(pool,...host,lobby.code,guest[0]);
   await lobbyAction(pool,...guest,lobby.code,'join',{commandId:randomUUID()});
@@ -60,7 +61,7 @@ test('PostgreSQL Skull: lobby nativo, sigilo, recibos, espectador e humanos sem 
  assert.ok(replay.frames.every(f=>f.state.skull.ownHand.length===0&&f.state.skull.ownStack.length===0&&f.state.choices.length===0));
  await endTest(pool,...host,lobby.code,{commandId:randomUUID(),expectedVersion:(await read(host)).version});
  assert.equal((await read(host)).status,'abandoned');
- const bots=await createMatch(pool,...host,{...input,requestId:randomUUID(),bots:3,onlyBots:true});
+ const bots=await createHistoricalDevLobby(pool,...host,{...input,requestId:randomUUID(),bots:3,onlyBots:true});
  await lobbyAction(pool,...host,bots.code,'start',{commandId:randomUUID(),expectedVersion:bots.version});
  const spectator=(await getRoomSync(pool,host[0],bots.code)).room;
  assert.deepEqual(spectator.state.skull.ownHand,[]);assert.deepEqual(spectator.state.skull.ownStack,[]);assert.deepEqual(spectator.state.choices,[]);
@@ -80,7 +81,7 @@ test('PostgreSQL Skull: revelação e próxima rodada automáticas preservam esc
   accounts.push([user,session]);
  }
  const [host]=accounts;
- const lobby=await createMatch(pool,...host,{requestId:randomUUID(),game:'skull',capacity:3,options:{mode:'skull',brutal:false},development:true,entryAmount:0});
+ const lobby=await createHistoricalDevLobby(pool,...host,{requestId:randomUUID(),game:'skull',capacity:3,options:{mode:'skull',brutal:false},development:true,entryAmount:0});
  for(const guest of accounts.slice(1)){
   await inviteLobbyPlayer(pool,...host,lobby.code,guest[0]);
   await lobbyAction(pool,...guest,lobby.code,'join',{commandId:randomUUID()});

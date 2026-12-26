@@ -81,7 +81,7 @@ export function GameSession({game,initialRoom=null,rankings,development=false}:{
  const {connected,spectators}=useRoomLive(watchedCode,room?.version ?? 0,!!watchedCode,sync=>playback.receive(sync),()=>{},message=>{setRunning(false);setError(message);},undefined,()=>{setError("");if(tracksMotion)setConnectionEpoch(epoch=>epoch+1);});
  async function run(action:()=>Promise<void>){if(busy)return;setBusy(true);setError("");try{await action();}catch(e){setRunning(false);setError(e instanceof Error?e.message:"Não foi possível concluir.");}finally{setBusy(false);}}
  async function refresh(nextCode=code){setRoom(await managementRequest(`/matches/${nextCode}`,gameRoomSchema));}
- function openTest(nextCode:string){window.history.replaceState(null,"",gameUrl(game.slug,{code:nextCode,development:query.get("teste")==="1"}));void refresh(nextCode).catch(e=>setError(e instanceof Error?e.message:"Não foi possível abrir a partida."));}
+ function openTest(nextCode:string){window.history.replaceState(null,"",gameUrl(game.slug,{code:nextCode}));void refresh(nextCode).catch(e=>setError(e instanceof Error?e.message:"Não foi possível abrir a partida."));}
  async function step(){await run(async()=>{await managementRequest(`/matches/${code}/test-step`,commandResultSchema,"POST",{commandId:randomUUID(),expectedVersion:playback.confirmed.current!.version});
   if(room?.game==="love-letter"){
    const next=await managementRequest(`/matches/${code}`,gameRoomSchema);
@@ -126,7 +126,7 @@ export function GameSession({game,initialRoom=null,rankings,development=false}:{
  });
  const spyfallGuessing=room?.status==="playing" && "clock" in room.state && room.state.guessingSeat!==undefined;
  const canEnd=room?.status==="playing" && room.development && canTest && room.hostId===userId && !spyfallGuessing;
- const backToLobby=()=>router.push(gameUrl(game.slug,{development:room?.development && canTest}),{scroll:false});
+ const backToLobby=()=>router.push(gameUrl(game.slug),{scroll:false});
  const canPropose=!!room && !room.development && !spyfallGuessing && (canAbandon || (simplifiedSpyfall && ownSeat!==undefined));
  const exit=room?.status==="playing" && (canAbandon || canEnd || simplifiedSpyfall)
   ? <MatchExitControl
@@ -150,7 +150,7 @@ export function GameSession({game,initialRoom=null,rankings,development=false}:{
  if(code && !room)return error?<div role="alert" className="space-y-4"><p>{error}</p><Button variant="secondary" onClick={()=>{setError("");void refresh().catch(e=>setError(e instanceof Error?e.message:"Não foi possível abrir a partida."));}}>Tentar novamente</Button></div>:<Skeleton className="min-h-96 w-full" aria-label="Carregando partida"/>;
  if(replaying && room && room.status==="finished")return <GameReplay game={game} code={room.code} room={room} endpoint={`/matches/${room.code}/replay`} onClose={()=>setReplaying(false)}/>;
  const disconnected=room?.status==="playing" && connectionEpoch>=0 && !connected;
- const rematch=simplifiedSpyfall && room?.status==="finished" && room.hostId===userId
+ const rematch=simplifiedSpyfall && room?.status==="finished" && (!room.development || canTest) && room.hostId===userId
   ? <Button disabled={busy || !connected} onClick={()=>void run(async()=>{
     await changeLobby(code,"start",randomUUID(),room.version);
     await refresh();

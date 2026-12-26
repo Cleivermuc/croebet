@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useSession } from "@/features/auth/session-context";
 import { ProfileAvatar } from "@/features/profile/profile-link";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
@@ -233,7 +234,8 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
   const sectionRef = useRef<HTMLElement>(null);
   const cardRequest = useRef(0);
   const live = room.status === "playing" && !replayControls;
-  const host = !!viewerId && viewerId === room.hostId;
+  const { permissions } = useSession();
+  const host = !!viewerId && viewerId === room.hostId && (!room.development || permissions.canTestGames);
   const ownSeat = participants.find(person => person.userId === viewerId)?.seat;
   const localSeats = state.localSeats;
   const viewerSeat = localSeats?.length ? localSeat : ownSeat;

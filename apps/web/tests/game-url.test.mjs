@@ -4,13 +4,12 @@ import { gameUrl } from "../features/games/game-url.ts";
 
 test("links e retorno usam o slug de qualquer jogo", () => {
   for (const slug of ["flip7", "love-letter", "outro-jogo"]) {
-    const link = new URL(gameUrl(slug, {code:"ABCDEF123456", development:true, invite:true}), "https://croebet.test");
+    const link = new URL(gameUrl(slug, {code:"ABCDEF123456", invite:true}), "https://croebet.test");
     assert.equal(link.pathname, `/jogos/${slug}`);
     assert.equal(link.searchParams.get("partida"), "ABCDEF123456");
     assert.equal(link.searchParams.get("convidar"), "1");
-    const back = new URL(gameUrl(slug, {development:true}), link);
+    const back = new URL(gameUrl(slug), link);
     assert.equal(back.pathname, link.pathname);
-    assert.equal(back.searchParams.get("teste"), "1");
     assert.equal(back.searchParams.has("partida"), false);
   }
 });

@@ -26,21 +26,33 @@ test("HEXISLAND uses the native lobby, idempotent commands, rejoin and private p
   t.after(() => pool.end());
   assert.equal((await pool.query("select environment from application_environment where id=1")).rows[0]?.environment, "test");
   const host = await account(pool, "admin");
-  const guest = await account(pool, "developer");
+  const guest = await account(pool, "user");
   const regular = await account(pool, "user");
   const input = { requestId: randomUUID(), game: "hexisland", capacity: 2, options: { mode: "hexisland" } };
-  await assert.rejects(createMatch(pool, ...host, { ...input, development: false }), { code: "DEVELOPMENT_ONLY" });
-  await assert.rejects(createMatch(pool, ...regular, { ...input, casual: true }), { code: "DEVELOPMENT_ONLY" });
+  await assert.rejects(createMatch(pool, ...host, { ...input, casual: true }), { code: "CASUAL_CONFIGURATION" });
   await assert.rejects(createMatch(pool, ...regular, { ...input, development: true }), { code: "GAME_TEST_FORBIDDEN" });
   await assert.rejects(createMatch(pool, ...host, { ...input, development: true, bots: 1 }), /Este jogo exige pessoas reais/);
-  const lobby = await createMatch(pool, ...host, { ...input, development: true });
-  await assert.rejects(inviteLobbyPlayer(pool, ...host, lobby.code, regular[0]), { code: "GAME_TEST_FORBIDDEN" });
+  const lobby = await createMatch(pool, ...host, input);
+  assert.equal(lobby.development, true);
+  assert.ok((await listLobbies(pool, host[0])).testLobbies.some(room => room.code === lobby.code));
+  await pool.query("update users set role='user' where id=$1", [host[0]]);
+  await assert.rejects(listLobbyPlayers(pool, host[0], lobby.code, ""), { code: "GAME_TEST_FORBIDDEN" });
+  await assert.rejects(lobbyAction(pool, ...host, lobby.code, "close", { commandId: randomUUID(), expectedVersion: lobby.version }),
+    { code: "GAME_TEST_FORBIDDEN" });
+  await pool.query("update users set role='admin' where id=$1", [host[0]]);
+  for (const [game, options, capacity] of [["flip7", { mode: "classic" }, 2], ["solo", { mode: "single" }, 2]]) {
+    await assert.rejects(createMatch(pool, ...host, { ...input, requestId: randomUUID(), game, options, capacity, development: true }),
+      { code: "DEVELOPMENT_UNAVAILABLE" });
+  }
   await assert.rejects(lobbyAction(pool, ...regular, lobby.code, "join", { commandId: randomUUID() }), { code: "NOT_FOUND" });
-  assert.ok(!(await listLobbyPlayers(pool, host[0], lobby.code, "")).items.some(person => person.userId === regular[0]));
+  assert.ok((await listLobbyPlayers(pool, host[0], lobby.code, "")).items.some(person => person.userId === guest[0]));
   const directory = await listLobbies(pool, regular[0]);
   assert.ok(![...directory.items, ...directory.testLobbies].some(room => room.id === lobby.id));
   await inviteLobbyPlayer(pool, ...host, lobby.code, guest[0]);
   await lobbyAction(pool, ...guest, lobby.code, "join", { commandId: randomUUID() });
+  assert.equal((await listLobbies(pool, guest[0])).testLobbies.length, 0);
+  const joined = (await getRoomSync(pool, guest[0], lobby.code)).room;
+  await assert.rejects(lobbyAction(pool, ...guest, lobby.code, "start", { commandId: randomUUID(), expectedVersion: joined.version }), { code: "GAME_TEST_FORBIDDEN" });
   for (const [userId] of [host, guest])
     await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')", [randomUUID(), lobby.id, userId]);
   const read = (person, version = 0) => getRoomSync(pool, person[0], lobby.code, version);
@@ -74,10 +86,9 @@ test("HEXISLAND uses the native lobby, idempotent commands, rejoin and private p
   assert.deepEqual(replay.frames.at(-1).state.log.at(-1), historyEntry);
   assert.ok(replay.frames.every(frame => frame.state.viewer === null && frame.state.players.every(player => player.resources === null)));
   assert.ok(!(await listMatches(pool, regular[0])).items.some(match => match.id === lobby.id));
-  await pool.query("update users set role='user' where id=$1", [guest[0]]);
-  await assert.rejects(read(guest), { code: "NOT_FOUND" });
+  assert.equal((await listLobbies(pool, guest[0])).testMatches.length, 0);
   await endTest(pool, ...host, lobby.code, { commandId: randomUUID(), expectedVersion: reconnect.room.version });
   assert.equal((await readOwnMatchReplay(pool, host[0], lobby.code, 0, 100)).match.development, true);
-  await assert.rejects(readOwnMatchReplay(pool, guest[0], lobby.code, 0, 100), { code: "NOT_FOUND" });
+  assert.equal((await readOwnMatchReplay(pool, guest[0], lobby.code, 0, 100)).match.development, true);
   assert.equal((await pool.query("select 1 from game_match_archives where id=$1", [lobby.id])).rowCount, 0);
 });

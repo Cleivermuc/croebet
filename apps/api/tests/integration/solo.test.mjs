@@ -1,3 +1,4 @@
+import { createHistoricalDevLobby } from "./legacy-dev-fixture.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +20,7 @@ test('PostgreSQL Solo: desenvolvimento, intervenções concorrentes, recibos, pr
  const casual=await createMatch(pool,users[1],hashes[1],{...input,development:false});
  assert.equal(casual.casual,true);
  await lobbyAction(pool,users[1],hashes[1],casual.code,'close',{commandId:randomUUID(),expectedVersion:casual.version});
- const lobby=await createMatch(pool,users[0],hashes[0],input);
+ const lobby=await createHistoricalDevLobby(pool,users[0],hashes[0],input);
  for(let n=1;n<3;n++){
   await inviteLobbyPlayer(pool,users[0],hashes[0],lobby.code,users[n]);
   await lobbyAction(pool,users[n],hashes[n],lobby.code,'join',{commandId:randomUUID()});

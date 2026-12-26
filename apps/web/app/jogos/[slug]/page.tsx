@@ -22,7 +22,7 @@ import { Card } from "@/components/ui/card";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ partida?: string; teste?: string; aba?: string }> };
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const [{ slug }, { partida, teste }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { partida }] = await Promise.all([params, searchParams]);
   const data = await getPublicGames(slug);
   const game = data?.items[0];
   if (!game) {
@@ -32,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const gamePath = gameUrl(encodeURIComponent(game.slug));
   const [metadata, host] = await Promise.all([
     publicMetadata(gamePath, game.name, game.seo, `${gamePath}/og?v=2`),
-    partida && teste !== "1" ? getPublicLobbyHost(partida, game.moduleId ?? game.slug) : null,
+    partida ? getPublicLobbyHost(partida, game.moduleId ?? game.slug) : null,
   ]);
   if (!host) return metadata;
 
@@ -61,17 +61,15 @@ export default async function Game({ params, searchParams }: Props) {
   if (query.partida !== undefined && !matchCodeSchema.safeParse(query.partida).success) {
     redirect(gameUrl(encodeURIComponent(slug)));
   }
+  if (query.teste !== undefined) {
+    const base = gameUrl(encodeURIComponent(slug), { code: query.partida });
+    redirect(query.aba === "palavras" ? `${base}${query.partida ? "&" : "?"}aba=palavras` : base);
+  }
   const data = await getPublicGames(slug);
   const moduleId = data?.items[0]?.moduleId ?? slug;
   if (moduleId === "codenames" && data?.items[0]) {
     const game = data.items[0];
     const words = query.aba === "palavras";
-    const development = query.teste === "1" && !words;
-    if (development && !query.partida) {
-      const session = await getInitialSession();
-      if (!session.ready) return <PageShell><ManagementUnavailable /></PageShell>;
-      if (!canTestGames(session.user?.role)) redirect(gameUrl(game.slug));
-    }
     if (query.partida && !words) {
       const initial = await getInitialMatches(query.partida, "codenames");
       if (initial.replay?.match.game === "codenames") {
@@ -82,7 +80,7 @@ export default async function Game({ params, searchParams }: Props) {
     const base = gameUrl(game.slug);
     const initial = await getInitialMatches(undefined, "codenames");
     return <PageShell>
-      <LobbyScreen key={words ? "words" : "rooms"} game={game} initial={initial} development={development}
+      <LobbyScreen key={words ? "words" : "rooms"} game={game} initial={initial}
         navigation={<nav className="flex gap-1" aria-label="Codenames">
           <Button variant={words ? "ghost" : "secondary"} asChild><Link href={base} aria-current={words ? undefined : "page"}>Salas</Link></Button>
           <Button variant={words ? "secondary" : "ghost"} asChild><Link href={`${base}?aba=palavras`} aria-current={words ? "page" : undefined}>Palavras</Link></Button>
@@ -93,20 +91,17 @@ export default async function Game({ params, searchParams }: Props) {
   const definition=getGameDefinition(moduleId);
   const registered=gameIdSchema.safeParse(moduleId);
   const loadInitial=registered.success?gameServerLoaders[registered.data]:undefined;
-  let canOpenDevelopmentOnly=false;
-  if(query.teste==="1" || definition?.developmentOnly){
-    const session=await getInitialSession();
-    if(!session.ready)return <PageShell><ManagementUnavailable /></PageShell>;
-    if (query.teste === "1") {
-      if (!session.user) redirect(gameUrl(encodeURIComponent(slug)));
-      if (!canTestGames(session.user.role)) notFound();
-    }
-    canOpenDevelopmentOnly=!!definition?.developmentOnly && canTestGames(session.user?.role);
+  if (data?.items[0] && loadInitial && definition?.developmentOnly) {
+    if (query.partida) return renderTestGame(data.items[0], query.partida);
+    const session = await getInitialSession();
+    if (!session.ready) return <PageShell><ManagementUnavailable /></PageShell>;
+    if (canTestGames(session.user?.role)) return renderTestGame(data.items[0]);
   }
-  if(data?.items[0] && loadInitial && (canOpenDevelopmentOnly || query.teste==="1" || (definition?.developmentOnly && !!query.partida)))return renderTestGame(data.items[0], query.partida);
   const archivedInitial = query.partida ? await (loadInitial ? loadInitial(query.partida) : getInitialMatches(query.partida)) : null;
-  if(data?.items[0] && (archivedInitial?.lobby?.development || archivedInitial?.match?.development))return renderTestGame(data.items[0], query.partida);
   if (archivedInitial?.replay) return <PageShell><h1 className="sr-only">{data?.items[0]?.name ?? "Histórico da partida"}</h1><GameScreen slug={archivedInitial.replay.match.game ?? "flip7"} game={data?.items[0] ?? null} initial={archivedInitial} /></PageShell>;
+  const legacyTest = archivedInitial?.lobby ?? archivedInitial?.match;
+  if (data?.items[0] && legacyTest?.development)
+    return <PageShell><GameSession key={legacyTest.code} game={data.items[0]} initialRoom={legacyTest} development /></PageShell>;
   if (data && data.items.length === 0) notFound();
   if (data && (!loadInitial || definition?.developmentOnly)) {
     const game = data.items[0];

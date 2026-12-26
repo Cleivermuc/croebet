@@ -1,6 +1,6 @@
 "use client";
 
-import { rematchCapacity, type GameRoom } from "@croebet/shared";
+import { getGameDefinition, rematchCapacity, type GameRoom } from "@croebet/shared";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -105,7 +105,7 @@ export function GameResultActions({ match, leaving, onBackToLobby, onReplay, rep
   const [rematchLoading, setRematchLoading] = useState(false);
   const played = match?.participants.some(player => player.userId === userId) ?? false;
   const full = match && rematchCapacity(match.game, match.options, match.capacity, match.state.players.length, played) === null;
-  const canRematch = userId && match?.status === "finished" && !full && (!match.development || permissions.canTestGames);
+  const canRematch = userId && match?.status === "finished" && !full && (!match.development || (getGameDefinition(match.game)?.developmentOnly && permissions.canTestGames));
 
   async function propose(code: string) {
     if (request.current?.pending) return;
@@ -114,7 +114,7 @@ export function GameResultActions({ match, leaving, onBackToLobby, onReplay, rep
     setRematchLoading(true);
     try {
       const lobby = await proposeServerRematch(code, id);
-      router.push(gameUrl(lobby.game, { code: lobby.code, development: lobby.development }), { scroll: false });
+      router.push(gameUrl(lobby.game, { code: lobby.code }), { scroll: false });
     } catch (error) {
       request.current.pending = false;
       setRematchLoading(false);

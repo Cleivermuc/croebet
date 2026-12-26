@@ -68,7 +68,7 @@ test('Flip 7: driver de teste permite apenas bots explicitamente; motor usual pr
 });
 test('contrato diferencia teste e mantém compatibilidade das criações normais',()=>{
  const input={requestId:'11111111-1111-4111-8111-111111111111',game:'flip7',capacity:2,options:{mode:'classic',brutal:false}};
- assert.equal(createMatchSchema.parse(input).development,false);
+ assert.equal(createMatchSchema.parse(input).development,undefined);
  assert.equal(createMatchSchema.parse({...input,game:'love-letter',options:{mode:'modern',brutal:false},development:true}).development,true);
  assert.throws(()=>createLove(setup(5),'classic'));assert.throws(()=>createLove(setup(7),'modern'));
  assert.ok(botLove(createLove(setup(2),'modern')));

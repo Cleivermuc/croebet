@@ -222,7 +222,7 @@ test("snapshot de reconexão restringe vagas locais e preserva a carta pessoal e
     async query(sql, params) {
       if (sql.startsWith("select * from game_matches where code=")) return { rows: [row] };
       if (sql.startsWith("select p.match_id")) return { rows: people };
-      if (sql.startsWith("select 1 where")) return { rows: [{}] };
+      if (sql.includes("from game_match_invitations where match_id=")) return { rows: [{}] };
       if (sql.startsWith("select seat from game_match_players")) {
         return { rows: params[1] === host && params[2] === "device-with-local-seat" ? [{ seat: 1 }] : [] };
       }

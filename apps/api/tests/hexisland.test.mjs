@@ -23,6 +23,7 @@ test("HEXISLAND in progress keeps the authenticated lobby directory valid", asyn
   };
   const pool = { connect: async () => ({
     async query(sql) {
+      if (sql.includes("from users where id=$1 and role=any")) return { rows: [{}] };
       if (sql.includes("from dixit_deck_cards")) return { rows: [{ count: 0 }] };
       return { rows: sql.includes("select m.*,coalesce(room.code,m.code)") ? [running] : [] };
     },

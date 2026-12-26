@@ -58,9 +58,9 @@ export function CodenamesRoom({ game, code }: { game: GameRecord; code: string }
   const sync = snapshot?.user === userId ? snapshot?.data : null;
   const room = sync?.room.status === "lobby" ? sync.room : null;
   const options = room ? codenamesOptionsSchema.parse(room.options) : null;
-  const ownsRoom = room?.hostId === userId;
+  const ownsRoom = room?.hostId === userId && (!room?.development || permissions.canTestGames);
   const inRoom = room?.participants.some(person => person.userId === userId) ?? false;
-  const canStart = inRoom && ownsRoom && (!room?.development || permissions.canTestGames);
+  const canStart = inRoom && ownsRoom && !room?.development;
   const board = sync?.board;
   const settings = board && "masterSlots" in board.state ? board.state : null;
   const activeBoard = board && "masterSlots" in board.state && board.status !== "abandoned" ? board : null;

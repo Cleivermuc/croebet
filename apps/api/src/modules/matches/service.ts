@@ -53,6 +53,7 @@ function resolveDriver(row:Row) {
 }
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const developmentGameIds = (Object.keys(gameDefinitions) as GameId[]).filter(game => gameDefinitions[game].developmentOnly);
 const continuousMatchGames = (Object.keys(gameDefinitions) as GameId[]).filter(game =>
   getGameDefinition(game)?.continuous);
 
@@ -231,17 +232,17 @@ export async function listLobbies(pool: Pool, actor: string | null) {
     const continuousRows = (await client.query<Row & { board_status: "playing" | "finished" | "abandoned" | null }>(`
       select m.*, board.status as board_status from game_matches m join games g on g.id=m.game_id
       left join lateral (select status from game_matches where continuous_room_id=m.id order by created_at desc,id desc limit 1) board on true
-      where (not m.development or $2::uuid is not null) and m.status='lobby' and g.enabled and g.deleted_at is null and m.game_slug=any($1::text[])
+      where not m.development and m.status='lobby' and g.enabled and g.deleted_at is null and m.game_slug=any($1::text[])
       order by (m.owner_id=$2) desc,m.created_at desc,m.id limit 100`, [continuousMatchGames,actor])).rows;
     const continuousPeople = await participants(client, continuousRows.map(row => row.id));
     const continuousViews = await listRoomViews(client, continuousRows, continuousPeople);
     const continuousRooms = continuousRows.map(row => ({ room: continuousViews.get(row.id), boardStatus: row.board_status }));
     const canDiscoverTests=actor ? await isGameTester(client,actor) : false;
-    const testRows=actor?(await client.query<Row>("select m.* from game_matches m where m.development and m.status='lobby' and ($2 or (m.game_slug<>'hexisland' and (m.owner_id=$1 or exists(select 1 from game_match_players p where p.match_id=m.id and p.user_id=$1)))) order by (m.owner_id=$1) desc,m.created_at desc,m.id limit 100",[actor,canDiscoverTests])).rows:[];
+    const testRows=canDiscoverTests?(await client.query<Row>("select m.* from game_matches m where m.development and m.status='lobby' and m.game_slug=any($2::text[]) order by (m.owner_id=$1) desc,m.created_at desc,m.id limit 100",[actor,developmentGameIds])).rows:[];
     const testPeople=await participants(client,testRows.map(r=>r.id));
     const testRoomViews=await listRoomViews(client,testRows,testPeople);
     const testLobbies=testRows.map(row=>testRoomViews.get(row.id)).filter((room): room is GameRoom=>!!room);
-    const running=actor?(await client.query<Row>("select m.*,coalesce(room.code,m.code) as code from game_matches m left join game_matches room on room.id=m.continuous_room_id where m.development and (m.continuous_room_id is null or (m.game_slug='spyfall' and m.rules_version=$2)) and m.status='playing' and ($3 or (m.game_slug<>'hexisland' and (m.owner_id=$1 or exists(select 1 from game_match_players p where p.match_id=m.id and p.user_id=$1)))) order by (m.owner_id=$1) desc,m.created_at desc,m.id limit 100",[actor,spyfallTableRulesVersion,canDiscoverTests])).rows:[];
+    const running=canDiscoverTests?(await client.query<Row>("select m.*,coalesce(room.code,m.code) as code from game_matches m left join game_matches room on room.id=m.continuous_room_id where m.development and (m.continuous_room_id is null or (m.game_slug='spyfall' and m.rules_version=$2)) and m.status='playing' and m.game_slug=any($3::text[]) order by (m.owner_id=$1) desc,m.created_at desc,m.id limit 100",[actor,spyfallTableRulesVersion,developmentGameIds])).rows:[];
     const runningPeople=await participants(client,running.map(r=>r.id));
     const testMatches=running.map(row=>{
       // Hexisland stores a turn counter; its driver derives the round for the public view.
@@ -249,14 +250,8 @@ export async function listLobbies(pool: Pool, actor: string | null) {
         : isSpyfallTable(row) ? 1 : (row.state as {round:number}).round;
       return {development:true,bots:row.bots,onlyBots:row.only_bots,id:row.id,code:row.code,game:row.game_slug,hostId:row.owner_id,rulesVersion:row.rules_version,version:row.version,capacity:row.capacity,options:row.options,entryAmount:0,status:"playing",round,controllerIds:[],participants:runningPeople.get(row.id) ?? []};
     });
-    const tests=actor?(await client.query(`select m.owner_id as "hostId",coalesce(room.code,m.code) as code,m.game_slug as game,m.status
-      from game_matches m left join game_matches room on room.id=m.continuous_room_id
-      where m.development and (m.continuous_room_id is null or (m.game_slug='spyfall' and m.rules_version=$2)) and m.status in ('lobby','playing')
-        and (m.game_slug<>'hexisland' or $3)
-        and (m.owner_id=$1 or exists(select 1 from game_match_players p where p.match_id=m.id and p.user_id=$1))
-      order by m.created_at desc limit 100`,[actor,spyfallTableRulesVersion,canDiscoverTests])).rows:[];
     const dixitPlayerLimit = await publishedDixitPlayerLimit(client);
-    return lobbyListSchema.parse({ continuousRooms, dixitPlayerLimit, ownedLobbies:ownedLobbies.map(row=>rooms.get(row.id)),testMatches,testLobbies,tests,items:result.rows.map(row=>rooms.get(row.id)), joined:joined.map(row=>rooms.get(row.id)), owned:ownedLobbies[0]?rooms.get(ownedLobbies[0].id):null, active:active.rows[0]?rooms.get(active.rows[0].id):null });
+    return lobbyListSchema.parse({ continuousRooms, dixitPlayerLimit, ownedLobbies:ownedLobbies.map(row=>rooms.get(row.id)),testMatches,testLobbies,items:result.rows.map(row=>rooms.get(row.id)), joined:joined.map(row=>rooms.get(row.id)), owned:ownedLobbies[0]?rooms.get(ownedLobbies[0].id):null, active:active.rows[0]?rooms.get(active.rows[0].id):null });
   });
 }
 export async function listMatches(pool: Pool, _actor: string | null) {
@@ -285,8 +280,7 @@ export async function listPersonalMatches(pool: Pool, actor: string) {
       left join game_match_players p on p.match_id=m.id and p.user_id=$1
       left join game_matches room on room.id=m.continuous_room_id
       where (m.continuous_room_id is null or (m.game_slug='spyfall' and m.rules_version=$2)) and m.status in ('lobby','playing') and
-        (p.controller_id=$1 or (m.owner_id=$1 and (m.status='lobby' or m.only_bots)))
-        and (not m.development or m.game_slug<>'hexisland' or $3)
+        (p.controller_id=$1 or (m.owner_id=$1 and (m.status='lobby' or m.only_bots) and (not m.development or $3)))
       order by m.created_at,m.id`, [actor,spyfallTableRulesVersion,await isGameTester(client,actor)]);
     const people = await participants(client, rows.rows.map(row => row.id));
     return personalMatchesSchema.parse({ items: rows.rows.map(row => {
@@ -393,11 +387,20 @@ export async function getFinishedMatchReplay(pool: Pool, actor: string | null, c
   return readMatchReplay(pool, row.game_id, row.id, offset, limit);
 }
 export async function createMatch(pool: Pool, actor: string, sessionHash: string, input: CreateMatch) {
-  return createLobby(pool, actor, sessionHash, createMatchSchema.parse(input));
+  return createLobby(pool, actor, sessionHash, createMatchSchema.parse({
+    ...input, development: input.development === undefined ? false : input.development,
+  }));
 }
 
 export function proposeRematch(pool: Pool, actor: string, sessionHash: string, code: string, requestId: string) {
   return createLobby(pool, actor, sessionHash, { requestId, sourceCode: code });
+}
+
+function validateNewRoomOrigin(game: GameId, development: boolean | undefined) {
+  const definition = getGameDefinition(game)!;
+  if (development && !definition.developmentOnly)
+    throw new MatchError("DEVELOPMENT_UNAVAILABLE", 403, "Este jogo não aceita novas salas de teste.");
+  return definition;
 }
 
 function createLobby(pool: Pool, actor: string, sessionHash: string, request: CreateMatch | { requestId: string; sourceCode: string }) {
@@ -437,11 +440,12 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
       });
     } else input = request;
 
-    if(input.development)await requireGameTester(client,actor);
-    const definition=getGameDefinition(input.game)!,driver=gameDriver(input.game);
+    const definition = validateNewRoomOrigin(input.game, input.development);
+    const driver = gameDriver(input.game);
+    input = { ...input, development: definition.developmentOnly };
+    if (input.development) await requireGameTester(client, actor);
     if (!input.development && definition.casual?.only && !input.casual) input = { ...input, casual: true };
     const beta=!input.development && !input.casual && definition.beta === true;
-    if(definition.developmentOnly && !input.development)throw new MatchError("DEVELOPMENT_ONLY",403,"Este jogo está disponível apenas para testes.");
     if (input.casual && (!definition.casual || input.development || input.entryAmount || input.bots || input.onlyBots))
       throw new MatchError("CASUAL_CONFIGURATION",400,"Configure os participantes pelo lobby. Salas casuais são gratuitas.");
     if("bots" in definition && definition.bots === false && (input.bots || input.onlyBots))throw new MatchError("INVALID_INPUT",400,"Este jogo exige pessoas reais.");
@@ -469,8 +473,8 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
       await client.query(`insert into game_match_invitations(match_id,sender_id,recipient_id,expires_at)
         select distinct $1::uuid,$2::uuid,p.user_id,statement_timestamp()+($4 * interval '1 millisecond')
         from game_match_players p join users u on u.id=p.user_id
-        where p.match_id=$3 and p.user_id<>$2 and u.status='active' and (not $5 or u.role=any($6::text[]))`,
-        [id,actor,source.id,lobbyInvitationDurationMs,source.development && source.game_slug === "hexisland",gameTestRoles]);
+        where p.match_id=$3 and p.user_id<>$2 and u.status='active'`,
+        [id,actor,source.id,lobbyInvitationDurationMs]);
       if (input.casual) {
         await client.query(`insert into game_match_players(match_id,seat,controller_id,name,kind,local_session_hash,bot_difficulty)
           select $1, row_number() over(order by seat), controller_id,name,kind,local_session_hash,bot_difficulty
@@ -506,7 +510,16 @@ async function replaceParticipant(client: PoolClient, row: Row, people: MatchPar
   }
   await client.query("update game_match_players set controller_id=null,kind='bot',local_session_hash=null where match_id=$1 and seat=any($2::int[])",[row.id,removed]);
   const humans=people.filter(person=>driver.human(state,person.seat));
-  if(!humans.some(person=>person.userId===row.owner_id) && humans.length)row.owner_id=(row.casual ? humans.find(person=>!person.localControllerId) ?? humans[0] : humans[0]).userId;
+  if (!humans.some(person => person.userId === row.owner_id) && humans.length) {
+    if (row.development) {
+      const eligible = await client.query<{ id: string }>(
+        "select id from users where id=any($1::uuid[]) and status='active' and role=any($2::text[])",
+        [humans.filter(person => !person.localControllerId).map(person => person.userId), gameTestRoles]);
+      row.owner_id = humans.find(person => eligible.rows.some(user => user.id === person.userId))?.userId ?? row.owner_id;
+    } else {
+      row.owner_id = (row.casual ? humans.find(person => !person.localControllerId) ?? humans[0] : humans[0]).userId;
+    }
+  }
   // Development bots finish automatically even after the last human leaves.
   const result=humans.length || row.development ? execute(driver,state,version) : {state,version,frames:[],status:"abandoned" as const};
   return {...result,before,frames:[...replacements,...result.frames.map(frame=>({...frame,action:driver.eventAction(frame.action)}))]};
@@ -518,7 +531,7 @@ export async function kickMatch(pool: Pool, actor: string, sessionHash: string, 
     const driver=resolveDriver(row);
     if (driver.membership) throw new MatchError("ACTION_UNAVAILABLE", 409, "As pessoas entram e saem livremente nesta sala.");
     if(!gameDefinitions[row.game_slug].kickDuringPlay && row.status!=="lobby")throw new MatchError("LOBBY_CLOSED",409,"Só é possível remover jogadores no lobby deste jogo.");
-    if(row.development && row.game_slug === "hexisland")await requireGameTester(client,actor);
+    if (row.development) await requireGameTester(client, actor);
     const payloadHash=hash({actor,kind:"kick",input});
     const receipt=await client.query("select payload_hash,response from game_match_commands where match_id=$1 and actor_id=$2 and command_id=$3",[row.id,actor,input.commandId]);
     if(receipt.rows[0]){if(receipt.rows[0].payload_hash!==payloadHash)throw new MatchError("IDEMPOTENCY_CONFLICT",409,"Comando já utilizado.");return gameRoomSchema.parse(readLobbyReceipt(receipt.rows[0].response));}
@@ -553,9 +566,11 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
   return matchTransaction(pool,actor,sessionHash,async(client)=>{
     const found=await client.query<Row>("select * from game_matches where code=$1 for update",[code]); const row=found.rows[0];
     if(!row) throw new MatchError("NOT_FOUND",404,"Sala não encontrada.");
-    if(row.development && row.game_slug === "hexisland")await authorizeRoomAccess(client,row,actor);
-    if(kind === "start" && row.game_slug === "hexisland" && !row.development)
-      throw new MatchError("DEVELOPMENT_ONLY",403,"Este jogo está disponível apenas para testes.");
+    if (row.development) {
+      await authorizeRoomAccess(client, row, actor);
+      if (["start", "update", "close", "keep-open", "reset-board", "set-master-slots"].includes(kind))
+        await requireGameTester(client, actor);
+    }
     const payloadHash=hash({actor,kind,input});
     const receipt=await client.query("select payload_hash,response from game_match_commands where match_id=$1 and actor_id=$2 and command_id=$3",[row.id,actor,input.commandId]);
     if(receipt.rows[0]) { if(receipt.rows[0].payload_hash!==payloadHash) throw new MatchError("IDEMPOTENCY_CONFLICT",409,"Comando já utilizado."); return lobbyActionResultSchema.parse(readLobbyReceipt(receipt.rows[0].response)); }
@@ -578,7 +593,6 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
     if(kind!=="close" && !row.casual)await client.query("delete from game_match_players where match_id=$1 and user_id is null and (kind<>'guest' or controller_id is null)",[row.id]);
     const people=(await participants(client,[row.id])).get(row.id) ?? [];
     const member=people.find(person=>person.userId===actor);
-    if(row.development && ["start","update"].includes(kind))await requireGameTester(client,actor);
     if(!row.development && row.lobby_expires_at.getTime()<=Date.now() && kind!=="leave" && kind!=="close")throw new MatchError("LOBBY_CLOSED",409,"Este lobby expirou. Crie uma nova sala.");
     let closedReason: "host-closed"|"no-eligible-host"|null=null;
     if(kind==="keep-open") {
@@ -586,7 +600,6 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
       const renewed=await client.query<{lobby_expires_at:Date}>("update game_matches set lobby_expires_at=clock_timestamp()+interval '32 minutes' where id=$1 returning lobby_expires_at",[row.id]);
       row.lobby_expires_at=renewed.rows[0].lobby_expires_at; row.version++;
     } else if(kind==="join") {
-      if(!row.development || row.game_slug !== "hexisland")await authorizeRoomAccess(client,row,actor);
       if(row.development && row.only_bots)throw new MatchError("TEST_BOTS_ONLY",403,"Esta partida é apenas de bots.");
       const enabled=await client.query("select 1 from games where id=$1 and enabled=true for share",[row.game_id]);
       if(!enabled.rows[0]) throw new MatchError("NOT_FOUND",404,"Jogo indisponível.");
@@ -735,13 +748,13 @@ async function restartSpyfall(client: PoolClient, room: Row, actor: string, expe
   if (actor !== current.owner_id) throw new MatchError("HOST_ONLY", 403, "Somente o host pode jogar novamente.");
   if (current.version !== expectedVersion || current.status !== "finished")
     throw new MatchError("VERSION_CONFLICT", 409, "A partida mudou. Sincronize para continuar.");
+  const definition = validateNewRoomOrigin(room.game_slug, room.development);
   const enabled = await client.query("select 1 from games where id=$1 and enabled and deleted_at is null for share", [room.game_id]);
   if (!enabled.rows.length) throw new MatchError("NOT_FOUND", 404, "Jogo indisponível.");
   const people = (await participants(client, [current.id])).get(current.id) ?? [];
   const active = await client.query<{ id: string }>("select id from users where id=any($1::uuid[]) and status='active'", [people.map(person => person.localControllerId ?? person.userId)]);
   const activeIds = new Set(active.rows.map(person => person.id));
   const roster = people.filter(person => activeIds.has(person.localControllerId ?? person.userId)).sort((left, right) => left.seat - right.seat);
-  const definition = gameDefinitions[room.game_slug];
   if (roster.length < definition.minPlayers)
     throw new MatchError("NOT_ENOUGH_PLAYERS", 409, `A sala precisa de pelo menos ${definition.minPlayers} jogadores.`);
   const driver = resolveDriver(room);
@@ -800,7 +813,7 @@ async function continuousLobbyAction(client: PoolClient, row: Row, driver: Match
       await clearClosedLobby(client, row.id);
       return { code: row.code, status: "closed" as const };
     }
-    if (row.development) await requireGameTester(client, actor);
+    validateNewRoomOrigin(row.game_slug, row.development);
     if (!member) throw new MatchError("NOT_A_PARTICIPANT", 403, "Entre na sala para abrir um tabuleiro.");
     if (board?.status === "playing") throw new MatchError("BOARD_PLAYING", 409, "O tabuleiro atual ainda está em andamento.");
     const previousPeople = board ? (await participants(client, [board.id])).get(board.id) ?? [] : [];
@@ -880,6 +893,7 @@ async function continuousLobbyAction(client: PoolClient, row: Row, driver: Match
       const seat = Array.from({ length: row.capacity }, (_, index) => index).find(index => !occupied.has(index));
       await client.query(`insert into game_match_players(match_id,seat,user_id,controller_id,name,kind)
         select $1,$2,id,id,username,'user' from users where id=$3`, [row.id,seat,actor]);
+      await client.query("delete from game_match_invitations where match_id=$1 and recipient_id=$2", [row.id, actor]);
     } else if (kind === "leave" && member) {
       if (actor in teamChoices || masterChoices.includes(actor)) {
         delete teamChoices[actor];
@@ -959,8 +973,10 @@ export async function commandMatch(pool: Pool, actor: string, sessionHash: strin
     const payloadHash=hash({actor,abandon,input});
     const receipt=await client.query("select payload_hash,response from game_match_commands where match_id=$1 and actor_id=$2 and command_id=$3",[row.id,actor,input.commandId]);
     if(receipt.rows[0]) { if(receipt.rows[0].payload_hash!==payloadHash) throw new MatchError("IDEMPOTENCY_CONFLICT",409,"Comando já utilizado."); return gameMatchResultSchema.parse(receipt.rows[0].response); }
-    if (isSpyfallTable(row) && hostAction && actor !== row.owner_id)
-      throw new MatchError("HOST_ONLY", 403, "Somente o host pode controlar a partida.");
+    if (isSpyfallTable(row) && hostAction) {
+      if (row.development) await requireGameTester(client, actor);
+      if (actor !== row.owner_id) throw new MatchError("HOST_ONLY", 403, "Somente o host pode controlar a partida.");
+    }
     if (move?.type === "spyfall-control" && move.control === "cancel")
       throw new MatchError("ACTION_UNAVAILABLE", 409, "Abra os controles de saída da partida para cancelar.");
     const stale=row.version!==input.expectedVersion;
@@ -985,8 +1001,8 @@ export async function commandMatch(pool: Pool, actor: string, sessionHash: strin
     }
     if (isSpyfallTable(row) && move?.type === "spyfall-transfer") {
       const target = people.find(person => person.seat === move.target && !person.localControllerId && person.userId !== actor);
-      if (!target || !(await client.query("select 1 from users where id=$1 and status='active'", [target.userId])).rows.length)
-        throw new MatchError("INVALID_TARGET", 409, "Escolha outro jogador com conta ativa.");
+      if (!target || !(await client.query("select 1 from users where id=$1 and status='active' and (not $2 or role=any($3::text[]))", [target.userId, row.development, gameTestRoles])).rows.length)
+        throw new MatchError("INVALID_TARGET", 409, "Escolha outro jogador com permissão para gerenciar esta partida.");
       row.owner_id = target.userId;
     }
     await checkCancellationDeadline(client,row);
@@ -1042,24 +1058,24 @@ export async function readLobbyInvitations(client: Client, actor: string) {
     join game_matches m on m.id=i.match_id join games g on g.id=m.game_id join users u on u.id=i.sender_id
     where i.recipient_id=$1 and i.expires_at>clock_timestamp() and m.status='lobby' and g.enabled and u.status='active'
     and not exists(select 1 from game_match_players p where p.match_id=m.id and p.user_id=$1)
-    and (not m.development or m.game_slug<>'hexisland' or $2)
-    order by i.expires_at desc,i.id limit 50`,[actor,await isGameTester(client,actor)]);
+    order by i.expires_at desc,i.id limit 50`,[actor]);
   return lobbyInvitationsSchema.parse({items:result.rows.map(row=>({code:row.code,game:row.game,gameName:row.game_name,development:row.development,username:row.username,displayName:row.display_name,avatarUrl:avatarUrl(row.avatar_key), ...equippedHat(row.hat_image_id), expiresAt:row.expires_at.toISOString()}))});
 }
 
 export async function listLobbyPlayers(pool: Pool, actor: string, code: string, q: string) {
   return read(pool, async client => {
-    const room=await client.query<Pick<Row,"id"|"game_slug"|"development">>("select m.id,m.game_slug,m.development from game_matches m join games g on g.id=m.game_id where m.code=$1 and m.owner_id=$2 and m.status='lobby' and g.enabled",[code,actor]);
+    const room=await client.query<Pick<Row,"id"|"development">>("select m.id,m.development from game_matches m join games g on g.id=m.game_id where m.code=$1 and m.owner_id=$2 and m.status='lobby' and g.enabled",[code,actor]);
     if(!room.rows[0])throw new MatchError("HOST_ONLY",403,"Somente o host pode convidar para uma sala aberta.");
+    if (room.rows[0].development) await requireGameTester(client, actor);
     const rows=await client.query<{id:string;username:string;display_name:string;avatar_key:string|null;hat_image_id?:string|null;online:boolean;invited:boolean}>(`
       select u.id,u.username,u.display_name,u.avatar_key,${equippedHatImage} as hat_image_id,coalesce(p.expires_at>clock_timestamp(),false) as online,
         exists(select 1 from game_match_invitations i where i.match_id=$1 and i.recipient_id=u.id and i.expires_at>clock_timestamp()) as invited
       from users u left join user_presence p on p.user_id=u.id
-      where u.status='active' and u.id<>$2 and (not $4 or u.role=any($5::text[]))
+      where u.status='active' and u.id<>$2
       and (strpos(lower(u.username),lower($3))>0 or strpos(lower(u.display_name),lower($3))>0)
       and not exists(select 1 from game_match_players member where member.match_id=$1 and member.user_id=u.id)
       order by online desc,lower(u.username),u.id limit 101`,
-      [room.rows[0].id,actor,q,room.rows[0].development && room.rows[0].game_slug === "hexisland",gameTestRoles]);
+      [room.rows[0].id,actor,q]);
     return lobbyPlayersSchema.parse({
       items: rows.rows.slice(0,100).map(row => ({
         userId: row.id,
@@ -1080,7 +1096,6 @@ export async function inviteLobbyPlayer(pool: Pool, actor: string, sessionHash: 
     if(!room || room.status!=="lobby" || !room.enabled)throw new MatchError("LOBBY_CLOSED",409,"Esta sala não está aberta.");
     if(room.owner_id!==actor)throw new MatchError("HOST_ONLY",403,"Somente o host pode convidar.");
     if(room.development)await requireGameTester(client,actor);
-    if(room.development && room.game_slug === "hexisland")await requireGameTester(client,target);
     if(room.only_bots)throw new MatchError("TEST_BOTS_ONLY",409,"Esta partida é apenas de bots.");
     const members=await client.query("select user_id from game_match_players where match_id=$1",[room.id]);
     const reserved=await reservations(client,room.id);
@@ -1120,10 +1135,20 @@ async function requireGameTester(client:Client,actor:string){
 async function authorizeRoomAccess(client:Client,row:RoomAccess,actor:string|null){
  const continuous = getGameDefinition(row.game_slug)?.continuous;
  if(!row.development && !(row.beta && continuous))return;
- if(!actor && (row.development || row.continuous_room_id))throw new MatchError("NOT_FOUND",404,"Sala não encontrada.");
- const tester = row.development && actor && await isGameTester(client,actor);
- if(row.development && row.game_slug === "hexisland" && !tester)throw new MatchError("NOT_FOUND",404,"Sala não encontrada.");
+ if (row.development) {
+   if (!actor) throw new MatchError("NOT_FOUND", 404, "Sala não encontrada.");
+   const tester = await isGameTester(client, actor);
+   if (tester && !continuous && (row.status === "lobby" || row.status === "playing")) return;
+   const allowed = await client.query(`select 1
+     where $3::boolean or
+       exists(select 1 from game_match_players where match_id=$2 and user_id=$1) or
+       exists(select 1 from game_match_invitations where match_id=$2 and recipient_id=$1 and expires_at>clock_timestamp())`,
+     [actor, row.id, tester && (continuous || row.owner_id === actor)]);
+   if (!allowed.rows.length) throw new MatchError("NOT_FOUND", 404, "Sala não encontrada.");
+   if (!continuous) return;
+ }
  if (continuous) {
+   if (!actor && row.continuous_room_id) throw new MatchError("NOT_FOUND", 404, "Sala não encontrada.");
    const open = await client.query(`select 1 from game_matches room join games g on g.id=room.game_id
      where room.id=$1 and room.status='lobby' and g.enabled and g.deleted_at is null`, [row.continuous_room_id ?? row.id]);
    // A direct board URL follows the same membership and closed-room checks as the room sync.
@@ -1131,9 +1156,6 @@ async function authorizeRoomAccess(client:Client,row:RoomAccess,actor:string|nul
      (await client.query("select 1 from game_match_players where match_id=$1 and user_id=$2", [row.continuous_room_id, actor])).rows.length)) return;
    throw new MatchError("NOT_FOUND",404,"Sala não encontrada.");
  }
- if(tester && (row.status==="lobby" || row.status==="playing"))return;
- const allowed=await client.query(`select 1 where $1::uuid=$2::uuid or exists(select 1 from game_match_players where match_id=$3 and user_id=$1) or exists(select 1 from game_match_invitations where match_id=$3 and recipient_id=$1 and expires_at>clock_timestamp())`,[actor,row.owner_id,row.id]);
- if(!allowed.rows.length)throw new MatchError("NOT_FOUND",404,"Sala não encontrada.");
 }
 export async function stepTest(pool:Pool,actor:string,sessionHash:string,code:string,input:{commandId:string;expectedVersion:number}){
  return matchTransaction(pool,actor,sessionHash,async client=>{
@@ -1340,6 +1362,7 @@ export async function addLocalSpyfallPlayer(pool: Pool, actor: string, sessionHa
     const { rows: [row] } = await client.query<Row>("select * from game_matches where code=$1 for update", [code]);
     if (!row || !isSpyfallTable(row)) throw new MatchError("NOT_FOUND", 404, "Sala indisponível.");
     await authorizeRoomAccess(client, row, actor);
+    if (row.development) await requireGameTester(client, actor);
     const people = (await participants(client, [row.id])).get(row.id) ?? [];
     if (!people.some(person => person.userId === actor)) throw new MatchError("NOT_FOUND", 404, "Entre na sala para adicionar jogadores.");
     const digest = hash(input);

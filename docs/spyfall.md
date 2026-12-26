@@ -1,6 +1,6 @@
 # Spyfall
 
-O Spyfall está em Desenvolvimento. A sala usa o lobby padrão da Croebet e admite perfis conectados e convidados locais no mesmo aparelho. O modo Clássico vai de 3 a 8 jogadores com um espião. O Expandido vai de 3 a 12 e sorteia dois espiões a partir de 6 jogadores. O host escolhe a duração antes de iniciar.
+O Spyfall está em Desenvolvimento. Administradores e desenvolvedores abrem as salas Dev e podem convidar outras contas ou adicionar vagas locais no mesmo aparelho. O modo Clássico vai de 3 a 8 jogadores com um espião. O Expandido vai de 3 a 12 e sorteia dois espiões a partir de 6 jogadores. O host escolhe a duração antes de iniciar.
 
 ## Mesa
 

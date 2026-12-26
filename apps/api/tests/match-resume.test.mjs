@@ -26,7 +26,7 @@ function fixture({ game = "flip7", version = 5, events = [] } = {}) {
       queries.push(sql);
       if (sql.includes("select * from game_matches")) return { rows: [row] };
       if (sql.includes("select p.match_id")) return { rows: [{ match_id: id, user_id: actor, username: "Ana", display_name: "Ana", avatar_key: null, seat: 0 }] };
-      if (sql.includes("select 1 where")) return { rows: [{}] };
+      if (sql.includes("from game_match_invitations where match_id=")) return { rows: [{}] };
       if (sql.includes("select event from game_match_events")) return { rows: events.map(event => ({ event })) };
       return { rows: [] };
     },

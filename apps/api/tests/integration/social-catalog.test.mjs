@@ -1,3 +1,4 @@
+import { createHistoricalDevLobby } from "./legacy-dev-fixture.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -34,16 +35,16 @@ for (const game of socialIds) test(`PostgreSQL ${game}: convites, decisões priv
   const invited = await Promise.all(Array.from({ length: definition.minPlayers - 1 }, () => participant(pool, "user")));
   const actors = [host, ...invited];
   const input = { game, requestId: randomUUID(), capacity: actors.length, options: definition.defaults, development: true };
-  if (definition.developmentOnly) await assert.rejects(createMatch(pool, ...host, { ...input, development: false }), { code: "DEVELOPMENT_ONLY" });
-  await assert.rejects(createMatch(pool, ...host, { ...input, entryAmount: 5 }), { code: "TEST_ECONOMY" });
-  await assert.rejects(createMatch(pool, ...invited[0], input), { code: "GAME_TEST_FORBIDDEN" });
+  const createDev = definition.developmentOnly ? createMatch : createHistoricalDevLobby;
+  await assert.rejects(createDev(pool, ...host, { ...input, entryAmount: 5 }), { code: "TEST_ECONOMY" });
+  await assert.rejects(createDev(pool, ...invited[0], input), { code: "GAME_TEST_FORBIDDEN" });
   const { rows: [{ id: gameId }] } = await pool.query("select id from games where module_id=$1", [game]);
   let dixitCards;
   let dixitVersion;
   if (game === "dixit") {
     const editor = await readDixitDeck(pool, gameId);
     if (editor.publishedCount < dixitMinimumCards(actors.length)) {
-      await assert.rejects(createMatch(pool, ...host, input), { code: "DIXIT_DECK_TOO_SMALL" });
+      await assert.rejects(createDev(pool, ...host, input), { code: "DIXIT_DECK_TOO_SMALL" });
     }
     const mediaIds = Array.from({ length: dixitMinimumCards(actors.length) }, () => randomUUID());
     await pool.query(`insert into media_assets(id, name, width, height, bytes, state)
@@ -61,11 +62,11 @@ for (const game of socialIds) test(`PostgreSQL ${game}: convites, decisões priv
     const beta = await createMatch(pool, ...invited[0], { ...input, development: false });
     assert.equal(beta.beta, true);
     await lobbyAction(pool, ...invited[0], beta.code, "close", { commandId: randomUUID(), expectedVersion: beta.version });
-    await assert.rejects(createMatch(pool, ...host, { ...input, capacity: 4 }), { code: "DIXIT_DECK_TOO_SMALL" });
+    await assert.rejects(createDev(pool, ...host, { ...input, capacity: 4 }), { code: "DIXIT_DECK_TOO_SMALL" });
     const replacement = [{ mediaId: randomUUID(), alt: "Imagem não enviada" }, ...dixitCards.slice(1)];
     await assert.rejects(saveDixitDeck(pool, ...host, gameId, { revision: published.revision, cards: replacement, publish: true }), { code: "MEDIA_UNAVAILABLE" });
   }
-  const lobby = await createMatch(pool, ...host, input);
+  const lobby = await createDev(pool, ...host, input);
   await assert.rejects(lobbyAction(pool, ...invited[0], lobby.code, "join", { commandId: randomUUID() }), { code: "NOT_FOUND" });
   for (const account of invited) {
     await inviteLobbyPlayer(pool, ...host, lobby.code, account[0]);
@@ -328,7 +329,7 @@ test("PostgreSQL Coup: salas de 2 a 10 bots iniciam, concluem e preservam o repl
     await t.test(`${bots} bots`, async () => {
       // A sala pode começar com algumas vagas vazias.
       const capacity = bots === 7 ? 10 : bots;
-      const lobby = await createMatch(pool, ...host, { ...input, requestId: randomUUID(), capacity, bots });
+      const lobby = await createHistoricalDevLobby(pool, ...host, { ...input, requestId: randomUUID(), capacity, bots });
       const started = await lobbyAction(pool, ...host, lobby.code, "start", { commandId: randomUUID(), expectedVersion: lobby.version });
       assert.equal(started.capacity, capacity);
       assert.equal(started.state.coup.deckCount, deckCount);

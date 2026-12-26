@@ -262,9 +262,7 @@ function MatchBackButton({
     <BackButton
       showOnMobile
       backLink={{
-        href: gameUrl(pathname.slice("/jogos/".length), {
-          development: searchParams.get("teste") === "1",
-        }),
+        href: gameUrl(pathname.slice("/jogos/".length)),
         label: `Voltar para ${game?.name ?? "o jogo"}`,
       }}
     />

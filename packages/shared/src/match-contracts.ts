@@ -5,8 +5,8 @@ import { codenamesGuessSecondsSchema, codenamesMasterSlotsSchema, codenamesTeamS
 
 const integer = z.number().int().safe();
 const seat = integer.min(0).max(11);
-// Development retains the legacy engine-test settings. Casual rosters are edited after creation.
-export const createMatchSchema = z.object({ requestId: z.uuid(), game: gameIdSchema, capacity: integer.min(2).max(12), options: gameOptionsSchema, entryAmount: integer.min(0).default(0), development:z.boolean().default(false), casual:z.literal(true).optional(), bots:integer.min(0).max(12).default(0), onlyBots:z.boolean().default(false) }).strict().superRefine((input,ctx)=>{
+// The server derives the origin from the catalog. The optional flag accepts legacy requests.
+export const createMatchSchema = z.object({ requestId: z.uuid(), game: gameIdSchema, capacity: integer.min(2).max(12), options: gameOptionsSchema, entryAmount: integer.min(0).default(0), development:z.boolean().optional(), casual:z.literal(true).optional(), bots:integer.min(0).max(12).default(0), onlyBots:z.boolean().default(false) }).strict().superRefine((input,ctx)=>{
   const definition=gameDefinitions[input.game];
   const options=definition.options.safeParse(input.options);
   if(!options.success){ctx.addIssue({code:"custom",path:["options"],message:"Configuração inválida para este jogo."});return;}
@@ -74,7 +74,7 @@ export const continuousStartSchema = matchAbandonSchema.extend({
   masterSlots: codenamesMasterSlotsSchema,
   guessSeconds: codenamesGuessSecondsSchema.optional(),
 });
-export const lobbyListSchema = z.object({ continuousRooms:z.array(continuousRoomListItemSchema).optional(), dixitPlayerLimit:z.number().int().nonnegative().optional(), ownedLobbies:z.array(lobbySchema).optional(), testMatches:z.array(matchSummarySchema).optional(), testLobbies:z.array(lobbySchema).optional(), tests:z.array(z.object({hostId:z.uuid().optional(),code:matchCodeSchema,game:gameIdSchema,status:z.enum(["lobby","playing"])})).optional(), items: z.array(lobbySchema).max(100), joined: z.array(lobbySchema), owned: lobbySchema.nullable(), active: gameMatchSchema.nullable() }).strict();
+export const lobbyListSchema = z.object({ continuousRooms:z.array(continuousRoomListItemSchema).optional(), dixitPlayerLimit:z.number().int().nonnegative().optional(), ownedLobbies:z.array(lobbySchema).optional(), testMatches:z.array(matchSummarySchema).optional(), testLobbies:z.array(lobbySchema).optional(), items: z.array(lobbySchema).max(100), joined: z.array(lobbySchema), owned: lobbySchema.nullable(), active: gameMatchSchema.nullable() }).strict();
 export type MatchSummary = z.infer<typeof matchSummarySchema>;
 export const matchListSchema = z.object({ items: z.array(matchSummarySchema).max(100) }).strict();
 export type CreateMatch = z.infer<typeof createMatchSchema>;

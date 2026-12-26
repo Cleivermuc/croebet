@@ -2007,28 +2007,16 @@ test("mesa de teste leva badges e controles para a navbar e preserva suas açõe
 });
 
 
-test("testes em andamento reutilizam card de lobby sem estado vazio adicional",async({page})=>{
+test("testes antigos ficam fora do lobby do Flip 7",async({page})=>{
  await close?.();
  close=await startPublicApi(req=>{const user=fixtureUser(req);return user?{...user,role:"admin"}:null;},fixture.handler,fixture.attach);
  const code="ABCDEF778899";
  const state=flip7Driver.project(createGame(matchUsers.map(u=>({name:u.username,kind:"human" as const})),42,{mode:"vengeance",brutal:true}));
  const room=matchSchema.parse({id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",code,development:true,game:"flip7",rulesVersion:1,version:1,status:"playing",state,hostId:matchUsers[0].id,capacity:2,options:{mode:"vengeance",brutal:true},participants:matchUsers.map((u,seat)=>({userId:u.id,username:u.username,displayName:u.displayName,avatarUrl:null,seat}))});
  fixture.states.set(code,{room,frames:[]});
- await page.goto("/jogos/flip7?teste=1");
- const list=page.getByLabel("Lobbies abertos");
- await expect(list.getByText("Em andamento",{exact:true})).toBeVisible();
- await expect(list.getByText("Sala de Marco",{exact:true})).toBeVisible();
- await expect(list.getByLabel("Vagas do lobby").getByRole("listitem")).toHaveCount(2);
- await expect(list.getByRole("button",{name:"Visualizar",exact:true})).toBeVisible();
- await expect(list.getByRole("button",{name:"Cancelar",exact:true})).toBeVisible();
- await expect(list.locator('[data-slot="empty-state"]')).toHaveCount(0);
- await expect(list.getByText(code,{exact:false})).toHaveCount(0);
- await list.getByRole("button",{name:"Cancelar",exact:true}).click();
- const exit=page.getByRole("dialog");
- await expect(exit.getByRole("button",{name:"Propor abandono coletivo",exact:true})).toHaveCount(0);
- await expect(exit.getByRole("button",{name:"Abandonar sozinho",exact:true})).toBeVisible();
- await expect(exit.getByRole("button",{name:"Cancelar partida",exact:true})).toBeVisible();
- await exit.getByRole("button",{name:"Continuar",exact:true}).click();
+ await page.goto("/jogos/flip7");
+ await expect(page.getByRole("button", { name: "Visualizar", exact: true })).toHaveCount(0);
+ await expect(page.getByRole("switch", { name: "Modo dev", exact: true })).toHaveCount(0);
 });
 
 test("admin espectador cancela uma partida oficial pela mesa do Flip 7", async ({ page }) => {
@@ -2075,7 +2063,7 @@ test("teste de Flip 7 com bots pede confirmação, mostra cancelamento e volta a
   fixture.states.delete(code);
   await route.fulfill({json:{ok:true}});
  });
- await page.goto(`/jogos/flip7?teste=1&partida=${code}`);
+ await page.goto(`/jogos/flip7?partida=${code}`);
  await expect.poll(()=>fixture.watches.some(watch=>watch.code===code)).toBe(true);
  await openMatchOptions(page);
  await page.getByRole('button',{name:'Encerrar teste',exact:true}).click();
@@ -2084,15 +2072,15 @@ test("teste de Flip 7 com bots pede confirmação, mostra cancelamento e volta a
  await openMatchOptions(page);
  await page.getByRole('button',{name:'Encerrar teste',exact:true}).click();await dialog.getByRole('button',{name:'Cancelar partida',exact:true}).click();await expect.poll(()=>ended).toBe(1);
  await expect(result).toBeVisible();
- await expect(page).toHaveURL(`/jogos/flip7?teste=1&partida=${code}`);
+ await expect(page).toHaveURL(`/jogos/flip7?partida=${code}`);
  await expect(result.getByRole("button",{name:"Rever partida"})).toHaveCount(0);
  await result.getByRole("button",{name:"Fechar",exact:true}).click();
  await expect(page.getByRole("complementary",{name:"Histórico da partida"})).toBeAttached();
  await expect(page.getByRole("button",{name:"Comprar carta do baralho"})).toBeDisabled();
  await page.getByRole("button",{name:"Ver encerramento"}).click();
  await result.getByRole("button",{name:"Voltar ao lobby"}).click();
- await expect(page).toHaveURL("/jogos/flip7?teste=1");
- await expect(page.getByRole("switch",{name:"Modo dev",exact:true})).toBeChecked();
+ await expect(page).toHaveURL("/jogos/flip7");
+ await expect(page.getByRole("switch",{name:"Modo dev",exact:true})).toHaveCount(0);
 });
 
 

@@ -97,7 +97,9 @@ test("Spyfall persiste sala mista com cartas por sessão, host transferível e r
   const command = (actor, action, version, commandId = randomUUID()) =>
     commandMatch(pool, ...actor, lobby.code, { commandId, expectedVersion: version, action });
   const control = (control) => ({ type: "spyfall-control", control });
-  await assert.rejects(command(remote, control("start-timer"), started.version), { code: "HOST_ONLY" });
+  await assert.rejects(command(remote, control("start-timer"), started.version), { code: "GAME_TEST_FORBIDDEN" });
+  await assert.rejects(command(host, { type: "spyfall-transfer", target: remoteSeat }, started.version), { code: "INVALID_TARGET" });
+  await pool.query("update users set role='developer' where id=$1", [remote[0]]);
   await command(host, { type: "spyfall-transfer", target: remoteSeat }, started.version);
   let room = await read(host);
   assert.equal(room.hostId, remote[0]);

@@ -212,7 +212,10 @@ export function LobbyScreen({
 
   const gameId = game.moduleId ?? game.slug;
   const games = useGameLinks();
-  const continuous = getGameDefinition(gameId)?.continuous === true;
+  const registeredGame = getGameDefinition(gameId);
+  const continuous = registeredGame?.continuous === true;
+  const canListTests = development && registeredGame?.developmentOnly === true && permissions.canTestGames;
+  const canCreateRoom = development ? canListTests : !registeredGame?.developmentOnly;
 
   const scopeDirectory = (next: LobbyList): LobbyList => {
     const ownedLobbies = next.ownedLobbies ?? (next.owned ? [next.owned] : []);
@@ -290,10 +293,7 @@ export function LobbyScreen({
     window.history.replaceState(
       null,
       "",
-      gameUrl(game.slug, {
-        code,
-        development: !continuous && development && permissions.canTestGames,
-      })
+      gameUrl(game.slug, { code })
     );
   };
 
@@ -307,10 +307,7 @@ export function LobbyScreen({
       }
     } else {
       router.push(
-        gameUrl(game.slug, {
-          code,
-          development: !continuous && development && permissions.canTestGames,
-        }),
+        gameUrl(game.slug, { code }),
         { scroll: false }
       );
     }
@@ -433,8 +430,8 @@ export function LobbyScreen({
   const lobbyCandidates = continuous
     ? [...continuousRooms.values()].map(item => item.room)
     : development
-    ? [...(directory.testLobbies ?? [])]
-    : [...directory.items, ...directory.joined, ...(directory.ownedLobbies ?? [])];
+      ? (canListTests ? directory.testLobbies ?? [] : [])
+      : [...directory.items, ...directory.joined, ...(directory.ownedLobbies ?? [])];
 
   if (room?.status === "lobby") lobbyCandidates.push(room);
 
@@ -447,7 +444,7 @@ export function LobbyScreen({
   }
 
   const runningCodes = new Set(
-    (development ? directory.testMatches ?? [] : matches)
+    (canListTests ? directory.testMatches ?? [] : development ? [] : matches)
       .filter((match) => match.game === gameId)
       .map((match) => match.code)
   );
@@ -468,7 +465,7 @@ export function LobbyScreen({
   const editingSeatLobby = seatEditor ? lobbiesByCode.get(seatEditor.code) : undefined;
   const closingRoom = closeCode ? lobbiesByCode.get(closeCode) : undefined;
 
-  const testMatches = development
+  const testMatches = canListTests
     ? [...new Map(
         (directory.testMatches ?? [])
           .filter((match) => match.game === gameId && !lobbiesByCode.has(match.code))
@@ -802,6 +799,7 @@ export function LobbyScreen({
   }
 
   async function create(name?: string) {
+    if (!canCreateRoom) return;
     if (busy || !connected || ownedLobby || dixitLimit === 0) return;
 
     if (!userId) {
@@ -820,7 +818,6 @@ export function LobbyScreen({
     setError("");
 
     const payload = {
-      development,
       ...(newCasual ? { casual: true as const } : {}),
       bots: allowTestBots ? configuredBots : 0,
       onlyBots: allowTestBots && onlyBots,
@@ -900,7 +897,7 @@ export function LobbyScreen({
       {continuous && sessionReady && !userId && <Button onClick={openLogin}>Entrar na Croebet</Button>}
 
       <ul className="grid min-w-0 auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,100%),1fr))] gap-4">
-        {(!development || permissions.canTestGames) && (
+        {canCreateRoom && (
           <li className="min-w-0">
             <Button
               variant="flat"
@@ -950,7 +947,7 @@ export function LobbyScreen({
           const hostName = host ? playerName(host) : lobby.hostId === userId ? displayName || username || "Você" : "Administrador";
           const hostProfile = { ...host, name: hostName, username: host?.username ?? (lobby.hostId === userId ? username : null) };
 
-          const cardHost = lobby.hostId === userId;
+          const cardHost = lobby.hostId === userId && (!lobby.development || permissions.canTestGames);
 
           const member = lobby.participants.some(
             (p) => p.userId === userId
@@ -995,7 +992,7 @@ export function LobbyScreen({
           const displayedCapacity = Math.max(filled, seatLimit);
 
           const nextSeat = filled;
-          const canJoin = !active && !lobby.onlyBots;
+          const canJoin = !active && !lobby.onlyBots && (!lobby.development || permissions.canTestGames || reserved);
           const join = lobby.status === "lobby" ? () => void act(lobby, "join") : undefined;
 
           const status: RoomCardStatus = active || continuousPlaying
@@ -1172,7 +1169,7 @@ export function LobbyScreen({
                                 />
                               )}
                           </span>
-                        ) : !continuous && !active && joined && (cardHost || lobby.game === "spyfall") && i === nextSeat ? (
+                        ) : !continuous && !active && joined && (cardHost || (lobby.game === "spyfall" && permissions.canTestGames)) && i === nextSeat ? (
                           <Button
                             variant="ghost"
                             size="icon"

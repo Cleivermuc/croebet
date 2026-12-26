@@ -759,18 +759,18 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
             {!abandoned && permissions.canManageSite && !replay && gameId && matchInfo?.status === "playing" &&
               <AdminMatchCancelButton compact gameId={gameId} match={matchInfo} onCancelled={() => {
                 void refreshWallet();
-                router.push(gameUrl(gameSlug, { development: matchInfo.development }));
+                router.push(gameUrl(gameSlug));
                 router.refresh();
               }} />}
             {(abandoned || matchInfo?.status === "playing") && exitControl}
-            {!exitControl && spectator && <Button size="icon" variant="ghost" title="Sair da visualização" aria-label="Sair da visualização" onClick={()=>router.push(gameUrl(gameSlug,{development:initial.match?.development && permissions.canTestGames}))}><LogOut className="size-4" aria-hidden="true"/></Button>}
+            {!exitControl && spectator && <Button size="icon" variant="ghost" title="Sair da visualização" aria-label="Sair da visualização" onClick={()=>router.push(gameUrl(gameSlug))}><LogOut className="size-4" aria-hidden="true"/></Button>}
             {!exitControl && !replay && !spectator && game.phase !== "over" && <Button size="icon" variant="ghost" title="Abandonar partida" aria-label="Abandonar partida" disabled={leaving} onClick={event => { exitTriggerRef.current = event.currentTarget; setExitOpen(true); }}><LogOut className="size-4" aria-hidden="true" /></Button>}
             </>} /> };
 
   const resultActions = <GameResultActions
     match={matchInfo}
     leaving={leaving}
-    onBackToLobby={() => router.push(gameUrl(gameSlug, { development: matchInfo?.development && permissions.canTestGames }), { scroll: false })}
+    onBackToLobby={() => router.push(gameUrl(gameSlug), { scroll: false })}
     replayLoading={replayPending}
     onReplay={() => { if (replay) { setResultOpen(false); replay.restart(); } else void onRequestReplay?.(); }}
   />;

@@ -25,8 +25,8 @@ async function connection(t) {
 export async function checkContinuousRoom(pool) {
   const host = await account(pool, "developer");
   const [a, b, c, d, preselected] = await Promise.all(Array.from({ length: 5 }, () => account(pool)));
-  const input = { requestId: randomUUID(), development: true, game: "codenames", capacity: 12, options: { mode: "codenames", name: "Mesa contínua" } };
-  await assert.rejects(createMatch(pool, ...a, input), { code: "GAME_TEST_FORBIDDEN" });
+  const input = { requestId: randomUUID(), game: "codenames", capacity: 12, options: { mode: "codenames", name: "Mesa contínua" } };
+  await assert.rejects(createMatch(pool, ...host, { ...input, development: true }), { code: "DEVELOPMENT_UNAVAILABLE" });
   const root = await createMatch(pool, ...host, input);
   const sync = actor => getRoomSync(pool, actor[0], root.code);
   const operation = (actor, kind, values = {}) => lobbyAction(pool, ...actor, root.code, kind, { commandId: randomUUID(), ...values });
@@ -65,7 +65,7 @@ export async function checkContinuousRoom(pool) {
   assert.equal((await listLobbies(pool, c[0])).continuousRooms.find(item => item.room.id === root.id)?.boardStatus, "playing");
   assert.ok(fresh.state.cards.every(card => card.identity === null));
   assert.equal((await sync(c)).board.state.viewer, null);
-  await assert.rejects(getRoomSync(pool, null, root.code), { code: "NOT_FOUND" });
+  assert.equal((await getRoomSync(pool, null, root.code)).board.state.viewer, null);
   await assert.rejects(getRoomSync(pool, c[0], fresh.code), { code: "NOT_FOUND" });
   await Promise.all([a, b, c, d].map(actor => operation(actor, "choose-team", { team: fresh.state.team })));
   const joined = await sync(c);

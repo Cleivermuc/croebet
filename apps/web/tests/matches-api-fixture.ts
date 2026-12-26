@@ -140,7 +140,7 @@ export function matchesFixture() {
       const input=source ?? createMatchSchema.parse(body);
       if(!input.development && directory(actor.id).ownedLobbies.length)return send({error:{message:"Você já tem uma sala aberta."}},409);
       const nextCode=(++createdCount).toString(16).padStart(12,"0").toUpperCase();
-      const room:Room={...(input.casual ? { casual: true } : {}),development:input.development,bots:input.bots,onlyBots:input.onlyBots,entryAmount:input.entryAmount,potTotal:0,payouts:[],settlement:null,confirmedUserIds:input.entryAmount>0?[actor.id]:[],id:randomUUID(),code:nextCode,game:"flip7",rulesVersion:1,version:1,status:"lobby",state:null,pendingInvitations:[],onlineUserIds:[],capacity:input.capacity,options:input.options,hostId:actor.id,participants:[person(0)]};
+      const room:Room={...(input.casual ? { casual: true } : {}),development:input.development ?? false,bots:input.bots,onlyBots:input.onlyBots,entryAmount:input.entryAmount,potTotal:0,payouts:[],settlement:null,confirmedUserIds:input.entryAmount>0?[actor.id]:[],id:randomUUID(),code:nextCode,game:"flip7",rulesVersion:1,version:1,status:"lobby",state:null,pendingInvitations:[],onlineUserIds:[],capacity:input.capacity,options:input.options,hostId:actor.id,participants:[person(0)]};
       for(const player of source?.participants ?? []){
         if(player.userId===actor.id)continue;
         invitations.set(`${nextCode}:${player.userId}`,{code:nextCode,sender:actor.id,target:player.userId,expiresAt:new Date(Date.now()+lobbyInvitationDurationMs).toISOString()});

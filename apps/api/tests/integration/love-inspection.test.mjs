@@ -1,9 +1,10 @@
+import { createHistoricalDevLobby } from "./legacy-dev-fixture.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '../../dist/db/client.js';
 import { tokenHash } from '../../dist/modules/auth/security.js';
-import { createMatch, inviteLobbyPlayer, lobbyAction, getRoomSync, advanceDeferredMatches } from '../../dist/modules/matches/service.js';
+import {  inviteLobbyPlayer, lobbyAction, getRoomSync, advanceDeferredMatches } from '../../dist/modules/matches/service.js';
 import { createLove, applyLove } from '../../dist/modules/games/love-letter/engine.js';
 
 test('PostgreSQL Love Letter: prazo persistido, legado e resolução concorrente única', async t => {
@@ -17,7 +18,7 @@ test('PostgreSQL Love Letter: prazo persistido, legado e resolução concorrente
   sessions.push(tokenHash(randomUUID()));
   await pool.query("insert into sessions(token_hash,user_id,expires_at,idle_expires_at) values($1,$2,now()+interval '1 day',now()+interval '1 day')",[sessions[n],users[n]]);
  }
- const room=await createMatch(pool,users[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,entryAmount:0});
+ const room=await createHistoricalDevLobby(pool,users[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,entryAmount:0});
  await inviteLobbyPlayer(pool,users[0],sessions[0],room.code,users[1]);
  await lobbyAction(pool,users[1],sessions[1],room.code,'join',{commandId:randomUUID()});
  for(const user of users)await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",[randomUUID(),room.id,user]);

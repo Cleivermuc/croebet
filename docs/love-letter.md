@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Disponível em salas públicas gratuitas ou com entrada em Croins para contas autenticadas, nos modos Clássico e Moderno. O valor exige aceite dos participantes, é cobrado conjuntamente ao iniciar e forma o pote distribuído entre os vencedores da partida, conforme a [economia compartilhada](backend-architecture.md#economia-das-partidas). Não há cobrança por rodada. Administradores e desenvolvedores também podem usar o modo dev pelo switch ou por `teste=1`; partidas de teste existentes mantêm sua identificação, acesso e histórico. Infraestrutura em [Partidas integradas](backend-architecture.md#partidas-integradas) e [Partidas de desenvolvimento](backend-architecture.md#partidas-de-desenvolvimento).
+Disponível em salas públicas gratuitas ou com entrada em Croins para contas autenticadas, nos modos Clássico e Moderno. O valor exige aceite dos participantes, é cobrado conjuntamente ao iniciar e forma o pote distribuído entre os vencedores da partida, conforme a [economia compartilhada](backend-architecture.md#economia-das-partidas). Não há cobrança por rodada. As partidas de teste existentes mantêm sua identificação, acesso autorizado e histórico. Infraestrutura em [Partidas integradas](backend-architecture.md#partidas-integradas) e [Partidas de desenvolvimento](backend-architecture.md#partidas-de-desenvolvimento).
 
 ## Modos
 

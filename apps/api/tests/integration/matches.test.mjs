@@ -1,3 +1,4 @@
+import { createHistoricalDevLobby } from "./legacy-dev-fixture.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -153,7 +154,7 @@ test("PostgreSQL: bots e convites pendentes não recebem propriedade do lobby", 
  const {pool,actors,sessions,lobby}=await environment(t);
  const {inviteLobbyPlayer}=await import('../../dist/modules/matches/service.js');
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const room=await createMatch(pool,actors[0],sessions[0],{
+ const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],{
   requestId:randomUUID(),game:"flip7",capacity:4,options:{mode:"classic",brutal:false},development:true,bots:1,
  });
  await inviteLobbyPlayer(pool,actors[0],sessions[0],room.code,actors[1]);
@@ -322,7 +323,7 @@ test("PostgreSQL: modo e capacidade reduzem bots e convites em ambos os jogos",a
  const {inviteLobbyPlayer}=await import('../../dist/modules/matches/service.js');
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
  for(const game of ["flip7","love-letter"]){
-  const room=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game,capacity:6,options:{mode:game==="love-letter"?"modern":"classic",brutal:false},development:true,bots:2,entryAmount:0});
+  const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game,capacity:6,options:{mode:game==="love-letter"?"modern":"classic",brutal:false},development:true,bots:2,entryAmount:0});
   await inviteLobbyPlayer(pool,actors[0],sessions[0],room.code,actors[1]);
   await lobby(room.code,1,"join");
   await inviteLobbyPlayer(pool,actors[0],sessions[0],room.code,actors[2]);
@@ -337,7 +338,7 @@ test("PostgreSQL: modo e capacidade reduzem bots e convites em ambos os jogos",a
   assert.equal(persisted.bots,0);assert.equal(persisted.capacity,2);
   await lobby(room.code,0,"close",{expectedVersion:persisted.version});
  }
- const bots=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game:"love-letter",capacity:6,options:{mode:"modern",brutal:false},development:true,bots:6,onlyBots:true,entryAmount:0});
+ const bots=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game:"love-letter",capacity:6,options:{mode:"modern",brutal:false},development:true,bots:6,onlyBots:true,entryAmount:0});
  const reduced=await lobby(bots.code,0,"update",{expectedVersion:bots.version,capacity:2,options:{mode:"classic",brutal:false},entryAmount:0});
  assert.equal(reduced.bots,2);assert.equal(reduced.participants.length,0);assert.equal(reduced.onlyBots,true);
 });
@@ -933,7 +934,7 @@ test("PostgreSQL: desenvolvedor hospeda testes e convida usuários sem acesso ad
  const {readOwnMatchReplay}=await import("../../dist/modules/admin/match-history.js");
  const {endTest,inviteLobbyPlayer,stepTest}=await import('../../dist/modules/matches/service.js');
  const input={requestId:randomUUID(),game:'flip7',capacity:3,options:{mode:'classic',brutal:false},development:true,bots:1,onlyBots:false,entryAmount:0};
- await assert.rejects(createMatch(pool,actors[0],sessions[0],input),{code:'GAME_TEST_FORBIDDEN'});
+ await assert.rejects(createHistoricalDevLobby(pool,actors[0],sessions[0],input),{code:'GAME_TEST_FORBIDDEN'});
  await pool.query("update users set role='developer' where id=$1",[actors[0]]);
  const config = { APP_ENV: "test", WEB_ORIGIN: "http://localhost:3000", CSRF_SECRET: "test-secret-game-tester-32-characters" };
  const app = createApp(async () => {});
@@ -943,8 +944,8 @@ test("PostgreSQL: desenvolvedor hospeda testes e convida usuários sem acesso ad
  const session = await app.inject({ url: "/api/v1/me", headers });
  assert.equal(session.json().user.role, "developer");
  assert.equal((await app.inject({ url: "/api/v1/admin/users", headers })).statusCode, 404);
- await assert.rejects(createMatch(pool,actors[0],sessions[0],{...input,entryAmount:5}),{code:'TEST_ECONOMY'});
- const room=await createMatch(pool,actors[0],sessions[0],input);
+ await assert.rejects(createHistoricalDevLobby(pool,actors[0],sessions[0],{...input,entryAmount:5}),{code:'TEST_ECONOMY'});
+ const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],input);
  assert.equal((await listLobbies(pool,null)).items.some(r=>r.id===room.id),false);
  await assert.rejects(getMatch(pool,actors[1],room.code),{code:'NOT_FOUND'});
  await assert.rejects(lobbyAction(pool,actors[1],sessions[1],room.code,'join',{commandId:randomUUID()}),{code:'NOT_FOUND'});
@@ -962,7 +963,7 @@ test("PostgreSQL: desenvolvedor hospeda testes e convida usuários sem acesso ad
  await assert.rejects(pool.query('update game_matches set entry_amount=5 where id=$1',[room.id]));
  await pool.query("update game_matches set status='abandoned' where id=$1",[room.id]);
  for(const game of ['flip7','love-letter']){
- const testRoom=await createMatch(pool,actors[0],sessions[0],{...input,game,requestId:randomUUID(),capacity:2,bots:2,onlyBots:true});
+ const testRoom=await createHistoricalDevLobby(pool,actors[0],sessions[0],{...input,game,requestId:randomUUID(),capacity:2,bots:2,onlyBots:true});
  const response=await lobbyAction(pool,actors[0],sessions[0],testRoom.code,'start',{commandId:randomUUID(),expectedVersion:testRoom.version});
  assert.ok(response);const state=await getMatch(pool,actors[0],testRoom.code);assert.equal(state.status,'playing');assert.ok(state.state.players.every(p=>p.kind==='normal'));
  const command={commandId:randomUUID(),expectedVersion:state.version};await stepTest(pool,actors[0],sessions[0],testRoom.code,command);await stepTest(pool,actors[0],sessions[0],testRoom.code,command);
@@ -984,16 +985,16 @@ test("PostgreSQL: limite por jogo só no modo público e acesso às mesas de tes
  await pool.query("update users set role='developer' where id=$1",[actors[2]]);
  const testInput={requestId:randomUUID(),game:'flip7',capacity:3,options:{mode:'classic',brutal:false},development:true,bots:1};
  const normal=await createFor(0);
- const firstTest=await createMatch(pool,actors[0],sessions[0],testInput);
- const secondTest=await createMatch(pool,actors[0],sessions[0],{...testInput,requestId:randomUUID()});
+ const firstTest=await createHistoricalDevLobby(pool,actors[0],sessions[0],testInput);
+ const secondTest=await createHistoricalDevLobby(pool,actors[0],sessions[0],{...testInput,requestId:randomUUID()});
  assert.notEqual(firstTest.id,secondTest.id);
- assert.deepEqual(await createMatch(pool,actors[0],sessions[0],testInput),firstTest);
+ assert.deepEqual(await createHistoricalDevLobby(pool,actors[0],sessions[0],testInput),firstTest);
  await assert.rejects(createFor(0),{code:'LOBBY_EXISTS'});
- const ownTest=await createMatch(pool,actors[2],sessions[2],{...testInput,requestId:randomUUID()});
+ const ownTest=await createHistoricalDevLobby(pool,actors[2],sessions[2],{...testInput,requestId:randomUUID()});
  const otherPublic=await createFor(2);
  const developerDirectory=await listLobbies(pool,actors[2]);
  for(const testRoom of [firstTest,secondTest,ownTest]) {
-  assert.ok(developerDirectory.testLobbies.some(r=>r.id===testRoom.id));
+  assert.equal(developerDirectory.testLobbies.some(r=>r.id===testRoom.id),false);
  }
  assert.equal(developerDirectory.items.some(r=>r.id===firstTest.id),false);
  for(const viewer of [null,actors[3]]) {
@@ -1006,7 +1007,7 @@ test("PostgreSQL: limite por jogo só no modo público e acesso às mesas de tes
  assert.equal((await getMatch(pool,actors[2],otherPublic.code)).hostId,actors[2]);
 
  const loveInput=()=>({requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'classic',brutal:false},development:true,bots:0,entryAmount:0});
- const [love,parallelLove]=await Promise.all([loveInput(),loveInput()].map(input=>createMatch(pool,actors[0],sessions[0],input)));
+ const [love,parallelLove]=await Promise.all([loveInput(),loveInput()].map(input=>createHistoricalDevLobby(pool,actors[0],sessions[0],input)));
  assert.notEqual(love.id,parallelLove.id);
  const {inviteLobbyPlayer}=await import('../../dist/modules/matches/service.js');
  await inviteLobbyPlayer(pool,actors[0],sessions[0],love.code,actors[1]);
@@ -1022,11 +1023,11 @@ test("PostgreSQL: limite por jogo só no modo público e acesso às mesas de tes
  assert.equal((await listPersonalMatches(pool,actors[3])).items.length,0);
  await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",[randomUUID(),love.id,actors[0]]);
  await lobbyAction(pool,actors[0],sessions[0],love.code,'start',{commandId:randomUUID(),expectedVersion:loveJoined.version});
- const another=await createMatch(pool,actors[0],sessions[0],loveInput());
+ const another=await createHistoricalDevLobby(pool,actors[0],sessions[0],loveInput());
  assert.equal(another.status,'lobby');
  assert.notEqual(another.id,love.id);
  const spectatorDirectory=await listLobbies(pool,actors[2]);
- assert.ok(spectatorDirectory.testMatches.some(r=>r.id===love.id));
+ assert.equal(spectatorDirectory.testMatches.some(r=>r.id===love.id),false);
  assert.equal((await listLobbies(pool,actors[3])).testMatches.some(r=>r.id===love.id),false);
  const watched=(await getRoomSync(pool,actors[2],love.code)).room;
  assert.equal(watched.status,'playing');
@@ -1139,7 +1140,7 @@ test("PostgreSQL: se todos abandonam sozinhos, as entradas ficam com a casa",asy
 test('PostgreSQL: Love Letter usa comandos comuns, recibos idempotentes e abandono sem expor mãos',async t=>{
  const {pool,actors,sessions}=await environment(t);
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const room=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,bots:1,onlyBots:false,entryAmount:0});
+ const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,bots:1,onlyBots:false,entryAmount:0});
  await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",[randomUUID(),room.id,actors[0]]);
  await lobbyAction(pool,actors[0],sessions[0],room.code,'start',{commandId:randomUUID(),expectedVersion:room.version});
  const started=await getMatch(pool,actors[0],room.code);
@@ -1236,7 +1237,7 @@ test("PostgreSQL: lobby de desenvolvimento só expira após trinta minutos offli
  const {pool,actors,sessions,create,lobby}=await environment(t);
  const {maintainLobbies}=await import("../../dist/modules/matches/lobby-maintenance.js");
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const dev=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game:"flip7",capacity:2,options:{mode:"classic",brutal:false},development:true,bots:2,onlyBots:true});
+ const dev=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game:"flip7",capacity:2,options:{mode:"classic",brutal:false},development:true,bots:2,onlyBots:true});
  await pool.query("update game_matches set lobby_offline_since=clock_timestamp()-interval '29 minutes',lobby_expires_at=clock_timestamp()-interval '1 hour' where id=$1",[dev.id]);
  await maintainLobbies(pool);assert.equal((await getMatch(pool,actors[0],dev.code)).status,"lobby");
  await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,clock_timestamp()+interval '1 hour')",[randomUUID(),dev.id,actors[0]]);
@@ -1257,7 +1258,7 @@ for (const [game, count] of [['flip7',2],['love-letter',2],['love-letter',4]]) t
  const {readOwnMatchReplay,readMatchReplay,readGameHistory}=await import('../../dist/modules/admin/match-history.js');
  const {matchHistoryQuerySchema}=await import('@croebet/shared');
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const lobby=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game,capacity:count,options:{mode:'classic',brutal:false},development:true,bots:count,onlyBots:true});
+ const lobby=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game,capacity:count,options:{mode:'classic',brutal:false},development:true,bots:count,onlyBots:true});
  let room=await lobbyAction(pool,actors[0],sessions[0],lobby.code,'start',{commandId:randomUUID(),expectedVersion:lobby.version});
  await assert.rejects(trackTestPlayback(pool,actors[1],sessions[1],room.code,true),{code:'GAME_TEST_FORBIDDEN'});
  await assert.rejects(readOwnMatchReplay(pool,actors[1],room.code,0,100),{code:'NOT_FOUND'});
@@ -1284,16 +1285,7 @@ for (const [game, count] of [['flip7',2],['love-letter',2],['love-letter',4]]) t
  await assert.rejects(getFinishedMatchReplay(pool,actors[1],room.code,0,100),{code:'NOT_FOUND'});
  await assert.rejects(getFinishedMatchReplay(pool,null,room.code,0,100),{code:'NOT_FOUND'});
  const propose=()=>proposeRematch(pool,actors[0],sessions[0],room.code,randomUUID());
- if (count === 4) await assert.rejects(propose(),{code:'PLAYER_ONLY'});
- else {
-  const next=await propose();
-  assert.equal(next.game,game);
-  assert.equal(next.capacity,count+1);
-  assert.equal(next.bots,count);
-  assert.equal(next.onlyBots,false);
-  assert.equal(next.participants[0].userId,actors[0]);
-  await pool.query('delete from game_matches where id=$1',[next.id]);
- }
+ await assert.rejects(propose(), { code: count === 4 ? "PLAYER_ONLY" : "DEVELOPMENT_UNAVAILABLE" });
  const gameId=(await pool.query('select game_id from game_matches where id=$1',[room.id])).rows[0].game_id;
  assert.equal(first.match.development,true);assert.equal(first.match.activeDurationSeconds,10);
  assert.ok(first.match.frameCount>1);assert.equal(first.frames[0].action.type,'start');
@@ -1317,7 +1309,7 @@ test("PostgreSQL/Socket.IO: Coup confirma reações concorrentes e retoma um des
   const { pool, actors, sessions, tokens, lobby, cleanup } = await environment(t);
   const { inviteLobbyPlayer } = await import("../../dist/modules/matches/service.js");
   await pool.query("update users set role='admin' where id=$1", [actors[0]]);
-  const room = await createMatch(pool, actors[0], sessions[0], {
+  const room = await createHistoricalDevLobby(pool, actors[0], sessions[0], {
     requestId: randomUUID(), game: "coup", capacity: 4, options: { mode: "social", brutal: false },
     development: true, bots: 0, onlyBots: false, entryAmount: 0,
   });
@@ -1431,7 +1423,7 @@ test("PostgreSQL/Socket.IO: Coup confirma reações concorrentes e retoma um des
 test('PostgreSQL: inspeção do Padre persiste, reconecta, protege valores e confirma uma única vez',async t=>{
  const {pool,actors,sessions}=await environment(t);
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const room=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,bots:0,onlyBots:false,entryAmount:0});
+ const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,bots:0,onlyBots:false,entryAmount:0});
  const {inviteLobbyPlayer}=await import('../../dist/modules/matches/service.js');
  await inviteLobbyPlayer(pool,actors[0],sessions[0],room.code,actors[1]);
  await lobbyAction(pool,actors[1],sessions[1],room.code,'join',{commandId:randomUUID()});
@@ -1466,7 +1458,7 @@ test('PostgreSQL: inspeção do Padre persiste, reconecta, protege valores e con
 test('PostgreSQL: Chanceler persiste cada devolução, retoma a decisão e mantém os slots privados',async t=>{
  const {pool,actors,sessions,lobby}=await environment(t);
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- const room=await createMatch(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,entryAmount:0});
+ const room=await createHistoricalDevLobby(pool,actors[0],sessions[0],{requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode:'modern',brutal:false},development:true,entryAmount:0});
  const {inviteLobbyPlayer}=await import('../../dist/modules/matches/service.js');
  await inviteLobbyPlayer(pool,actors[0],sessions[0],room.code,actors[1]);
  await lobby(room.code,1,'join');
@@ -1594,7 +1586,7 @@ for (const mode of ['classic','modern']) test(`PostgreSQL Love Letter ${mode}: e
  }
  const input={requestId:randomUUID(),game:'love-letter',capacity:2,options:{mode,brutal:false},entryAmount:0};
  await pool.query("update users set role='admin' where id=$1",[actors[0]]);
- await assert.rejects(createMatch(pool,actors[0],sessions[0],{...input,development:true,entryAmount:5}),{code:'TEST_ECONOMY'});
+ await assert.rejects(createMatch(pool,actors[0],sessions[0],{...input,development:true,entryAmount:5}),{code:'DEVELOPMENT_UNAVAILABLE'});
  await pool.query("update users set role='user' where id=$1",[actors[0]]);
  const room=await createMatch(pool,actors[0],sessions[0],input);
  await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",[randomUUID(),room.id,actors[0]]);

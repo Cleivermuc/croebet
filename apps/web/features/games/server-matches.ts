@@ -51,6 +51,9 @@ export async function getInitialMatches(code: string | undefined, game?:GameId):
         if (response.status !== 401 && response.status !== 404) throw Error("unavailable");
       }
       if (!room) throw Error("Sala não encontrada.");
+      if (room.development) return room.status === "lobby"
+        ? { ...empty, lobby: room }
+        : { ...empty, match: room };
       if (room.status === "finished") return { ...empty, match: room };
       const directory = lobbyListSchema.parse(await request("/lobbies"));
       return room.status === "lobby" ? { ...empty, directory, lobby: room } : { ...empty, directory, match: room };

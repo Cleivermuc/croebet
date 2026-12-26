@@ -11,7 +11,6 @@ import { Card } from "@/components/ui/card";
 import { Heading } from "@/components/shared/heading";
 import { cn } from "@/lib/utils";
 import { GameCover } from "./game-cover";
-import { GameModeSwitch } from "./mode-switch";
 
 export function LobbyAside({
   game,
@@ -102,7 +101,7 @@ export function GameOverview({
             game.imageUrl && "text-white"
           )}
         >
-          <div className="flex min-h-6 items-start justify-between gap-4">
+          <div className="min-h-6">
             <div>
               {development && <Badge>Dev</Badge>}
               {!development && definition?.beta && (
@@ -112,12 +111,6 @@ export function GameOverview({
                 <Badge variant="secondary">{definition ? "Dev" : "Em breve"}</Badge>
               )}
             </div>
-
-            <GameModeSwitch
-              moduleId={game.moduleId}
-              slug={game.slug}
-              development={development}
-            />
           </div>
 
           <Heading
