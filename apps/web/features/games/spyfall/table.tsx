@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CircleHelp, Pause, Play, Shield, Trophy, VenetianMask } from "lucide-react";
+import { CircleHelp, MapPin, Pause, Play, Shield, Trophy, VenetianMask } from "lucide-react";
 import { spyfallLocalCardSchema, type SpyfallTableAction, type SpyfallTableView } from "@croebet/shared";
 import { MatchHeader } from "@/components/layout/match-navbar";
 import { Badge } from "@/components/ui/badge";
@@ -130,17 +130,26 @@ function ResultDetails({ state, reveal, participants }: {
   </div>;
 }
 
-function IdentityCard({ identity, location }: { identity: SpyfallTableView["identity"]; location?: LocationAppearance }) {
-  const Symbol = identity ? VenetianMask : CircleHelp;
-  return <div className="relative flex min-w-0 items-center gap-4">
-    {identity?.spy !== false && <div className="grid size-12 shrink-0 place-items-center rounded-panel bg-secondary/12 text-secondary @lg:size-14">
-      <Symbol className="size-7" aria-hidden="true" />
-    </div>}
-    {identity ? <div className="min-w-0">
-      <p className="text-xl leading-tight font-semibold wrap-anywhere @lg:text-2xl">{identity.spy ? "Espião" : identity.location}</p>
-      {!identity.spy && <p className={cn("text-sm font-medium text-muted capitalize", location?.imageUrl && "text-white/80")}>{identity.role}</p>}
-    </div> : <p className="text-sm text-muted">Carta privada</p>}
-  </div>;
+function IdentityCard({ identity, imageUrl, actions }: {
+  identity: SpyfallTableView["identity"];
+  imageUrl?: string;
+  actions?: ReactNode;
+}) {
+  const Symbol = !identity ? CircleHelp : identity.spy ? VenetianMask : MapPin;
+  return <Card data-testid="spyfall-private-card" className="flex min-w-0 items-center gap-4">
+    <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-panel bg-secondary/12 text-secondary @lg:size-18 -ml-2 -my-2">
+      {imageUrl ? <LocationArtwork imageUrl={imageUrl} /> : <Symbol className="size-7" aria-hidden="true" />}
+    </div>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        {identity ? <>
+          <p className="text-xl leading-tight font-semibold wrap-anywhere @lg:text-2xl">{identity.spy ? "Espião" : identity.location}</p>
+          {!identity.spy && <p className="text-sm font-medium text-muted capitalize">{identity.role}</p>}
+        </> : <p className="text-sm text-muted">Carta privada</p>}
+      </div>
+      {actions && <div className="min-w-0 max-w-full">{actions}</div>}
+    </div>
+  </Card>;
 }
 
 function useElapsed(state: SpyfallTableView, live: boolean) {
@@ -180,14 +189,9 @@ export function SpyfallTableBoard({ state, seconds = Math.ceil(state.clock.remai
   const identityLocation = identity?.spy === false ? locations.find(location => location.name === identity.location) : undefined;
 
   return <div className="@container flex min-w-0 grow flex-col gap-3" data-testid="spyfall-table" aria-label="Mesa de Spyfall">
-    <div className="grid gap-3 @lg:grid-cols-2">
-      <Card className={cn("relative isolate flex min-h-28 min-w-0 flex-col justify-center gap-3 overflow-hidden px-4 @lg:px-6",
-        identityLocation?.imageUrl && "bg-[#18181c] text-white")}>
-        <LocationArtwork imageUrl={identityLocation?.imageUrl} />
-        <IdentityCard identity={identity} location={identityLocation} />
-        {cardActions && <div className="relative">{cardActions}</div>}
-      </Card>
-      <Card className="flex min-h-24 flex-col gap-3 @lg:min-h-28">
+    <div className="grid gap-4 @lg:grid-cols-[5fr_4fr]">
+      <IdentityCard identity={identity} imageUrl={identityLocation?.imageUrl ?? undefined} actions={cardActions} />
+      <Card className="flex min-h-24 flex-col gap-2">
         <p role="timer" aria-label="Tempo restante" className="my-auto text-center text-5xl tabular-nums">{time}</p>
         <progress aria-label="Progresso do cronômetro" max={state.clock.duration} value={Math.min(state.clock.duration, seconds * 1000)}
           className="h-1 w-full appearance-none overflow-hidden rounded-full bg-contrast/6 [&::-webkit-progress-bar]:bg-contrast/10 [&::-webkit-progress-value]:bg-brand [&::-moz-progress-bar]:bg-brand" />
@@ -198,13 +202,7 @@ export function SpyfallTableBoard({ state, seconds = Math.ceil(state.clock.remai
       <p className="text-muted">{guess ? "Selecione uma carta e confirme seu palpite." : "Aguarde a confirmação do palpite."}</p>
     </div>}
     <div className="flex min-w-0 grow flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-4 py-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold @xl:text-lg">Locais</h2>
-        <span className="text-muted">
-          {locations.length} locais
-        </span>
-      </div>
-      <ul className="grid grow auto-rows-[minmax(3.75rem,1fr)] grid-cols-1 gap-2 @xs:grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-4 @4xl:grid-cols-5 @5xl:grid-cols-6">
+      <ul className="grid grow auto-rows-[minmax(3.75rem,1fr)] grid-cols-1 gap-2 @xs:grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-4 @4xl:grid-cols-6 @5xl:grid-cols-9">
         {locations.map((location, index) => <li key={location.name} className="min-w-0">
           <LocationCard location={location} discarded={!guess && marked.includes(location.name)}
             selected={guess ? guess.selected === index : undefined}
@@ -284,8 +282,8 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
       <option value="">Selecione um jogador</option>
       {[...(ownSeat === undefined ? [] : [ownSeat]), ...localSeats].map(seat => <option key={seat} value={seat}>{state.players[seat].name}</option>)}
     </Select>
-    {ownsSeat && (localIdentity ? <Button size="sm" variant="secondary" onClick={() => setLocalIdentity(null)}>Ocultar carta</Button>
-    : <Button size="sm" variant="secondary" loading={loadingCard} disabled={busy}
+    {ownsSeat && (localIdentity ? <Button variant="secondary" onClick={() => setLocalIdentity(null)}>Ocultar carta</Button>
+    : <Button variant="secondary" loading={loadingCard} disabled={busy}
       onClick={() => void revealCard(viewerSeat)}>Revelar carta</Button>)}
     {cardError && <p role="alert" className="text-sm text-destructive">{cardError}</p>}
   </div> : undefined;
@@ -301,7 +299,7 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
     {host && live && !isGuessing && transferOptions.length > 0 && <ChooseAction key="transfer" title="Transferir host" label="Novo host"
       options={transferOptions} busy={busy} inMenu confirm={target => void play({ type: "spyfall-transfer", target })} />}
   </GameControls>;
-  const players = <GamePlayersPanel header={<h2 className="px-2 pt-2 font-semibold">Jogadores</h2>}>{state.players.map((player, seat) => {
+  const players = <GamePlayersPanel>{state.players.map((player, seat) => {
     const person = participants.find(member => member.seat === seat);
     const detail = [viewerSeat === seat && "Você", person?.userId === room.hostId && "Host", person?.localControllerId && "Local",
       player.eliminated && "Espião eliminado", guessingSeat === seat && "Espião revelado"].filter(Boolean).join(" · ");

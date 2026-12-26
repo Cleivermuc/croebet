@@ -4,7 +4,7 @@ O Spyfall está em Desenvolvimento. Administradores e desenvolvedores abrem as s
 
 ## Mesa
 
-O início distribui as cartas e deixa o cronômetro pronto. Enquanto o relógio está em jogo, os participantes conversam e perguntam livremente. A mesa mostra a carta do jogador, o relógio, a grade de locais com nome e ilustração, os participantes e o histórico. Clicar em um card descarta ou restaura o local. O navegador salva as marcações por conta, partida e vaga, inclusive para quem sai e volta à mesma partida. Uma nova partida começa com a grade limpa. A carta privada do agente usa a mesma ilustração do local.
+O início distribui as cartas e deixa o cronômetro pronto. Enquanto o relógio está em jogo, os participantes conversam e perguntam livremente. A mesa mostra a carta do jogador, o relógio, a grade de locais com nome e ilustração, os participantes e o histórico. Clicar em um card descarta ou restaura o local. O navegador salva as marcações por conta, partida e vaga, inclusive para quem sai e volta à mesma partida. Uma nova partida começa com a grade limpa. A carta privada tem layout horizontal e mostra a ilustração do local como miniatura à esquerda do nome e do papel do agente.
 
 A opção de convidar no lobby aceita jogadores por nome, sem criar contas. Aparelhos com vagas locais podem selecionar quem está usando a mesa e revelar ou ocultar a carta correspondente quantas vezes precisarem. A autorização usa a sessão que cadastrou a vaga local. Outra sessão da mesma conta continua podendo consultar a própria carta de perfil.
 

@@ -5788,7 +5788,13 @@ test("Spyfall em sala mista protege cartas, restaura descartes privados e redist
   const agent = driver.projectFor(state, 2);
   if (!("clock" in agent) || agent.identity?.spy !== false) throw Error("Agent expected");
   const artwork = agent.locationCards!.find(card => agent.identity?.spy === false && card.name === agent.identity.location)!.imageUrl;
-  await expect(board.locator(`[style*="${artwork}"]`)).toHaveCount(2);
+  const privateCard = board.getByTestId("spyfall-private-card");
+  const thumbnail = privateCard.locator(`[style*="${artwork}"]`);
+  await expect(thumbnail).toBeVisible();
+  const imageBox = (await thumbnail.boundingBox())!;
+  const roleBox = (await privateCard.getByText("visitante", { exact: true }).boundingBox())!;
+  expect(imageBox.width).toBe(imageBox.height);
+  expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(roleBox.x);
   await actor.selectOption("1");
   await expect(location).toHaveAttribute("aria-pressed", "true");
   await page.reload();
