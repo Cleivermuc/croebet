@@ -23,6 +23,7 @@ type Props = {
   tableOnly?: boolean;
   replayControls?: ReactNode;
   resultControl?: ReactNode;
+  abandoned?: boolean;
   notice?: ReactNode;
   state: LoveView;
   busy: boolean;
@@ -41,7 +42,7 @@ const targetPrompts: Record<number, string> = {
 };
 
 export function LoveTable({ state, busy, play, viewerSeat, participants, onAnimating, header, notice,
-  replayControls, resultControl, version, motion = {}, isReplay = false, tableOnly = false }: Props) {
+  replayControls, resultControl, abandoned, version, motion = {}, isReplay = false, tableOnly = false }: Props) {
   const [moving, setMoving] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
   const [cardIndex, setCardIndex] = useState<number | null>(null);
@@ -149,7 +150,7 @@ export function LoveTable({ state, busy, play, viewerSeat, participants, onAnima
   const search = targeting && target === null && <TargetPicker key={cardIndex} status={instruction} playerCount={state.players.length}
     targets={targets.map(seat => ({ seat, ...playerProfile(participants, seat, state.players[seat].name) }))}
     selected={preview} onPreview={setPreview} onConfirm={chooseTarget} cancelShortcut={cancelShortcut} />;
-  const actionBar = isReplay ? replayControls ? { wide: true, children: replayControls } : undefined
+  const actionBar = abandoned ? undefined : isReplay ? replayControls ? { wide: true, children: replayControls } : undefined
     : resultControl ? { inlineStatus: true, status, children: resultControl }
     : {
       settings, inlineActions: choosing,

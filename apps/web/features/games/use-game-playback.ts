@@ -82,6 +82,19 @@ export function useGamePlayback(initialRoom: GameRoom | null = null, cue?: () =>
     if (previous?.code === sync.room.code && previous.version > sync.room.version) return;
     confirmed.current = sync.room;
     const { room: latest } = sync;
+    const projectedSeat = latest.status === "lobby" ? undefined : latest.projectedSeat;
+    const previousSeat = previous && previous.status !== "lobby" ? previous.projectedSeat : undefined;
+    if (projectedSeat !== previousSeat) {
+      // A handoff replaces the old private view before another player sees the table.
+      stop();
+      presentationBusy.current = false;
+      setPresenting(false);
+      setRoom(latest);
+      setAnimating(false);
+      if (latest.game === "solo") setSoloConfirmedVersion(latest.version);
+      logLength.current = standardLogLength(latest.state);
+      return;
+    }
     if (latest.status === "abandoned") {
       stop();
       setRoom(latest);

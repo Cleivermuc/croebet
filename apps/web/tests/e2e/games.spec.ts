@@ -1,7 +1,7 @@
 import { lobbyCapacity, setLobbyCapacity } from "./lobby-controls";
 import { hexislandDriver } from "../../../api/src/modules/games/hexisland/driver";
 import { parseMatch as parseHexislandMatch } from "../../../api/src/modules/games/hexisland/state";
-import { codenamesOptionsSchema } from "@croebet/shared";
+import { codenamesOptionsSchema, soloViewSchema } from "@croebet/shared";
 import { changeBoardMember, createBoard, playBoard, projectBoard, type State as WordState } from "../../../api/src/modules/games/codenames/engine";
 import { applyLove, createLove, projectLove } from "../../../api/src/modules/games/love-letter/engine";
 import { gameDriver, gameDriverForVersion } from "../../../api/src/modules/games/registry";
@@ -168,7 +168,7 @@ function respond(path: string, method: string, body: Record<string, unknown> = {
     items: [], joined: [], owned: null, active: null, continuousRooms: wordRoom ? [{ room: wordRoom, boardStatus: wordBoard?.status ?? null }] : [],
   } };
   if(upcoming?.moduleId==="coup" && path==="/api/v1/matches")return {status:200,data:{items:[]}};
-  if(upcoming?.moduleId==="coup" && path==="/api/v1/matches/lobbies"){
+  if((upcoming?.moduleId==="coup" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
     const lobby=loveRoom?.status==="lobby" && !loveRoom.development ? loveRoom : null;
     return {status:200,data:{items:lobby?[lobby]:[],joined:lobby?[lobby]:[],owned:lobby,active:null}};
   }
@@ -1834,6 +1834,8 @@ test("Love Letter separa o resumo de rodada do encerramento recebido ao vivo",as
  await expect(cancelled.getByRole("button",{name:"Rever partida"})).toHaveCount(0);
  await expect(page.getByText("Teste encerrado.",{exact:true})).toHaveCount(0);
  await cancelled.getByRole("button",{name:"Fechar",exact:true}).click();
+ await expect(page.getByLabel("Mesa do Love Letter",{exact:true})).toBeVisible();
+ await expect(page.getByRole("complementary",{name:"Histórico da partida",includeHidden:true})).toContainText("Bot 1 jogou Criado");
  await page.getByRole("button",{name:"Ver encerramento",exact:true}).click();
  await cancelled.getByRole("button",{name:"Voltar ao lobby",exact:true}).click();
  await expect(page).toHaveURL("/jogos/love-letter?teste=1");
@@ -3049,16 +3051,71 @@ test("Solo: replay pessoal e administrativo usam a mesma mesa e cancelam compras
  expect(gameCommands).toEqual([]);
 });
 
-test("Solo restringe a criação de salas ao modo dev",async({page})=>{
- prepareSolo();sessionRole="user";
- await page.goto("/jogos/solo");
- await expect(page.getByLabel("Apresentação do jogo")).toBeVisible();
- await expect(page.getByRole("button",{name:"Jogar",exact:true})).toHaveCount(0);
- sessionRole="admin";await page.goto("/jogos/solo");
- await expect(page.getByRole("switch",{name:"Modo dev",exact:true})).toBeChecked();
- await expect(page.getByRole("switch",{name:"Modo dev",exact:true})).toBeDisabled();
- await page.getByRole("button",{name:"Jogar",exact:true}).click();
- await expect(page.getByRole("dialog").getByLabel("Duração",{exact:true})).toBeVisible();
+for (const [moduleId, name] of [["coup", "Coup"], ["solo", "Solo"], ["skull", "Skull"], ["love-letter", "Love Letter"]] as const) {
+  test(`${name}: conta comum cria uma sala Casual gratuita`, async ({ page }) => {
+    upcoming = { ...game, moduleId, slug: moduleId, name };
+    sessionRole = "user";
+    let creation: Record<string, unknown> | undefined;
+    createRequest = input => {
+      creation = input;
+      loveRoom = lobbySchema.parse({
+        game: moduleId, casual: input.casual, entryAmount: input.entryAmount, capacity: input.capacity, options: input.options,
+        id: matchId, code: "ABCDEF654321", rulesVersion: 1, version: 1,
+        status: "lobby", state: null, hostId: id,
+        participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+      });
+      return loveRoom;
+    };
+    await page.goto(`/jogos/${moduleId}`);
+    const betaNotice = "Este jogo ainda é beta. As partidas são gratuitas e não contam para os rankings oficiais.";
+    await expect(page.getByText(betaNotice, { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Criar sala", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    if (moduleId === "solo" || moduleId === "skull") {
+      await expect(dialog.getByRole("group", { name: "Modalidade", exact: true })).toHaveCount(0);
+      await expect(dialog.getByText(betaNotice, { exact: true })).toBeVisible();
+    } else {
+      await expect(dialog.getByRole("radio", { name: "Competitivo", exact: true })).toBeChecked();
+      await dialog.getByRole("radio", { name: "Casual", exact: true }).check();
+    }
+    await expect(dialog.getByRole("switch", { name: "Jogar apostando" })).toHaveCount(0);
+    if (moduleId === "coup" || moduleId === "love-letter") {
+      await dialog.getByRole("button", { name: "Aumentar número de jogadores" }).click();
+      await expect(dialog.getByLabel("Número de jogadores", { exact: true })).toHaveText("3");
+    }
+    await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
+    await expect(page).toHaveURL(`/jogos/${moduleId}?partida=ABCDEF654321`);
+    expect(creation).toMatchObject({ game: moduleId, casual: true, development: false, entryAmount: 0 });
+    if (moduleId === "coup" || moduleId === "love-letter") expect(creation?.capacity).toBe(3);
+    await expect(page.getByRole("button", { name: "Adicionar participante", exact: true })).toBeVisible();
+  });
+}
+
+test("Solo Casual troca a mão privada antes de jogar com a vaga local", async ({ page }) => {
+  prepareSolo();
+  sessionRole = "user";
+  const room = gameMatchSchema.parse(loveRoom);
+  const state = soloViewSchema.parse(room.state);
+  const [ana, guest, bot] = state.players;
+  loveRoom = gameMatchSchema.parse({
+    ...room, development: false, casual: true, bots: 0, controlledSeats: [0, 1], projectedSeat: 1,
+    participants: [...room.participants, {
+      userId: "93089d02-0b34-4b78-9d3e-f2679c190b5b", username: "Lia", displayName: "Lia", avatarUrl: null,
+      seat: 1, localControllerId: id,
+    }],
+    state: {
+      ...state, players: [{ ...ana, hand: null }, { ...guest, name: "Lia", kind: "human", hand: ana.hand, handCount: 2 }, bot],
+      legalActions: [{ type: "solo-draw", seat: 1 }],
+    },
+  });
+  await page.goto("/jogos/solo?partida=ABCDEF654321");
+  await expect(page.getByRole("status")).toContainText("Vez de Lia");
+  const table = page.getByTestId("solo-table-scene");
+  await expect(table).toHaveCount(0);
+  await page.getByRole("button", { name: "Mostrar minha mão" }).click();
+  await expect(table).toBeVisible();
+  await table.getByRole("button", { name: "Comprar", exact: true }).click();
+  await expect.poll(() => gameCommands[0]).toEqual({ type: "solo-draw", seat: 1 });
 });
 
 for (const moduleId of ["dixit", "secret-hitler"] as const) {
@@ -5941,6 +5998,8 @@ test("HEXISLAND reserva a criação de salas ao modo dev", async ({ page }) => {
   await page.getByRole("button", { name: "Criar sala", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog").getByText("Casual", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("combobox", { name: "Bots", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("switch", { name: "Somente bots", exact: true })).toHaveCount(0);
 });
 
 test("HEXISLAND no modo dev envia a jogada do tabuleiro e retoma o estado confirmado", async ({ page }, testInfo) => {

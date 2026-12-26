@@ -21,9 +21,9 @@ test('PostgreSQL Skull: lobby nativo, sigilo, recibos, espectador e humanos sem 
  const [host]=accounts;
  const input={requestId:randomUUID(),game:'skull',capacity:3,options:{mode:'skull',brutal:false},development:true,entryAmount:0};
  await assert.rejects(createMatch(pool,...host,{...input,entryAmount:5}),{code:'TEST_ECONOMY'});
- const beta=await createMatch(pool,...accounts[1],{...input,development:false});
- assert.equal(beta.beta,true);
- await lobbyAction(pool,...accounts[1],beta.code,'close',{commandId:randomUUID(),expectedVersion:beta.version});
+ const casual=await createMatch(pool,...accounts[1],{...input,development:false});
+ assert.equal(casual.casual,true);
+ await lobbyAction(pool,...accounts[1],casual.code,'close',{commandId:randomUUID(),expectedVersion:casual.version});
  const lobby=await createMatch(pool,...host,input);
  for(const guest of accounts.slice(1,3)){
   await inviteLobbyPlayer(pool,...host,lobby.code,guest[0]);

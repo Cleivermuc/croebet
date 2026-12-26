@@ -11,6 +11,11 @@ export function usesTable2D(game: GameRoom["game"] | undefined) {
   return game === "skull" || game === "coup" || game === "solo" || game === "love-letter";
 }
 
+export function tableViewerSeat(room: GameTableProps["room"], viewerId: string | null) {
+  if (room.projectedSeat !== undefined) return room.projectedSeat ?? undefined;
+  return room.participants.find(person => person.userId === viewerId)?.seat;
+}
+
 export type GameTableProps = {
   game:GameRecord; room:Exclude<GameRoom,{status:"lobby"}>;
   viewerId:string|null; busy:boolean; controls:ReactNode; exit:ReactNode;

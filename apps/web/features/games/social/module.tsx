@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CircleHelp, CircleX, Disc, Trophy } from "lucide-react";
 import { gameSettingLabels, getGameDefinition, socialSettings, socialViewSchema, type Choice, type SocialView } from "@croebet/shared";
+import { tableViewerSeat } from "../game-module";
 import { MatchHeader } from "@/components/layout/match-navbar";
 import { CroinIcon } from "@/components/shared/croin-icon";
 import { Badge } from "@/components/ui/badge";
@@ -258,11 +259,11 @@ export function SocialBoard({ state, name, participants, ownSeat, playing = fals
 
 function Table({ game, room, viewerId, busy, controls, exit, play, replayControls, replayDelay, tableMotion, onAnimating, audio, resultControl }: GameTableProps) {
   const state = socialViewSchema.parse(room.state);
-  const ownSeat = room.participants.find(person => person.userId === viewerId)?.seat;
+  const ownSeat = tableViewerSeat(room, viewerId);
   const labels = gameSettingLabels(getGameDefinition(room.game)!, room.options);
   const identity = <><span data-game-title className="text-sm font-medium">{game.name}</span>
     {labels.map(label => <Badge key={label} variant="secondary">{label}</Badge>)}
-    {room.development ? <Badge>Dev</Badge> : room.beta ? <Badge>Beta</Badge> : null}
+    {room.development ? <Badge>Dev</Badge> : room.beta ? <Badge>Beta</Badge> : room.casual ? <Badge>Casual</Badge> : null}
     {room.entryAmount > 0 && <Badge className="gap-2 tabular-nums">Pote: {room.potTotal.toLocaleString("pt-BR")} <CroinIcon /></Badge>}
   </>;
   const controlsInHeader = <GameControls audio={audio} exit={exit} developmentControls={controls}><TableRules game={state.game} name={game.name} /></GameControls>;

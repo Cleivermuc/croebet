@@ -151,7 +151,9 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   const receivedVersion=useRef(initial.match?.version ?? 0);
   const incoming=useRef<RoomSync|null>(null);
   const [liveRevision,setLiveRevision]=useState(0);
-  const {connected,spectators}=useMatchLive(initial.match?.code,matchInfo?.version ?? 0,!replay,sync=>{
+  const abandonedMatch = initial.match?.status === "abandoned" ? initial.match : null;
+  const abandoned = abandonedMatch !== null;
+  const {connected,spectators}=useMatchLive(initial.match?.code,matchInfo?.version ?? 0,!replay && matchInfo?.status !== "abandoned",sync=>{
     if (sync.room.version < receivedVersion.current) return;
     if (sync.room.version === receivedVersion.current) {
       const current = serverMatch.current;
@@ -180,7 +182,9 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   const exitTriggerRef = useRef<HTMLElement | null>(null);
   const resultTriggerRef = useRef<HTMLButtonElement>(null);
   const [liveGame, setGame] = useState<Game | null>(replay?.state ?? creation?.before ?? initial.match?.state ?? null);
-  const game = liveGame;
+  const game = abandonedMatch
+    ? (abandonedMatch.version >= (matchInfo?.version ?? 0) ? abandonedMatch.state : matchInfo?.state ?? liveGame)
+    : liveGame;
   const [resolvingCard, setResolvingCard] = useState(() => forcedActionPresentation(replay?.state ?? creation?.before ?? initial.match?.state ?? null));
   const resolvingCardFinished = !!resolvingCard && !game?.forced;
   const [leaving, setLeaving] = useState(false);
@@ -201,7 +205,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   const [selectedCards, setSelectedCards] = useState<number[]>([]);
   const [swapPreview, setSwapPreview] = useState<number[] | null>(null);
   const [movingCards, setMovingCards] = useState<CardMovement[] | null>(null);
-  const resultReady = game?.phase === "over" && !frames.length && !resolvingCard && !flight && !movingCards
+  const resultReady = !abandoned && game?.phase === "over" && !frames.length && !resolvingCard && !flight && !movingCards
     && !busy && !exitOpen && !replay?.loading;
   const resultKey = replay ? (replay.active ? `replay:${replay.epoch}` : "archive") : matchInfo?.id ?? null;
   const { shown: resultShown, open: resultOpen, onOpenChange: setResultOpen } = useResultDialog("flip7", resultKey, resultReady, !replay?.active);
@@ -364,7 +368,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   }, [replayActive, replayReset, replayLoading, replayFrameIndex, liveGame, flight, movingCards, resolvingCardFinished, onReplayPresented, replayPot, playSound]);
   const send = useCallback(async (action: Action) => {
     const match = serverMatch.current;
-    if (!match || !connected || match.version !== presentedVersion.current || (incoming.current && incoming.current.room.version>receivedVersion.current) || locked.current || busy || frames.length || resolvingCardFinished) return;
+    if (abandoned || !match || !connected || match.version !== presentedVersion.current || (incoming.current && incoming.current.room.version>receivedVersion.current) || locked.current || busy || frames.length || resolvingCardFinished) return;
     if (action.type === "step" || action.type === "next" || action.type === "start" || action.type === "replace") return;
     const current = gameRef.current;
     const seat = current?.bonusChoice ?? current?.pending?.source ?? current?.turn ?? -1;
@@ -382,7 +386,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
       // Confirmed frames arrive through the same Socket.IO event for everyone.
     } catch (error) { setCommandError(error instanceof Error ? error.message : "Não foi possível enviar a jogada."); }
     finally { locked.current = false; setBusy(false); }
-  }, [busy, connected, frames.length, resolvingCardFinished, userId]);
+  }, [abandoned, busy, connected, frames.length, resolvingCardFinished, userId]);
   const leave = async () => {
     if (!serverMatch.current || leavingRef.current || busy) return false;
     leavingRef.current = true;
@@ -536,7 +540,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   }, [replay, flight, movingCards, resolvingCardFinished, stopSounds]);
 
   useEffect(() => {
-    if (!game || resolvingCardFinished || flight || movingCards || exitOpen || leaving || busy || !frames.length) return;
+    if (abandoned || !game || resolvingCardFinished || flight || movingCards || exitOpen || leaving || busy || !frames.length) return;
     const frame = frames[0];
     const timer = setTimeout(() => {
       setFrames(previous => previous.slice(1));
@@ -544,16 +548,21 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
       presentedVersion.current = frame.version;
     }, game.phase === "summary" ? 1600 : 0);
     return () => clearTimeout(timer);
-  }, [game, resolvingCardFinished, flight, movingCards, exitOpen, leaving, busy, frames, present]);
+  }, [abandoned, game, resolvingCardFinished, flight, movingCards, exitOpen, leaving, busy, frames, present]);
 
   useEffect(()=>{
     const sync=incoming.current;
-    if(!sync || busy || frames.length || flight || movingCards || resolvingCardFinished || locked.current)return;
+    if(!sync || (sync.room.status!=="abandoned" && (abandoned || busy || frames.length || flight || movingCards || resolvingCardFinished || locked.current)))return;
     incoming.current=null;
     if(sync.room.version<=receivedVersion.current)return;
     if(sync.room.status==="lobby")return;
     if(sync.room.status==="abandoned"){
-      if(onAbandoned){onAbandoned(sync.room);return;}
+      if(onAbandoned){
+        receivedVersion.current=sync.room.version;
+        setMatchInfo(sync.room);
+        onAbandoned(sync.room);
+        return;
+      }
       void refreshWallet();
       toast.info(sync.room.settlement==="refunded"?"Partida cancelada. As entradas foram devolvidas.":"A partida foi encerrada.");
       router.push(gameUrl(gameSlug));router.refresh();return;
@@ -582,9 +591,9 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
     receivedVersion.current=sync.room.version;serverMatch.current=sync.room;
     setMatchInfo(sync.room);
     pendingCommand.current=null;setCommandError("");setFrames(fresh);
-  },[liveRevision,busy,frames,flight,movingCards,resolvingCardFinished,router,stopSounds,refreshWallet,gameSlug,playSound,onAbandoned]);
+  },[liveRevision,busy,frames,flight,movingCards,resolvingCardFinished,router,stopSounds,refreshWallet,gameSlug,playSound,onAbandoned,abandoned]);
 
-  const turnKey = !replay && matchInfo?.status === "playing" ? turnCueKey(game, ownSeat) : null;
+  const turnKey = !abandoned && !replay && matchInfo?.status === "playing" ? turnCueKey(game, ownSeat) : null;
   const turnSeat = game?.bonusChoice ?? game?.pending?.source ?? game?.turn;
   // The cue belongs to the table, not to the confirmed frame: the turn is
   // announced when the player really receives control, after the previous action
@@ -604,7 +613,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
 
   const displayGame = useMemo(() => game ? gameWithPlayerNames(game, tableParticipants) : null, [game, tableParticipants]);
   const turnPlayer = game?.players[game.turn];
-  const human = !replay && connected && turnSeat !== undefined && (matchInfo?.casual ? matchInfo.controlledSeats?.includes(turnSeat) : ownSeat === turnSeat)
+  const human = !abandoned && !replay && connected && turnSeat !== undefined && (matchInfo?.casual ? matchInfo.controlledSeats?.includes(turnSeat) : ownSeat === turnSeat)
     && game?.players[turnSeat]?.kind === "human" && !busy && !frames.length && !commandError;
   const automaticZero = game?.mode === "vengeance" && turnPlayer?.cards.some(card => card.type === "zero");
   const playable = !resolvingCardFinished && !automaticZero && !flight && !movingCards
@@ -621,7 +630,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
 
   const [targetPreview, setTargetPreview] = useState<{ decision: string; seat: number } | null>(null);
   if (!game || !displayGame) return null;
-  const visibleGame = gameWithPlayerNames(((flight && !landed) || movingCards) ? presentationBefore ?? game : game, tableParticipants);
+  const visibleGame = gameWithPlayerNames(!abandoned && ((flight && !landed) || movingCards) ? presentationBefore ?? game : game, tableParticipants);
   const current = displayGame.players[game.turn];
   const playerLabel = (seat: number) => <GameActionPlayer profile={playerProfile(tableParticipants, seat, displayGame.players[seat].name)} />;
   const actorSeat = game.bonusChoice ?? game.pending?.source ?? game.turn;
@@ -716,8 +725,8 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
     : flight ? <>{playerLabel(flight.target)} está recebendo uma carta</>
     : movingCards ? "Movendo cartas" : status;
   const actionBar = <GameActionBar wide={replay?.active} inlineStatus={archivedView} above={deckPanel}
-    settings={replay ? undefined : actionBarSettings}
-    status={decision === null ? actionStatus : <TargetPicker key={decision} status={actionStatus} playerCount={game.players.length}
+    settings={replay || abandoned ? undefined : actionBarSettings}
+    status={abandoned ? undefined : decision === null ? actionStatus : <TargetPicker key={decision} status={actionStatus} playerCount={game.players.length}
       targets={targetSeats.map(seat => ({ seat, ...playerProfile(tableParticipants, seat, displayGame.players[seat].name) }))}
       selected={selectedTarget} onPreview={seat => setTargetPreview(seat === null ? null : { decision, seat })}
       onConfirm={chooseSeat} />}>
@@ -746,14 +755,14 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
             {matchInfo?.casual && <Badge>Casual</Badge>}
             {replay?.active && <><Badge variant="outline">Replay</Badge><Button size="sm" variant="ghost" className="ml-auto" onClick={() => router.push(gameUrl(gameSlug))}>Sair da reprodução</Button></>}
             {spectator && <Badge variant="outline">Espectador</Badge>}
-            </>, controls: <GameControls sidebarDisabled={!!flight || !!movingCards} audio={audio} developmentControls={matchInfo?.status === "playing" ? testControls : undefined} exit={<>
-            {permissions.canManageSite && !replay && gameId && matchInfo?.status === "playing" &&
+            </>, controls: <GameControls sidebarDisabled={!!flight || !!movingCards} audio={audio} developmentControls={!abandoned && matchInfo?.status === "playing" ? testControls : undefined} exit={<>
+            {!abandoned && permissions.canManageSite && !replay && gameId && matchInfo?.status === "playing" &&
               <AdminMatchCancelButton compact gameId={gameId} match={matchInfo} onCancelled={() => {
                 void refreshWallet();
                 router.push(gameUrl(gameSlug, { development: matchInfo.development }));
                 router.refresh();
               }} />}
-            {matchInfo?.status === "playing" && exitControl}
+            {(abandoned || matchInfo?.status === "playing") && exitControl}
             {!exitControl && spectator && <Button size="icon" variant="ghost" title="Sair da visualização" aria-label="Sair da visualização" onClick={()=>router.push(gameUrl(gameSlug,{development:initial.match?.development && permissions.canTestGames}))}><LogOut className="size-4" aria-hidden="true"/></Button>}
             {!exitControl && !replay && !spectator && game.phase !== "over" && <Button size="icon" variant="ghost" title="Abandonar partida" aria-label="Abandonar partida" disabled={leaving} onClick={event => { exitTriggerRef.current = event.currentTarget; setExitOpen(true); }}><LogOut className="size-4" aria-hidden="true" /></Button>}
             </>} /> };
@@ -793,7 +802,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
                   <Bot className="size-4" aria-hidden="true" />
                 </span>
               )}
-              {!replay && matchInfo?.hostId === userId && i !== ownSeat && !isBot && !(matchInfo.casual && matchInfo.participants.find(person => person.seat === i)?.localControllerId) && game.phase === "playing" && (
+              {!abandoned && !replay && matchInfo?.hostId === userId && i !== ownSeat && !isBot && !(matchInfo.casual && matchInfo.participants.find(person => person.seat === i)?.localControllerId) && game.phase === "playing" && (
                 <span
                   className="pointer-events-none absolute -top-1 -right-1 opacity-0 transition-opacity group-hover/avatar:pointer-events-auto group-hover/avatar:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
                   onClick={event => event.stopPropagation()}

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { loveViewSchema, loveActionSchema, getGameDefinition, gameSettingLabels } from "@croebet/shared";
 import type { GamePresentation, GameTableProps } from "../game-module";
+import { tableViewerSeat } from "../game-module";
 import { Badge } from "@/components/ui/badge";
 import { CancellationNotice } from "../match-cancellation";
 import { GameControls } from "../game-controls";
@@ -14,14 +15,15 @@ function Table({ game, room, controls, exit, viewerId, busy, play, onAnimating, 
   const identity = <><span data-game-title className="text-sm font-medium">{game.name}</span>
     {labels.map(label => <Badge key={label} variant="secondary">{label}</Badge>)}
     {room.development && <Badge>Dev</Badge>}
+    {room.casual && <Badge>Casual</Badge>}
   </>;
-  return <LoveTable key={room.code} version={room.version} isReplay={!!replayControls}
+  return <LoveTable abandoned={room.status === "abandoned"} key={room.code} version={room.version} isReplay={!!replayControls}
     motion={{ timeScale: replayDelay ? 1000 / replayDelay : undefined, ...tableMotion }}
     replayControls={replayControls} resultControl={resultControl} notice={<CancellationNotice match={room} />}
     header={{ identity, controls: <GameControls audio={audio} developmentControls={controls} exit={exit} /> }}
     state={room.status === "playing" ? state : { ...state, legalActions: [] }} busy={busy} onAnimating={onAnimating}
     play={action => play(loveActionSchema.parse(action))} participants={room.participants}
-    viewerSeat={room.participants.find(person => person.userId === viewerId)?.seat} />;
+    viewerSeat={tableViewerSeat(room, viewerId)} />;
 }
 
 export const presentation: GamePresentation = {

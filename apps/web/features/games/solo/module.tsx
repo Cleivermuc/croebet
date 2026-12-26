@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { soloViewSchema, soloActionSchema, soloCardPoints } from "@croebet/shared";
 import { CircleMinus } from "lucide-react";
 import type { GamePresentation, GameTableProps } from "../game-module";
+import { tableViewerSeat } from "../game-module";
 import { Badge } from "@/components/ui/badge";
 import { GameControls } from "../game-controls";
 import { CancellationNotice } from "../match-cancellation";
@@ -11,7 +12,7 @@ import { soloHistory } from "./solo-history";
 function Table({game,room,controls,exit,viewerId,busy,play,onAnimating,replayControls,resultControl,replayDelay,tableMotion,audio}:GameTableProps){
  const state=useMemo(()=>soloViewSchema.parse(room.state),[room.state]);
  const history=useMemo(()=>soloHistory(state,room.participants),[state,room.participants]);
- return <SoloTable history={history} notice={<CancellationNotice match={room}/>} key={room.code} version={room.version} isReplay={!!replayControls} motion={{ timeScale: replayDelay ? 1000 / replayDelay : undefined, ...tableMotion }} state={room.status==="playing"?state:{...state,legalActions:[]}} busy={busy} play={action=>play(soloActionSchema.parse(action))} viewerSeat={room.participants.find(p=>p.userId===viewerId)?.seat} participants={room.participants} onAnimating={onAnimating} replayControls={replayControls} resultControl={resultControl} header={{identity:<><span data-game-title className="text-sm font-medium">{game.name}</span>{room.development ? <Badge>Dev</Badge> : room.beta ? <Badge>Beta</Badge> : null}</>,controls:<GameControls audio={audio} developmentControls={controls} exit={exit}/>}}/>;
+ return <SoloTable abandoned={room.status === "abandoned"} history={history} notice={<CancellationNotice match={room}/>} key={room.code} version={room.version} isReplay={!!replayControls} motion={{ timeScale: replayDelay ? 1000 / replayDelay : undefined, ...tableMotion }} state={room.status==="playing"?state:{...state,legalActions:[]}} busy={busy} play={action=>play(soloActionSchema.parse(action))} viewerSeat={tableViewerSeat(room, viewerId)} participants={room.participants} onAnimating={onAnimating} replayControls={replayControls} resultControl={resultControl} header={{identity:<><span data-game-title className="text-sm font-medium">{game.name}</span>{room.development ? <Badge>Dev</Badge> : room.beta ? <Badge>Beta</Badge> : room.casual ? <Badge>Casual</Badge> : null}</>,controls:<GameControls audio={audio} developmentControls={controls} exit={exit}/>}}/>;
 }
 export const presentation: GamePresentation = {
   managesLive: false,

@@ -31,6 +31,11 @@ export const soloDriver:MatchDriver<GameView,GameEngineAction>={
  },
  finished:state=>parseSolo(state).phase==="over",
  decision:state=>{const s=parseSolo(state);return s.phase!=="over" && s.players[s.turn].kind==="human"?{seat:s.turn,key:`${s.round}:${s.turn}:${s.log.length}`}:null;},
+ decisionFor:(state,seat)=>{
+  const s=parseSolo(state);
+  return s.players[seat]?.kind==="human" && legalSolo(s,seat).length
+   ? {seat,key:`${s.round}:${seat}:${s.log.length}`} : null;
+ },
  human:(state,seat)=>parseSolo(state).players[seat]?.kind==="human",
  replace:(state,seat)=>{const s=structuredClone(parseSolo(state));if(!s.players[seat])throw Error("ILLEGAL_ACTION");s.players[seat].kind="normal";return s;},
  eventAction:()=>({type:"step"}),snapshotOnly:true,

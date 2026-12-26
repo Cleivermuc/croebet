@@ -250,15 +250,17 @@ export function LobbyScreen({
   const [draft, setDraft] = useState<{ userId: string; gameId: string; preferences: GamePreferences }>();
   const preferences = draft?.userId === userId && draft?.gameId === gameId ? draft.preferences : storedPreferences;
   const { options, entry: entryAmount } = preferences;
-  const newCasual = !development && preferences.casual;
+  const newCasual = !development && !!definition.casual && (definition.casual.only || preferences.casual);
+  const useMaximumCapacity = newCasual && !definition.casual?.chooseCapacity;
   const capacity = Math.min(
-    newCasual ? definition.maxPlayers(options) : preferences.count,
+    useMaximumCapacity ? definition.maxPlayers(options) : preferences.count,
     Math.max(definition.minPlayers, dixitLimit ?? Infinity)
   );
 
   const [bots, setBots] = useState(0);
   const [onlyBots, setOnlyBots] = useState(false);
   const configuredBots = Math.min(bots, capacity - (onlyBots ? 0 : 1));
+  const allowTestBots = development && definition.bots !== false;
 
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<"create" | "edit" | null>(null);
@@ -580,7 +582,7 @@ export function LobbyScreen({
     rememberPreferences({
       ...preferences,
       options: nextOptions,
-      count: newCasual ? Math.min(preferences.count, definition.maxPlayers(nextOptions)) : nextCapacity,
+      count: useMaximumCapacity ? Math.min(preferences.count, definition.maxPlayers(nextOptions)) : nextCapacity,
       entry: nextEntry,
     });
   }
@@ -820,8 +822,8 @@ export function LobbyScreen({
     const payload = {
       development,
       ...(newCasual ? { casual: true as const } : {}),
-      bots: development ? configuredBots : 0,
-      onlyBots: development && onlyBots,
+      bots: allowTestBots ? configuredBots : 0,
+      onlyBots: allowTestBots && onlyBots,
       game: gameIdSchema.parse(gameId),
       capacity: continuous ? definition.maxPlayers(options) : capacity,
       options: continuous ? gameOptionsSchema.parse(parsed.data) : options,

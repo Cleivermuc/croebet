@@ -241,13 +241,14 @@ test("Beta grátis abre rodadas com conta comum e preserva o replay separado", a
   const lateGuest = await account(pool);
   for (const [game, options] of [
     ["dixit", { mode: "social" }],
-    ["solo", { mode: "single" }],
-    ["skull", { mode: "skull" }],
     ["codenames", { mode: "codenames", name: "Sala Beta" }],
   ]) {
     await assert.rejects(createMatch(pool, ...host, {
       requestId: randomUUID(), game, options, capacity: 3, entryAmount: 5,
     }), { code: "ECONOMY_UNAVAILABLE" });
+    await assert.rejects(createMatch(pool, ...host, {
+      requestId: randomUUID(), game, options, capacity: 3, casual: true,
+    }), { code: "CASUAL_CONFIGURATION" });
   }
 
   const input = { requestId: randomUUID(), game: "codenames", capacity: 12, options: { mode: "codenames", name: "Sala Beta" } };

@@ -28,7 +28,7 @@ export type GameMedia = {
   reason?: string;
 };
 export type GameDefinition = {
-  casual?: { only?: boolean; botDifficulty?: boolean };
+  casual?: { only?: boolean; botDifficulty?: boolean; chooseCapacity?: boolean };
   options: z.ZodType; action: z.ZodType; view: z.ZodType;
   defaults: Record<string,string|boolean>;
   developmentOnly: boolean; beta?: boolean; croins: boolean; replay: boolean; kickDuringPlay:boolean; media:GameMedia;
@@ -65,13 +65,13 @@ export const gameDefinitions = {
   },
   "love-letter": {
     options:loveOptionsSchema,action:loveActionSchema,view:loveViewSchema,
-    defaults:{mode:"classic",brutal:false},developmentOnly:false,croins:true,replay:true,kickDuringPlay:false,media:{card:true,turn:true},
+    defaults:{mode:"classic",brutal:false},casual:{chooseCapacity:true},developmentOnly:false,croins:true,replay:true,kickDuringPlay:false,media:{card:true,turn:true},
     minPlayers:2,maxPlayers:(options:unknown)=>loveOptionsSchema.parse(options).mode==="classic"?4:6,
     settings:[{key:"mode",label:"Modo",ariaLabel:"Modo do Love Letter",type:"select",choices:[{value:"classic",label:"Clássico"},{value:"modern",label:"Moderno"}]}],
   },
   solo: {
     options:soloOptionsSchema,action:soloActionSchema,view:soloViewSchema,
-    defaults:{mode:"single",brutal:false},developmentOnly:false,beta:true,croins:false,replay:true,kickDuringPlay:false,media:{card:true,turn:true},
+    defaults:{mode:"single",brutal:false},casual:{only:true,chooseCapacity:true},developmentOnly:false,beta:true,croins:false,replay:true,kickDuringPlay:false,media:{card:true,turn:true},
     minPlayers:2,maxPlayers:()=>10,
     settings:[{key:"mode",label:"Duração",type:"select",choices:[{value:"single",label:"Uma rodada"},{value:"rounds3",label:"3 rodadas"},{value:"rounds4",label:"4 rodadas"},{value:"points100",label:"100 pontos"},{value:"points250",label:"250 pontos"},{value:"points500",label:"500 pontos"}]}],
   },
@@ -94,6 +94,7 @@ export const gameDefinitions = {
   },
   coup: {
     ...socialDefinition("coup"),
+    casual: { chooseCapacity: true },
     developmentOnly: false,
     croins: true,
     options: coupOptionsSchema,
@@ -113,10 +114,10 @@ export const gameDefinitions = {
   hexisland: {
     options: hexislandOptionsSchema, action: hexislandActionSchema, view: hexislandViewSchema,
     defaults: { mode: "hexisland" }, developmentOnly: true, croins: false, ranked: false,
-    replay: true, kickDuringPlay: false, media: { card: true, turn: true },
+    replay: true, kickDuringPlay: false, bots: false, media: { card: true, turn: true },
     minPlayers: 2, maxPlayers: () => 4, settings: [],
   },
-  skull: { ...socialDefinition("skull"), options: skullOptionsSchema, developmentOnly: false, beta: true, croins: false, ranked: true,
+  skull: { ...socialDefinition("skull"), options: skullOptionsSchema, casual: { only: true, chooseCapacity: true }, developmentOnly: false, beta: true, croins: false, ranked: true,
     defaults: skullOptionsSchema.parse({mode:"skull"}),
     settings: [],
   },

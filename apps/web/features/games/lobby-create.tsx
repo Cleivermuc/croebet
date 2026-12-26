@@ -65,7 +65,7 @@ export function LobbyCreateDialog({
   const fieldId = useId();
   const limit = Math.min(maxGamePlayers(definition, settings), playerLimit ?? Infinity);
   const canCreate = limit >= definition.minPlayers && capacity <= limit;
-  const showCapacity = editing || !casual;
+  const showCapacity = editing || !casual || definition.casual?.chooseCapacity;
   const changeCapacity = (count: number) => {
     const options = gameOptionsForPlayers(definition, settings, count);
     onChange(options, count, entry, { ...options, count });
@@ -78,13 +78,16 @@ export function LobbyCreateDialog({
         onCreate(typeof name === "string" ? name : undefined);
       } }}>
         <fieldset disabled={busy || !!onReturn} className="grid min-w-0 gap-4">
-          {!editing && !development && definition.casual && <fieldset className="min-w-0">
+          {!editing && !development && definition.beta && <Card className="bg-brand/12 text-brand text-xs text-center">
+            Este jogo ainda é beta. As partidas são gratuitas e não contam para os rankings oficiais.
+          </Card>}
+          {!editing && !development && definition.casual && !definition.casual.only && <fieldset className="min-w-0">
             <legend className="mb-2 text-sm font-semibold">Modalidade</legend>
-            <div className={definition.casual.only ? "grid" : "grid grid-cols-2 gap-2"}>
+            <div className="grid grid-cols-2 gap-2">
               {[
                 { value: true, label: "Casual", description: "Jogue sem compromisso", icon: Gamepad2 },
                 { value: false, label: "Competitivo", description: "Dispute o ranking", icon: Trophy },
-              ].filter(option => option.value || !definition.casual?.only).map(({ value, label, description, icon: Icon }) => (
+              ].map(({ value, label, description, icon: Icon }) => (
                 <Card asChild key={label} className="relative grid cursor-pointer gap-2 rounded-xl border border-field-border bg-contrast/6 p-3 text-sm transition-colors hover:bg-contrast/12 has-checked:border-tertiary has-checked:bg-tertiary/12 has-focus-visible:ring-2 has-focus-visible:ring-foreground">
                   <label>
                     <Radio name={`${fieldId}-modality`}

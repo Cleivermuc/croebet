@@ -32,6 +32,7 @@ test("HEXISLAND uses the native lobby, idempotent commands, rejoin and private p
   await assert.rejects(createMatch(pool, ...host, { ...input, development: false }), { code: "DEVELOPMENT_ONLY" });
   await assert.rejects(createMatch(pool, ...regular, { ...input, casual: true }), { code: "DEVELOPMENT_ONLY" });
   await assert.rejects(createMatch(pool, ...regular, { ...input, development: true }), { code: "GAME_TEST_FORBIDDEN" });
+  await assert.rejects(createMatch(pool, ...host, { ...input, development: true, bots: 1 }), /Este jogo exige pessoas reais/);
   const lobby = await createMatch(pool, ...host, { ...input, development: true });
   await assert.rejects(inviteLobbyPlayer(pool, ...host, lobby.code, regular[0]), { code: "GAME_TEST_FORBIDDEN" });
   await assert.rejects(lobbyAction(pool, ...regular, lobby.code, "join", { commandId: randomUUID() }), { code: "NOT_FOUND" });

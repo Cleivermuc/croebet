@@ -32,6 +32,7 @@ type Props = {
   notice?: ReactNode;
   replayControls?: ReactNode;
   resultControl?: ReactNode;
+  abandoned?: boolean;
   onAnimating?: (busy: boolean) => void;
   version: number;
   motion?: TableMotionOptions;
@@ -72,7 +73,7 @@ function SoloPlayerSummary({ mode, player, className }: {
 }
 
 export function SoloTable({ state: view, busy, play, viewerSeat, participants, header, history, notice,
-  replayControls, resultControl, onAnimating, version, motion = {}, isReplay = false, tableOnly = false }: Props) {
+  replayControls, resultControl, abandoned, onAnimating, version, motion = {}, isReplay = false, tableOnly = false }: Props) {
   const scope = `${motion.scope ?? ""}:${viewerSeat ?? "public"}`;
   const state = useTableState(view, version, scope, soloTableState);
   const board = useRef<HTMLElement>(null);
@@ -225,7 +226,7 @@ export function SoloTable({ state: view, busy, play, viewerSeat, participants, h
   }
 
   const localHand = viewerSeat === undefined ? undefined : renderSeat(viewerSeat, true);
-  const actionBar = isReplay && !replayControls ? undefined : {
+  const actionBar = abandoned ? undefined : isReplay && !replayControls ? undefined : {
     wide: !!replayControls, inlineStatus: !!resultControl, status,
     settings: replayControls || resultControl ? undefined : actionBarSettings,
     children: replayControls ?? resultControl ?? <>

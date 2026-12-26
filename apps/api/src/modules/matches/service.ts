@@ -341,13 +341,21 @@ export async function getRoomSync(pool: Pool, actor: string | null, code: string
     const controlledSeats = [...(seat === null ? [] : [seat]), ...localSeats];
     let projectedSeat = localSeats.length ? null : seat;
     if (row.casual && localSeats.length) {
-      const firstDecision = driver.decision(row.state)?.seat;
-      projectedSeat = firstDecision !== undefined && controlledSeats.includes(firstDecision)
-        ? firstDecision
-        : controlledSeats.find(candidate => driver.decisionFor?.(row.state, candidate)?.seat === candidate) ?? null;
+      const { decisionFor } = driver;
+      const turn = driver.decision(row.state)?.seat;
+      if (decisionFor) {
+        const ownTurn = turn !== undefined && controlledSeats.includes(turn) && decisionFor(row.state, turn);
+        projectedSeat = ownTurn ? ownTurn.seat
+          : controlledSeats.find(candidate => decisionFor(row.state, candidate)?.seat === candidate) ?? null;
+      } else if (turn !== undefined && controlledSeats.includes(turn)) {
+        projectedSeat = turn;
+      }
     }
     const room=await roomView(client,row,people,projectedSeat);
-    if (row.casual && room.status === "playing" && controlledSeats.length) room.controlledSeats = controlledSeats;
+    if (row.casual && room.status === "playing" && controlledSeats.length) {
+      room.controlledSeats = controlledSeats;
+      if (localSeats.length && row.game_slug !== "flip7") room.projectedSeat = projectedSeat;
+    }
     if (localSeats.length && room.status === "playing" && "clock" in room.state) {
       room.state.localSeats = localSeats;
       room.state.localVoted = people.filter(person => person.userId === actor || localSeats.includes(person.seat))
@@ -356,7 +364,8 @@ export async function getRoomSync(pool: Pool, actor: string | null, code: string
           return "clock" in projection && projection.voted;
         }).map(person => person.seat);
     }
-    if(driver.snapshotOnly)return gameRoomSyncSchema.parse({room,frames:[],reset:true});
+    if (driver.snapshotOnly || (row.game_slug === "love-letter" && row.casual && localSeats.length))
+      return gameRoomSyncSchema.parse({ room, frames: [], reset: true });
     if(room.status==="lobby" || afterVersion===0 || afterVersion>row.version) return gameRoomSyncSchema.parse({ room,frames:[],reset:true });
     const events=await client.query<{ event: unknown }>("select event from game_match_events where match_id=$1 and version>$2 and version<=$3 order by version limit 1001",[row.id,afterVersion,row.version]);
     const frames=events.rows.map(event=>event.event);
@@ -420,20 +429,21 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
       const capacity = rematchCapacity(source.game_slug, source.options, source.capacity, playerCount, !!played.rowCount);
       if (capacity === null)
         throw new MatchError("PLAYER_ONLY", 403, "A mesa jogou com o máximo de jogadores. Somente quem participou pode propor a revanche.");
+      const supportsTestBots = getGameDefinition(source.game_slug)?.bots !== false;
       input = createMatchSchema.parse({
         requestId: request.requestId, game: source.game_slug, capacity, options: source.options,
-        entryAmount: Number(source.entry_amount), development: source.development, ...(source.casual ? { casual: true } : {}), bots: source.bots,
+        entryAmount: Number(source.entry_amount), development: source.development, ...(source.casual ? { casual: true } : {}),
+        bots: supportsTestBots ? source.bots : 0,
       });
     } else input = request;
 
     if(input.development)await requireGameTester(client,actor);
     const definition=getGameDefinition(input.game)!,driver=gameDriver(input.game);
+    if (!input.development && definition.casual?.only && !input.casual) input = { ...input, casual: true };
     const beta=!input.development && !input.casual && definition.beta === true;
     if(definition.developmentOnly && !input.development)throw new MatchError("DEVELOPMENT_ONLY",403,"Este jogo está disponível apenas para testes.");
     if (input.casual && (!definition.casual || input.development || input.entryAmount || input.bots || input.onlyBots))
       throw new MatchError("CASUAL_CONFIGURATION",400,"Configure os participantes pelo lobby. Salas casuais são gratuitas.");
-    if (definition.casual?.only && !input.casual && !input.development)
-      throw new MatchError("CASUAL_ONLY",400,"Este jogo está disponível no modo Casual.");
     if("bots" in definition && definition.bots === false && (input.bots || input.onlyBots))throw new MatchError("INVALID_INPUT",400,"Este jogo exige pessoas reais.");
     if(!input.development && (input.bots || input.onlyBots))throw new MatchError("INVALID_INPUT",400,"Bots de teste exigem uma partida de teste.");
     if(input.development && input.entryAmount)throw new MatchError("TEST_ECONOMY",400,"Partidas de teste não movimentam Croins.");

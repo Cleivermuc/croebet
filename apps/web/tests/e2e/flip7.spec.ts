@@ -2086,6 +2086,10 @@ test("teste de Flip 7 com bots pede confirmação, mostra cancelamento e volta a
  await expect(result).toBeVisible();
  await expect(page).toHaveURL(`/jogos/flip7?teste=1&partida=${code}`);
  await expect(result.getByRole("button",{name:"Rever partida"})).toHaveCount(0);
+ await result.getByRole("button",{name:"Fechar",exact:true}).click();
+ await expect(page.getByRole("complementary",{name:"Histórico da partida"})).toBeAttached();
+ await expect(page.getByRole("button",{name:"Comprar carta do baralho"})).toBeDisabled();
+ await page.getByRole("button",{name:"Ver encerramento"}).click();
  await result.getByRole("button",{name:"Voltar ao lobby"}).click();
  await expect(page).toHaveURL("/jogos/flip7?teste=1");
  await expect(page.getByRole("switch",{name:"Modo dev",exact:true})).toBeChecked();

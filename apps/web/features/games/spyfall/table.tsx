@@ -224,7 +224,7 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
   state: SpyfallTableView;
 }) {
   const { participants } = room;
-  const resultDialog = useResultDialog("spyfall", room.id, !!state.reveal && !replayControls);
+  const resultDialog = useResultDialog("spyfall", room.id, room.status === "finished" && !!state.reveal && !replayControls);
   const [localSeat, setLocalSeat] = useState<number>();
   const [localIdentity, setLocalIdentity] = useState<SpyfallTableView["identity"]>(null);
   const [loadingCard, setLoadingCard] = useState(false);
@@ -319,7 +319,7 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
         <div className="flex flex-wrap items-center gap-2">{header}{headerControls}</div>
       </MatchHeader>
       <SpyfallTableBoard state={state} seconds={seconds} viewerSeat={viewerSeat} cardIdentity={localIdentity}
-        markKey={markKey} cardActions={localCards} showReveal={!!state.reveal}
+        markKey={markKey} cardActions={localCards} showReveal={room.status === "finished" && !!state.reveal}
         guess={canConfirmGuess ? { selected: selectedGuess, select: location => setGuessSelection({ seat: guessingSeat, location }) } : undefined} />
       {replayControls && <GameActionBar contained>{replayControls}</GameActionBar>}
       {showActions && <GameActionBar anchor={sectionRef} above={ballot && <Card
@@ -356,7 +356,7 @@ function SpyfallDesk({ state, game, room, viewerId, busy, controls, exit, play, 
           {!ballot && state.clock.status === "paused" && seconds > 0 && <Button disabled={busy} onClick={() => hostControl("resume-timer")}><Play className="size-4" aria-hidden="true" />Retomar</Button>}
         </>}
       </GameActionBar>}
-      {state.reveal && !replayControls && <Dialog open={resultDialog.open} onOpenChange={resultDialog.onOpenChange}>
+      {room.status === "finished" && state.reveal && !replayControls && <Dialog open={resultDialog.open} onOpenChange={resultDialog.onOpenChange}>
         <GameActionBar anchor={sectionRef}>
           <DialogTrigger asChild><Button variant="secondary">Ver resultado</Button></DialogTrigger>
           {resultControl}
