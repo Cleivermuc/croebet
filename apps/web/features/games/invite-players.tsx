@@ -15,7 +15,7 @@ import { Field } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-export function InvitePlayers({gameSlug,code,open,onOpenChange,allowProfiles=true,allowLocalPlayers=false,casualLobby,difficulty,onLobbyChange}:{allowProfiles?:boolean;allowLocalPlayers?:boolean;casualLobby?:Lobby;difficulty?:boolean;onLobbyChange?:(lobby:Lobby)=>void;gameSlug:string;code:string;open:boolean;onOpenChange:(open:boolean)=>void}) {
+export function InvitePlayers({gameSlug,code,open,onOpenChange,allowProfiles=true,allowLocalPlayers=false,editableSeats,onLobbyChange}:{allowProfiles?:boolean;allowLocalPlayers?:boolean;editableSeats?:{lobby:Lobby;localPlayers:boolean;botDifficulty?:boolean};onLobbyChange?:(lobby:Lobby)=>void;gameSlug:string;code:string;open:boolean;onOpenChange:(open:boolean)=>void}) {
   const [kind, setKind] = useState<"online" | "guest" | "bot">("online");
   const [localName,setLocalName]=useState("");
   const [query,setQuery]=useState("");
@@ -50,14 +50,14 @@ export function InvitePlayers({gameSlug,code,open,onOpenChange,allowProfiles=tru
   }
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent aria-describedby={undefined} className="overflow-visible">
-      <DialogTitle>{casualLobby ? "Adicionar participante" : "Convidar jogadores"}</DialogTitle>
+      <DialogTitle>{editableSeats ? "Adicionar participante" : "Convidar jogadores"}</DialogTitle>
       <div className="mt-5 space-y-4">
-        {casualLobby && <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de participante">
+        {editableSeats && <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de participante">
           <Button type="button" variant={kind === "online" ? "secondary" : "ghost"} aria-pressed={kind === "online"} onClick={() => setKind("online")}>Convidar online</Button>
-          <Button type="button" variant={kind === "guest" ? "secondary" : "ghost"} aria-pressed={kind === "guest"} onClick={() => setKind("guest")}>Adicionar jogador local</Button>
+          {editableSeats.localPlayers && <Button type="button" variant={kind === "guest" ? "secondary" : "ghost"} aria-pressed={kind === "guest"} onClick={() => setKind("guest")}>Adicionar jogador local</Button>}
           <Button type="button" variant={kind === "bot" ? "secondary" : "ghost"} aria-pressed={kind === "bot"} onClick={() => setKind("bot")}>Adicionar bot</Button>
         </div>}
-        {casualLobby && kind !== "online" ? <CasualSeatForm key={kind} lobby={casualLobby} kind={kind} difficulty={difficulty}
+        {editableSeats && (kind === "bot" || (kind === "guest" && editableSeats.localPlayers)) ? <CasualSeatForm key={kind} lobby={editableSeats.lobby} kind={kind} difficulty={editableSeats.botDifficulty}
           onSave={lobby => { onLobbyChange?.(lobby); onOpenChange(false); }} /> : <>
         {allowLocalPlayers && <form className="grid gap-2" onSubmit={async event => {
           event.preventDefault();

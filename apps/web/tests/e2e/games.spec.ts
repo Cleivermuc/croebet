@@ -5946,6 +5946,55 @@ test("HEXISLAND reserva a criação de salas ao modo dev", async ({ page }) => {
   await expect(page.getByRole("dialog").getByRole("switch", { name: "Somente bots", exact: true })).toHaveCount(0);
 });
 
+test("HEXISLAND adiciona e edita bots pelo + do lobby Dev", async ({ page }) => {
+  upcoming = { ...game, id: matchId, slug: "hexisland", moduleId: "hexisland", name: "HEXISLAND" };
+  sessionRole = "developer";
+  const code = "ABCDEF654321";
+  const botId = "93089d02-0b34-4b78-9d3e-f2679c190b5d";
+  createRequest = input => {
+    expect(input).toMatchObject({ game: "hexisland", bots: 0, onlyBots: false });
+    loveRoom = lobbySchema.parse({
+      game: input.game, options: input.options, capacity: input.capacity,
+      id: matchId, code, rulesVersion: 1, version: 1, status: "lobby", state: null,
+      development: true, hostId: id, onlineUserIds: [id],
+      participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+    });
+    return loveRoom;
+  };
+  await page.route(`**/api/v1/matches/${code}/casual-seat`, async route => {
+    const lobby = lobbySchema.parse(loveRoom);
+    const { change, expectedVersion } = route.request().postDataJSON();
+    expect(expectedVersion).toBe(lobby.version);
+    const humans = lobby.participants.filter(person => !person.bot);
+    const participants = change.type === "remove" ? humans : [...humans, {
+      userId: botId, username: "", displayName: change.settings.name, avatarUrl: null, seat: 1, bot: true,
+    }];
+    loveRoom = lobbySchema.parse({ ...lobby, participants, version: lobby.version + 1 });
+    await route.fulfill({ json: loveRoom });
+  });
+  await page.goto("/jogos/hexisland");
+  await page.getByRole("button", { name: "Criar sala", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("combobox", { name: "Bots", exact: true })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
+  await expect(page).toHaveURL(`/jogos/hexisland?partida=${code}`);
+  await page.getByRole("button", { name: "Adicionar participante", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Convidar online" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Adicionar jogador local" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Adicionar bot" }).click();
+  await dialog.getByLabel("Nome do bot").fill("Atlas");
+  await dialog.getByRole("button", { name: "Adicionar à sala" }).click();
+  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Editar Atlas" }).click();
+  await dialog.getByLabel("Nome do bot").fill("Nina");
+  await dialog.getByRole("button", { name: "Salvar vaga" }).click();
+  await page.getByRole("button", { name: "Editar Nina" }).click();
+  await dialog.getByRole("button", { name: "Remover vaga" }).click();
+  await expect(page.getByRole("button", { name: "Editar Nina" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Adicionar participante", exact: true })).toBeVisible();
+  expect(loveRoom).toMatchObject({ development: true, entryAmount: 0, bots: 0 });
+});
+
 test("HEXISLAND no modo dev envia a jogada do tabuleiro e retoma o estado confirmado", async ({ page }, testInfo) => {
   const desktop = testInfo.project.name === "desktop";
   if (desktop) await page.setViewportSize({ width: 1600, height: 900 });

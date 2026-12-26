@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/select";
 import { managementRequest } from "@/features/admin/management-api";
 import { randomUUID } from "@/lib/uuid";
 
-const suggestedBotNames = ["Nina", "Atlas", "Lua", "Lino", "Íris", "Sol", "Rubi", "Cora", "Téo", "Ari", "Bento", "Flora"];
+const suggestedBotNames = ["João", "Ana", "Marx", "Lenin", "Botias", "Botson", "Robson", "Jorge", "Cleber", "Botinaldo", "Bortolomeu", "José"];
 
 type SeatFormProps = {
   lobby: Lobby;

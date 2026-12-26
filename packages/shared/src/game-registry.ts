@@ -34,6 +34,7 @@ export type GameDefinition = {
   developmentOnly: boolean; beta?: boolean; croins: boolean; replay: boolean; kickDuringPlay:boolean; media:GameMedia;
   ranked?: boolean;
   bots?: boolean;
+  developmentLobbyBots?: boolean;
   continuous?: boolean;
   minPlayers: number; maxPlayers: (options:unknown)=>number;
   settings: SettingField[];
@@ -114,7 +115,7 @@ export const gameDefinitions = {
   hexisland: {
     options: hexislandOptionsSchema, action: hexislandActionSchema, view: hexislandViewSchema,
     defaults: { mode: "hexisland" }, developmentOnly: true, croins: false, ranked: false,
-    replay: true, kickDuringPlay: false, bots: false, media: { card: true, turn: true },
+    replay: true, kickDuringPlay: false, bots: false, developmentLobbyBots: true, media: { card: true, turn: true },
     minPlayers: 2, maxPlayers: () => 4, settings: [],
   },
   skull: { ...socialDefinition("skull"), options: skullOptionsSchema, casual: { only: true, chooseCapacity: true }, developmentOnly: false, beta: true, croins: false, ranked: true,
@@ -136,6 +137,15 @@ export const gameEventActionSchema=z.union([flip7EventActionSchema,loveActionSch
 export type GameView=z.infer<typeof gameViewSchema>;
 export function getGameDefinition(slug:string):GameDefinition|null {
   return Object.hasOwn(gameDefinitions,slug)?gameDefinitions[slug as GameId]:null;
+}
+
+export function lobbySeatOptions(game: string, room: { casual?: boolean; development: boolean }) {
+  const definition = getGameDefinition(game);
+  if (room.casual && definition?.casual)
+    return { localPlayers: true, botDifficulty: definition.casual.botDifficulty };
+  if (room.development && definition?.developmentOnly && definition.developmentLobbyBots)
+    return { localPlayers: false, botDifficulty: false };
+  return undefined;
 }
 /** Standard media applied when a game does not override a slot. */
 export const standardGameMedia:GameMedia = { card:true, turn:true };

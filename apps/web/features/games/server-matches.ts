@@ -60,7 +60,9 @@ export async function getInitialMatches(code: string | undefined, game?:GameId):
     }
     const [data,lobbies]=await Promise.all([request(""),request("/lobbies")]);
     const directory=lobbyListSchema.parse(lobbies);
-    return {...empty,directory,lobby:directory.owned,items:matchListSchema.parse(data).items};
+    const ownedLobbies=directory.ownedLobbies ?? (directory.owned ? [directory.owned] : []);
+    const lobby=game ? ownedLobbies.find(room=>room.game===game) ?? null : directory.owned;
+    return {...empty,directory,lobby,items:matchListSchema.parse(data).items};
   }catch(error){const message=error instanceof Error?error.message:"unavailable";return {...empty,unavailable:message==="unavailable" || !["Entre novamente para acessar as salas.","Sala não encontrada."].includes(message),error:message==="unavailable"?"Não foi possível carregar as salas.":message};}
 }
 

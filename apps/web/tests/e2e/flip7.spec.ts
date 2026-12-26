@@ -569,7 +569,7 @@ test("baralho fica acima da barra inferior e os jogadores ficam no aside, acima 
   await page.getByRole("button", { name: "Comprar carta do baralho", exact: true }).click();
   await expect(page.locator("[data-flying-card]")).toBeVisible();
 });
-test("vários lobbies aceitam a mesma conta e iniciar uma sala preserva a outra e a tela de quem a acompanha",async({page,browser},testInfo)=>{
+test("vários lobbies aceitam a mesma conta e iniciar uma sala preserva a outra e a tela de quem a acompanha",async({page,browser})=>{
   await page.goto("/jogos/flip7");
   await page.getByRole("button",{name:"Criar sala",exact:true}).click();
   await page.getByRole("dialog").getByRole("button",{name:"Criar sala",exact:true}).click();
@@ -578,25 +578,23 @@ test("vários lobbies aceitam a mesma conta e iniciar uma sala preserva a outra 
   const peer=await second(browser);
   try{
     await peer.page.goto(page.url());
-    await expect(peer.page.getByRole("button",{name:"Aguardando o host",exact:true})).toBeVisible();
-    await peer.page.getByLabel("Apresentação do jogo").getByRole("button",{name:"Criar sala",exact:true}).click();
+    await expect(peer.page.getByText("Aguardando o host",{exact:true})).toBeVisible();
+    await peer.page.getByRole("region",{name:"Salas e partidas"}).getByRole("button",{name:"Criar sala",exact:true}).click();
     await peer.page.getByRole("dialog").getByRole("button",{name:"Criar sala",exact:true}).click();
     await expect(peer.page).not.toHaveURL(page.url());
-    await expect(peer.page.getByLabel("Lobbies abertos").locator("li").filter({hasText:"Sala de Beto"}).getByRole("button",{name:"Cancelar",exact:true})).toBeVisible();
+    await expect(peer.page.getByRole("button",{name:"Editar sala",exact:true})).toBeVisible();
     expect(fixture.states.size).toBe(2);
     await page.getByRole("button",{name:"Entrar na sala de Beto, vaga 2",exact:true}).click();
     await expect(page).toHaveURL(peer.page.url());
     await page.reload();
-    await expect(page.getByRole("button",{name:"Aguardando o host",exact:true})).toBeVisible();
+    await expect(page.getByText("Aguardando o host",{exact:true})).toBeVisible();
     for(const saved of fixture.states.values())expect(saved.room.participants).toHaveLength(2);
-    await expect(page.getByRole("button",{name:"Meu lobby",exact:true})).toHaveCount(0);
-    const cards=page.getByLabel("Lobbies abertos").locator(':scope > ul > li');
-    const boxes=await cards.evaluateAll(items=>items.map(item=>{const {x,y,width,height}=item.getBoundingClientRect();return {x,y,width,height};}));
-    expect(boxes).toHaveLength(2);
-    if(testInfo.project.name==="desktop"){expect(boxes[0].y).toBe(boxes[1].y);expect(boxes[1].x).toBeGreaterThan(boxes[0].x);}
-    await expect(page.getByRole("button",{name:"Editar",exact:true})).toBeVisible();
-    await expect(page.getByRole("button",{name:"Aguardando o host",exact:true})).toBeVisible();
-    await page.getByRole("button",{name:"Jogar",exact:true}).click();
+    const rooms=page.getByRole("region",{name:"Salas e partidas"});
+    const cards=rooms.locator('ul > li[id^="lobby-"]');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toHaveAttribute("id",`lobby-${firstCode}`);
+    await expect(rooms.getByRole("button",{name:"Criar sala",exact:true})).toHaveCount(0);
+    await cards.first().getByRole("button",{name:"Iniciar",exact:true}).click();
     await expect(page).toHaveURL(new RegExp("partida="+firstCode));
     await expect(page.getByRole("region",{name:"Mesa de Flip7"})).toBeVisible();
     expect(fixture.states.size).toBe(2);
@@ -604,7 +602,7 @@ test("vários lobbies aceitam a mesma conta e iniciar uma sala preserva a outra 
     expect(other.status).toBe("lobby");
     expect(other.participants).toHaveLength(2);
     await expect(peer.page).toHaveURL(new RegExp("partida="+other.code));
-    await expect(peer.page.getByLabel("Apresentação do jogo").getByRole("button",{name:"Jogar",exact:true})).toBeEnabled();
+    await expect(peer.page.getByRole("button",{name:"Iniciar",exact:true})).toBeEnabled();
   }finally{await peer.context.close();}
 });
 
@@ -2225,6 +2223,13 @@ test("histórico acompanha a mesa 2D mesmo com uma preferência 3D antiga", asyn
 });
 
 test("sala casual gerencia vagas pelo + e libera a vez do convidado no mesmo aparelho", async ({ page }) => {
+  const otherGame = lobbySchema.parse({
+    id: "93089d02-0b34-4b78-9d3e-f2679c190b77", code: "AABBCCDDEEFF", game: "love-letter",
+    rulesVersion: 1, version: 1, status: "lobby", state: null, capacity: 4, options: { mode: "classic" },
+    hostId: matchUsers[0].id,
+    participants: [{ userId: matchUsers[0].id, username: "Marco", displayName: "Marco", avatarUrl: null, seat: 0 }],
+  });
+  fixture.states.set(otherGame.code, { room: otherGame, frames: [] });
   await page.goto("/jogos/flip7");
   const create = page.getByRole("button", { name: "Criar sala", exact: true });
   await expect(create).toHaveCount(1);
@@ -2258,13 +2263,15 @@ test("sala casual gerencia vagas pelo + e libera a vez do convidado no mesmo apa
   const otherDialog = otherTab.getByRole("dialog");
   await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
   await expect(page).toHaveURL(/partida=/);
-  const created = [...fixture.states.values()][0].room;
+  const created = [...fixture.states.values()].find(({ room }) => room.game === "flip7")!.room;
   expect(created).toMatchObject({ casual: true, capacity: 12, entryAmount: 0 });
-  await expect(page.getByRole("button", { name: "Voltar à sala", exact: true })).toBeVisible();
-  await otherDialog.getByRole("button", { name: "Voltar à sala", exact: true }).click();
-  await expect(otherTab).toHaveURL(page.url());
-  await expect(otherTab.getByRole("dialog")).toHaveCount(0);
-  expect(fixture.states.size).toBe(1);
+  await expect(otherDialog).toHaveCount(0);
+  for (const tab of [page, otherTab]) {
+    await expect(tab.getByRole("button", { name: "Criar sala", exact: true })).toHaveCount(0);
+    await expect(tab.getByRole("button", { name: "Voltar à sala", exact: true })).toHaveCount(0);
+    await expect(tab.getByRole("button", { name: "Editar sala", exact: true })).toBeVisible();
+  }
+  expect(fixture.states.size).toBe(2);
   await otherTab.close();
   const add = page.getByRole("button", { name: "Adicionar participante", exact: true });
   await add.click();

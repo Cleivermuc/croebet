@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { generateBoard, legalSettlementVertices } from "@croebet/shared/hexisland";
+import { generateBoard, legalSettlementVertices, legalSetupRoadEdges } from "@croebet/shared/hexisland";
 import { createDatabase } from "../../dist/db/client.js";
 import { tokenHash } from "../../dist/modules/auth/security.js";
 import { readMatchReplay, readOwnMatchReplay } from "../../dist/modules/admin/match-history.js";
-import { commandMatch, createMatch, endTest, getRoomSync, inviteLobbyPlayer, listLobbies, listLobbyPlayers, listMatches, lobbyAction } from "../../dist/modules/matches/service.js";
+import { advanceDeferredMatches, changeCasualSeat, commandMatch, createMatch, endTest, getRoomSync, inviteLobbyPlayer, listLobbies, listLobbyPlayers, listMatches, lobbyAction } from "../../dist/modules/matches/service.js";
 
 async function account(pool, role) {
   const name = `Hex_${randomUUID().slice(0, 8)}`;
@@ -91,4 +91,70 @@ test("HEXISLAND uses the native lobby, idempotent commands, rejoin and private p
   assert.equal((await readOwnMatchReplay(pool, host[0], lobby.code, 0, 100)).match.development, true);
   assert.equal((await readOwnMatchReplay(pool, guest[0], lobby.code, 0, 100)).match.development, true);
   assert.equal((await pool.query("select 1 from game_match_archives where id=$1", [lobby.id])).rowCount, 0);
+});
+
+test("HEXISLAND: o host gerencia bots nas vagas e o motor joga com eles em uma sala Dev", async t => {
+  assert.ok(process.env.TEST_DATABASE_URL, "Use um banco exclusivo de teste");
+  const { pool } = createDatabase(process.env.TEST_DATABASE_URL);
+  t.after(() => pool.end());
+  assert.equal((await pool.query("select environment from application_environment where id=1")).rows[0]?.environment, "test");
+  const host = await account(pool, "developer");
+  const guest = await account(pool, "user");
+  const lobby = await createMatch(pool, ...host, {
+    requestId: randomUUID(), game: "hexisland", capacity: 3, options: { mode: "hexisland" },
+  });
+  const change = (type, fields, expectedVersion) => ({ commandId: randomUUID(), expectedVersion, change: { type, ...fields } });
+  const addBot = (name, version) => change("add", { settings: { kind: "bot", name } }, version);
+  const edit = command => changeCasualSeat(pool, ...host, lobby.code, command);
+  const read = async () => (await getRoomSync(pool, host[0], lobby.code)).room;
+  const add = addBot("Atlas", lobby.version);
+  await assert.rejects(changeCasualSeat(pool, ...guest, lobby.code, add), { code: "HOST_ONLY" });
+  await assert.rejects(edit(change("add", { settings: { kind: "guest", name: "Local" } }, lobby.version)), { code: "INVALID_INPUT" });
+  let room = await edit(add);
+  assert.deepEqual(await edit(add), room);
+  const bot = room.participants.find(person => person.bot);
+  room = await edit(change("edit", { participantId: bot.userId, settings: { kind: "bot", name: "Nina" } }, room.version));
+  assert.equal(room.participants.find(person => person.bot).displayName, "Nina");
+  room = await edit(change("remove", { participantId: bot.userId }, room.version));
+  assert.equal(room.participants.length, 1);
+  await edit(addBot("Nina", room.version));
+  await inviteLobbyPlayer(pool, ...host, lobby.code, guest[0]);
+  room = await read();
+  await assert.rejects(edit(addBot("Lua", room.version)), { code: "LOBBY_FULL" });
+  room = await lobbyAction(pool, ...guest, lobby.code, "join", { commandId: randomUUID() });
+  for (const [userId] of [host, guest]) {
+    await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",
+      [randomUUID(), lobby.id, userId]);
+  }
+  await assert.rejects(lobbyAction(pool, ...host, lobby.code, "update", {
+    commandId: randomUUID(), expectedVersion: room.version, capacity: 2, options: lobby.options, entryAmount: 0,
+  }), { code: "LOBBY_FULL" });
+  await lobbyAction(pool, ...host, lobby.code, "start", { commandId: randomUUID(), expectedVersion: room.version });
+  room = await read();
+  assert.equal(room.development, true);
+  assert.equal(room.casual, undefined);
+  assert.ok(room.state.players.some(player => player.name === "Nina" && player.kind === "normal"));
+  await assert.rejects(edit(addBot("Lua", room.version)), { code: "LOBBY_CLOSED" });
+
+  for (let attempt = 0; attempt < 4 && room.state.players[room.state.turn].kind === "human"; attempt++) {
+    const actorId = room.participants.find(person => person.seat === room.state.turn).userId;
+    const view = { ...room.state, board: generateBoard(room.state.boardSeed) };
+    const seat = String(room.state.turn);
+    const move = room.state.phase.step === "road"
+      ? { type: "buildRoad", edge: legalSetupRoadEdges(view, room.state.phase.lastSettlement)[0] }
+      : { type: "buildSettlement", vertex: legalSettlementVertices(view, seat, true)[0] };
+    await commandMatch(pool, ...(actorId === host[0] ? host : guest), room.code, {
+      commandId: randomUUID(), expectedVersion: room.version, action: { type: "hexisland-move", move },
+    });
+    room = await read();
+  }
+  assert.equal(room.state.players[room.state.turn].kind, "normal");
+  await pool.query("update game_matches set updated_at=clock_timestamp()-interval '2 seconds' where id=$1", [lobby.id]);
+  await advanceDeferredMatches(pool);
+  const advanced = await read();
+  assert.equal(advanced.version, room.version + 1);
+  await endTest(pool, ...host, lobby.code, { commandId: randomUUID(), expectedVersion: advanced.version });
+  const replay = await readOwnMatchReplay(pool, host[0], lobby.code, 0, 100);
+  assert.equal(replay.match.development, true);
+  assert.ok(replay.match.players.some(player => player.name === "Nina" && player.bot));
 });

@@ -75,7 +75,7 @@ test("PostgreSQL: lobby, mínimo/capacidade, host, contas individuais e recupera
  await pool.query("delete from game_match_events where match_id=$1 and version=$2",[room.id,catchup.frames[0].version]);
  assert.equal((await getRoomSync(pool,actors[actor],room.code,started.version)).reset,true);
 });
-test("PostgreSQL: várias filas por conta e um lobby entre modalidades e jogos, inclusive com criação concorrente",async t=>{
+test("PostgreSQL: várias filas por conta e um lobby por jogo entre modalidades, inclusive com criação concorrente",async t=>{
  const {pool,actors,sessions,lobby,createFor}=await environment(t);
  const input=()=>({requestId:randomUUID(),game:"flip7",capacity:6,options:{mode:"classic",brutal:false}});
  const first=input(),second={...input(),casual:true};
@@ -85,14 +85,15 @@ test("PostgreSQL: várias filas por conta e um lobby entre modalidades e jogos, 
  const room=attempts.find(result=>result.status==="fulfilled").value;
  assert.deepEqual(await createMatch(pool,actors[0],sessions[0],attempts[0].status==="fulfilled"?first:second),room);
  assert.equal((await listLobbies(pool,actors[0])).owned.id,room.id);
- await assert.rejects(createMatch(pool,actors[0],sessions[0],{
+ const love = await createMatch(pool,actors[0],sessions[0],{
   requestId:randomUUID(),game:"love-letter",capacity:4,options:{mode:"classic"},
- }),{code:"LOBBY_EXISTS"});
+ });
+ assert.deepEqual(new Set((await listLobbies(pool,actors[0])).ownedLobbies.map(lobby=>lobby.id)),new Set([room.id,love.id]));
  const other=await createFor(2);
  await lobby(other.code,0,"join");await lobby(room.code,1,"join");
  const own=await createFor(1);
  assert.equal((await listLobbies(pool,actors[1])).owned.code,own.code);
- assert.equal((await listLobbies(pool,actors[0])).joined.length,2);
+ assert.equal((await listLobbies(pool,actors[0])).joined.length,3);
  assert.equal((await listLobbies(pool,actors[1])).joined.length,2);
  const race=await Promise.allSettled([createFor(3),lobby(other.code,3,"join")]);
  assert.ok(race.every(result=>result.status==="fulfilled"));
@@ -101,24 +102,27 @@ test("PostgreSQL: várias filas por conta e um lobby entre modalidades e jogos, 
  await lobby(room.code,2,"leave");
  assert.equal((await getMatch(pool,actors[1],room.code)).hostId,actors[0]);
  await lobby(room.code,0,"leave");
- assert.equal((await listLobbies(pool,actors[0])).owned,null);
+ assert.deepEqual((await listLobbies(pool,actors[0])).ownedLobbies.map(lobby=>lobby.id),[love.id]);
  await assert.rejects(getMatch(pool,actors[1],room.code),{code:"NOT_FOUND"});
  assert.equal((await pool.query("select lobby_closed_reason from game_matches where id=$1",[room.id])).rows[0].lobby_closed_reason,"no-eligible-host");
  assert.deepEqual((await pool.query("select user_id from game_match_players where match_id=$1 order by joined_at,seat",[room.id])).rows.map(p=>p.user_id),[actors[1],actors[3]]);
  assert.equal((await listLobbies(pool,actors[1])).owned.code,own.code);
  const newOwn=await createFor(0);
- assert.equal((await listLobbies(pool,actors[0])).owned.code,newOwn.code);
+ assert.deepEqual(new Set((await listLobbies(pool,actors[0])).ownedLobbies.map(lobby=>lobby.id)),new Set([newOwn.id,love.id]));
 });
 
 test("PostgreSQL: host pula quem já hospeda, transfere por entrada e pode encerrar sem transferir", async t => {
  const {pool,actors,sessions,createFor,lobby}=await environment(t);
  const room=await createFor(0);
  const existing=await createFor(1);
+ const love=await createMatch(pool,actors[3],sessions[3],{
+  requestId:randomUUID(),game:"love-letter",capacity:4,options:{mode:"classic"},
+ });
  for(const index of [1,3,2])await lobby(room.code,index,"join");
  await pool.query("delete from match_presence where match_id=$1 and user_id=$2",[room.id,actors[3]]);
  const transferred=await lobby(room.code,0,"leave");
  assert.equal(transferred.hostId,actors[3]);
- assert.equal((await listLobbies(pool,actors[3])).owned.code,room.code);
+ assert.deepEqual(new Set((await listLobbies(pool,actors[3])).ownedLobbies.map(lobby=>lobby.id)),new Set([room.id,love.id]));
  assert.equal((await listLobbies(pool,actors[1])).owned.code,existing.code);
  await assert.rejects(createFor(3),{code:"LOBBY_EXISTS"});
 
@@ -193,6 +197,45 @@ test("PostgreSQL: migration transfere ou encerra lobbies duplicados preservando 
    {id:closed,owner_id:actors[0],status:"abandoned",lobby_closed_reason:"duplicate-owner"},
   ]);
   assert.equal((await client.query("select count(*)::int n from game_match_players where match_id=$1",[closed])).rows[0].n,3);
+ }finally{
+  await client.query("rollback");
+  client.release();
+ }
+});
+
+test("PostgreSQL: migration unifica Casual e Competitivo preservando salas e participantes existentes", async t => {
+ const {pool,actors,createFor}=await environment(t);
+ const retained=await createFor(0);
+ const retainedWithoutSuccessor=await createFor(1);
+ const migration=await readFile(new URL("../../drizzle/0079_public_lobby_per_game.sql",import.meta.url),"utf8");
+ const client=await pool.connect();
+ try{
+  await client.query("begin");
+  await client.query(`drop index match_open_lobby_owner_game;
+    create unique index match_open_lobby_owner_game on game_matches(owner_id,game_slug,casual)
+      where status='lobby' and not development`);
+  async function addCasual(original,roster){
+   const {rows:[{id}]}=await client.query(`insert into game_matches
+     (code,game_id,game_slug,owner_id,created_by,capacity,options,rules_version,version,status,creation_request_id,creation_hash,creation_response,created_at,casual)
+     select $2,game_id,game_slug,owner_id,created_by,capacity,options,rules_version,version,status,$3,creation_hash,creation_response,created_at+interval '1 second',true
+     from game_matches where id=$1 returning id`,[original.id,randomBytes(6).toString("hex").toUpperCase(),randomUUID()]);
+   for(const [seat,actor] of roster.entries())await client.query(`insert into game_match_players (match_id,seat,user_id,controller_id,name,kind)
+     values ($1,$2,$3,$3,$4,'user')`,[id,seat,actor,`Pessoa ${seat}`]);
+   return id;
+  }
+  const transferred=await addCasual(retained,[actors[0],actors[1],actors[2]]);
+  const closed=await addCasual(retainedWithoutSuccessor,[actors[1]]);
+  await client.query(migration);
+  const {rows}=await client.query("select id,owner_id,status,lobby_closed_reason from game_matches where id=any($1::uuid[])",
+    [[retained.id,retainedWithoutSuccessor.id,transferred,closed]]);
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  assert.deepEqual(byId.get(retained.id),{id:retained.id,owner_id:actors[0],status:"lobby",lobby_closed_reason:null});
+  assert.deepEqual(byId.get(retainedWithoutSuccessor.id),{id:retainedWithoutSuccessor.id,owner_id:actors[1],status:"lobby",lobby_closed_reason:null});
+  assert.deepEqual(byId.get(transferred),{id:transferred,owner_id:actors[2],status:"lobby",lobby_closed_reason:null});
+  assert.deepEqual(byId.get(closed),{id:closed,owner_id:actors[1],status:"abandoned",lobby_closed_reason:"duplicate-owner"});
+  assert.deepEqual((await client.query("select user_id from game_match_players where match_id=$1 order by seat",[closed])).rows,[{user_id:actors[1]}]);
+  await assert.rejects(client.query("update game_matches set owner_id=$2 where id=$1",[transferred,actors[0]]),
+    {code:"23505",constraint:"match_open_lobby_owner_game"});
  }finally{
   await client.query("rollback");
   client.release();
@@ -813,10 +856,14 @@ test("PostgreSQL: prêmio autoritativo, pote vazio, revanche e arquivo financeir
  assert.equal(publicReplay.frames.length,2);
  assert.equal(publicReplay.hasMore,true);
  assert.equal((await getFinishedMatchReplay(pool,actors[2],room.code,2,2)).offset,2);
+ const love=await createMatch(pool,actors[1],sessions[1],{
+  requestId:randomUUID(),game:"love-letter",capacity:4,options:{mode:"classic"},
+ });
  const requestId=randomUUID();
  const [rematch,retry]=await Promise.all([propose(1,requestId),propose(1,requestId)]);
  assert.deepEqual(wire(rematch),wire(retry));
  assert.notEqual(rematch.code,room.code);
+ assert.deepEqual(new Set((await listLobbies(pool,actors[1])).ownedLobbies.map(lobby=>lobby.id)),new Set([rematch.id,love.id]));
  assert.equal(rematch.hostId,actors[1]);
  assert.equal(rematch.capacity,match.capacity);
  assert.deepEqual(rematch.options,match.options);

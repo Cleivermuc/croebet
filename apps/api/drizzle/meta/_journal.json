@@ -554,6 +554,13 @@
       "when": 1798245356308,
       "tag": "0078_casual_matches",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798304606009,
+      "tag": "0079_public_lobby_per_game",
+      "breakpoints": true
     }
   ]
 }

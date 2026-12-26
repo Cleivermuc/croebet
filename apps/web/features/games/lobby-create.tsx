@@ -36,7 +36,6 @@ export function LobbyCreateDialog({
   onBots,
   onOnlyBots,
   onCasualChange,
-  onReturn,
   onCreate,
 }: {
   open: boolean;
@@ -59,7 +58,6 @@ export function LobbyCreateDialog({
   onBots: Dispatch<SetStateAction<number>>;
   onOnlyBots: Dispatch<SetStateAction<boolean>>;
   onCasualChange: (casual: boolean) => void;
-  onReturn?: () => void;
   onCreate: (name?: string) => void;
 }) {
   const fieldId = useId();
@@ -73,11 +71,11 @@ export function LobbyCreateDialog({
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent aria-describedby={undefined} className="w-[min(28rem,calc(100%-2rem))]">
       <DialogTitle>{editing ? "Editar partida" : "Configurar sala"}</DialogTitle>
-      <form className="mt-5 grid gap-4" onSubmit={event => { event.preventDefault(); if (editing) onOpenChange(false); else if (canCreate && !onReturn) {
+      <form className="mt-5 grid gap-4" onSubmit={event => { event.preventDefault(); if (editing) onOpenChange(false); else if (canCreate) {
         const name = new FormData(event.currentTarget).get("name");
         onCreate(typeof name === "string" ? name : undefined);
       } }}>
-        <fieldset disabled={busy || !!onReturn} className="grid min-w-0 gap-4">
+        <fieldset disabled={busy} className="grid min-w-0 gap-4">
           {!editing && !development && definition.beta && <Card className="bg-brand/12 text-brand text-xs text-center">
             Este jogo ainda é beta. As partidas são gratuitas e não contam para os rankings oficiais.
           </Card>}
@@ -155,7 +153,6 @@ export function LobbyCreateDialog({
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {editing
           ? <Button type="button" className="w-full bg-tertiary text-white" disabled={busy} onClick={() => onOpenChange(false)}>Concluir</Button>
-          : onReturn ? <Button type="button" className="w-full bg-tertiary text-white" disabled={busy} onClick={onReturn}>Voltar à sala</Button>
           : <Button type="submit" className="w-full bg-tertiary text-white" loading={busy} disabled={busy || !connected || !canCreate}>Criar sala</Button>}
       </form>
     </DialogContent>
