@@ -9,7 +9,6 @@ import {
 import { MatchHeader } from "@/components/layout/match-navbar";
 import { CroinIcon } from "@/components/shared/croin-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -22,8 +21,8 @@ import { tableViewerSeat, type GameTableProps } from "../game-module";
 import { GamePlayerRow, GamePlayersPanel } from "../game-players-panel";
 import { GameTableLayout } from "../game-table-layout";
 import { playerProfile } from "../player-name";
-import { useGameActionBar } from "../use-game-action-bar";
-import { RevealCard, VoteCard } from "./word-card";
+import { readShortcut, useGameActionBar } from "../use-game-action-bar";
+import { WordCard } from "./word-card";
 
 const format = new Intl.NumberFormat("pt-BR");
 const list = new Intl.ListFormat("pt-BR");
@@ -185,13 +184,24 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const own = seat !== undefined ? state.players[seat] : undefined;
   const answering = state.phase === "answer" && !!own;
   const canStop = answering && missing === 0;
-  const { shortcuts: [stopShortcut] } = useGameActionBar("adedonha", [{
-    id: "stop", label: "Stop!", defaultKey: "Enter",
-    run: canStop ? () => document.forms.namedItem(formId)?.requestSubmit() : undefined,
-  }]);
   const submitting = busy && confirmed === voteKey;
   const rate = (marks: number[], draft: boolean) => send({ type: "adedonha-rate", seat: seat!, round: state.round,
     category: state.category!, rejected: marks, ...(draft && { draft }) });
+  const canContinue = !!own && !own.done;
+  const summary = state.phase === "summary";
+  function confirm() {
+    setConfirmed(voteKey);
+    rate(rejected, false);
+  }
+  function ready() {
+    send({ type: "adedonha-ready", seat: seat!, round: state.round });
+  }
+  const advance = rating ? confirm : summary ? ready : undefined;
+  const { shortcuts: [primaryShortcut] } = useGameActionBar("adedonha", [{
+    id: "stop", label: rating ? "Confirmar avaliação" : summary ? "Estou pronto" : "Stop!", defaultKey: "Enter",
+    run: canStop ? () => document.forms.namedItem(formId)?.requestSubmit()
+      : canContinue && !busy ? advance : undefined,
+  }]);
   function toggle(index: number) {
     const marks = rejected.includes(index) ? rejected.filter(item => item !== index) : [...rejected, index];
     setVote({ key: voteKey, rejected: marks });
@@ -217,7 +227,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
     {room.development && <Badge>Dev</Badge>}</>;
   const headerControls = <GameControls audio={audio} exit={exit} developmentControls={controls} />;
 
-  const players = <GamePlayersPanel header={<h2 className="px-2 py-1.5 text-sm font-semibold">Jogadores</h2>}
+  const players = <GamePlayersPanel
     className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
     {state.players.map((player, index) => {
       const left = player.kind !== "human" && !player.bot;
@@ -252,11 +262,18 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
           className="text-brand" />}
         <div className="flex items-baseline justify-between gap-2 text-sm">
           <p className="text-muted">Rodada {state.round} de {state.rounds}</p>
+
+          {state.category !== null && <div role="progressbar" aria-label="Avanço da avaliação" aria-valuenow={state.category + 1}
+            aria-valuemax={state.categories.length} className="flex w-full max-w-lg gap-2">
+            {state.categories.map((name, index) => <span key={name} className={cn("h-1 flex-1 rounded-full",
+              index < state.category! ? "bg-contrast/50" : index === state.category ? "bg-contrast" : "bg-contrast/12")} />)}
+          </div>}
+
           {timed && <span role="timer" aria-label="Tempo restante" className={cn("text-lg font-semibold tabular-nums", remaining <= 10_000 && "text-brand")}>{clockLabel(remaining)}</span>}
         </div>
       </header>
 
-      <div className={cn("flex items-center justify-center gap-4 text-center", drawing && "py-5 sm:py-9")}>
+      <div className={cn("flex items-center justify-center gap-4 text-center py-4", drawing && "py-5 sm:py-9")}>
         {state.letter && !ended && state.phase !== "summary" && <Letter key={`${state.round}:${drawing}`} letter={state.letter}
           drawing={drawing} animate={drawing && live} />}
         {title && <h2 className="text-xl font-semibold wrap-anywhere sm:text-2xl">{title}</h2>}
@@ -277,8 +294,12 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
         : <p className="text-center text-sm text-muted">{list.format(state.categories)}</p>)}
 
       {rating && <div key={voteKey} className="grid gap-3 motion-safe:animate-adedonha-enter">
-        <ul className={words} aria-label="Palavras">{state.words.map((word, index) => <li key={index}>
-          <VoteCard text={word.text} own={word.own} rejected={rejected.includes(index)} locked={!!own?.done || submitting}
+        <ul className={words} aria-label="Palavras" onKeyDown={event => {
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          if (!event.repeat && !busy && canContinue && readShortcut(event.nativeEvent) === primaryShortcut.key) confirm();
+        }}>{state.words.map((word, index) => <li key={index}>
+          <WordCard text={word.text} own={word.own} rejected={rejected.includes(index)} locked={!!own?.done || submitting}
             onToggle={own ? () => toggle(index) : undefined} />
         </li>)}</ul>
         <p role="status" className="text-center text-sm text-muted">{pendingEvaluation}</p>
@@ -286,15 +307,9 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
 
       {state.reveal && <ul className={cn(words, "motion-safe:animate-adedonha-enter")} aria-label="Resultado da votação">
         {state.reveal.words.map((word, index) => <li key={index}>
-          <RevealCard word={word} authors={list.format(word.authors.map(author => state.players[author].name))} />
+          <WordCard word={word} authors={word.authors.map(profile)} />
         </li>)}
       </ul>}
-
-      {state.category !== null && <div role="progressbar" aria-label="Avanço da avaliação" aria-valuenow={state.category + 1}
-        aria-valuemax={state.categories.length} className="flex w-full gap-2">
-        {state.categories.map((name, index) => <span key={name} className={cn("h-1 flex-1 rounded-full",
-          index < state.category! ? "bg-brand/50" : index === state.category ? "bg-brand" : "bg-contrast/12")} />)}
-      </div>}
 
       {(state.phase === "summary" || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"} className="divide-y divide-contrast/10 rounded-panel bg-surface px-3">{standings.map(({ player, index }) => <li key={index}>
         <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}>
@@ -325,11 +340,11 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
       {replayControls ? <GameActionBar contained>{replayControls}</GameActionBar>
         : ended || room.status !== "playing" ? resultControl && <GameActionBar contained>{resultControl}</GameActionBar>
         : (answering || status || (rating || state.phase === "summary") && own && !own.done) && <GameActionBar anchor={tableRef} reserveSpace inlineStatus status={status}>
-          {answering && <GameShortcutButton label="Stop!" shortcut={stopShortcut.key} type="submit" form={formId} disabled={!canStop} />}
-          {rating && own && !own.done && <Button variant="tertiary" disabled={busy}
-            onClick={() => { setConfirmed(voteKey); rate(rejected, false); }}>Confirmar avaliação</Button>}
-          {state.phase === "summary" && own && !own.done && <Button variant="tertiary" disabled={busy}
-            onClick={() => send({ type: "adedonha-ready", seat: seat!, round: state.round })}>Estou pronto</Button>}
+          {answering && <GameShortcutButton label="Stop!" shortcut={primaryShortcut.key} type="submit" form={formId} disabled={!canStop} />}
+          {rating && canContinue && <GameShortcutButton label="Confirmar avaliação" shortcut={primaryShortcut.key}
+            variant="tertiary" disabled={busy} onClick={confirm} />}
+          {summary && canContinue && <GameShortcutButton label="Estou pronto" shortcut={primaryShortcut.key}
+            variant="tertiary" disabled={busy} onClick={ready} />}
         </GameActionBar>}
     </section>
   </GameTableLayout>;

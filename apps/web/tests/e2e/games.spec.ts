@@ -5253,14 +5253,16 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(choices.getByText("Sua palavra")).toBeVisible();
   await expect(choices.getByText("Cugo", { exact: true })).toHaveCSS("font-family", defaultFont);
   await expect(choices.getByText("Bia")).toHaveCount(0);
+  await expect(choices.getByText(/a favor|pts/)).toHaveCount(0);
   await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
   const word = choices.getByRole("button", { name: "Cugo" });
   await word.click();
   await expect(word).toHaveAttribute("aria-pressed", "true");
-  await word.click();
+  await word.press("Space");
   await expect(word).toHaveAttribute("aria-pressed", "false");
   await word.click();
-  await page.getByRole("button", { name: "Confirmar avaliação" }).click();
+  await expect(page.getByRole("button", { name: "Confirmar avaliação" })).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await word.press("Enter");
   await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-rate", round: 1, category: 0, seat: 0, rejected: [1] });
   update({ phase: "rate", category: 0, words: [words[0], { ...words[1], rejected: true }],
     players: [{ ...players[0], done: true }, ...players.slice(1)] });
@@ -5274,14 +5276,20 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   ] } });
   const result = page.getByRole("list", { name: "Resultado da votação" });
   await expect(result.getByText("Carlos", { exact: true })).toHaveCSS("font-family", defaultFont);
-  await expect(result.getByText("Repetida")).toBeVisible();
-  await expect(result.getByText("Reprovada")).toBeVisible();
-  await expect(result.getByText("5 pts")).toBeVisible();
-  await expect(result.getByText("0 pts")).toBeVisible();
+  const repeated = result.getByRole("listitem").filter({ hasText: "Carlos" });
+  const invalid = result.getByRole("listitem").filter({ hasText: "Cugo" });
+  await expect(repeated).toContainText("Ana e Bot 1");
+  await expect(repeated).toContainText("+5");
+  await expect(repeated).toContainText("1 a favor · 0 contra");
+  await expect(repeated).toContainText("Repetida");
+  await expect(invalid).toContainText("0 pts");
+  await expect(invalid).toContainText("Inválida");
 
   update({ phase: "summary", players: [{ ...players[0], score: 5, roundScore: 5 }, ...players.slice(1)] });
   await expect(page.getByRole("list", { name: "Placar da rodada" }).getByText("+5")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Estou pronto" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Estou pronto" })).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-ready", seat: 0, round: 1 });
 });
 
 test("Codenames abre uma sala vazia, inicia e reinicia o tabuleiro no mesmo endereço", async ({ page, isMobile }) => {

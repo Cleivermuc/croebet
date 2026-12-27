@@ -1,250 +1,100 @@
-import type { ReactNode } from "react";
-import {
-  Check,
-  Copy,
-  Lock,
-  Star,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, Lock, Star, X } from "lucide-react";
 import type { AdedonhaView } from "@croebet/shared";
+import { Button } from "@/components/ui/button";
+import { ProfileAvatar, type ProfileIdentity } from "@/features/profile/profile-link";
 import { cn } from "@/lib/utils";
 
-type RevealedWord =
-  NonNullable<AdedonhaView["reveal"]>["words"][number];
+type RevealedWord = NonNullable<AdedonhaView["reveal"]>["words"][number];
 
-type WordStatus =
-  | "valid"
-  | "invalid"
-  | "own"
-  | "repeated"
-  | "special";
-
-const appearance: Record<
-  WordStatus,
-  {
-    card: string;
-    footer: string;
-    icon: LucideIcon;
-    label: string;
-  }
-> = {
-  valid: {
-    card: "border-tertiary bg-tertiary/12",
-    footer: "bg-tertiary text-white",
-    icon: Check,
-    label: "Válida",
-  },
-  invalid: {
-    card: "border-brand bg-brand/12",
-    footer: "bg-brand text-white",
-    icon: X,
-    label: "Inválida",
-  },
-  own: {
-    card: "border-contrast/10 bg-surface",
-    footer: "bg-contrast/5 text-muted",
-    icon: Lock,
-    label: "Sua palavra",
-  },
-  repeated: {
-    card: "border-contrast/10 bg-surface",
-    footer: "bg-contrast/5 text-muted",
-    icon: Copy,
-    label: "Repetida",
-  },
-  special: {
-    card: "border-ranking-gold/30 bg-ranking-gold/5",
-    footer: "bg-ranking-gold/10 text-ranking-gold",
-    icon: Star,
-    label: "Especial",
-  },
-};
-
-const frame = cn(
-  "relative isolate flex h-full w-full min-w-0",
-  "justify-self-center flex-col",
-  "overflow-hidden rounded-panel border text-center",
-  "motion-safe:transition-[background-color,border-color,transform]",
-  "motion-safe:duration-150"
-);
-
-function WordContent({
-  text,
-  children,
-}: {
-  text: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex min-h-28 flex-1 flex-col",
-        "items-center justify-center gap-2 px-4 py-6"
-      )}
-    >
-      <span
-        className={cn(
-          "block w-full wrap-anywhere",
-          "text-2xl leading-tight font-semibold",
-          "text-contrast sm:text-3xl"
-        )}
-      >
-        {text}
-      </span>
-
-      {children}
-    </div>
-  );
-}
-
-function WordFooter({
-  status,
-  label,
-  points,
-}: {
-  status: WordStatus;
-  label?: string;
-  points?: number;
-}) {
-  const style = appearance[status];
-  const Icon = style.icon;
-
-  return (
-    <div
-      className={cn(
-        "flex min-h-11 shrink-0 flex-wrap",
-        "items-center justify-center gap-x-2 gap-y-1",
-        "px-3 py-2.5 text-sm font-medium",
-        "motion-safe:transition-colors",
-        "motion-safe:duration-150",
-        style.footer
-      )}
-    >
-      <Icon
-        className={cn(
-          "size-4 shrink-0",
-          status === "special" && "fill-current"
-        )}
-        strokeWidth={2.5}
-        aria-hidden="true"
-      />
-
-      <span>{label ?? style.label}</span>
-
-      {points !== undefined && (
-        <>
-          <span className="opacity-40" aria-hidden="true">
-            ·
-          </span>
-
-          <span className="font-semibold tabular-nums">
-            {points} pts
-          </span>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function VoteCard({
-  text,
-  own,
-  rejected,
-  onToggle,
-  locked,
-}: {
+type WordCardProps = {
   text: string;
   own: boolean;
   rejected: boolean;
   onToggle?: () => void;
   locked: boolean;
-}) {
-  const status: WordStatus = own
-    ? "own"
-    : rejected
-      ? "invalid"
-      : "valid";
+} | {
+  word: RevealedWord;
+  authors: ProfileIdentity[];
+};
 
-  const style = appearance[status];
+const appearance = {
+  valid: { card: "border-tertiary bg-tertiary/12", accent: "text-tertiary", icon: Check, label: "Válida" },
+  invalid: { card: "border-brand bg-brand/12", accent: "text-brand", icon: X, label: "Inválida" },
+  own: { card: "border-none bg-surface", accent: "text-muted", icon: Lock, label: "Sua palavra" },
+};
 
-  const content = (
-    <>
-      <WordContent text={text} />
-      <WordFooter status={status} />
-    </>
+const authorNames = new Intl.ListFormat("pt-BR");
+
+export function WordCard(props: WordCardProps) {
+  const result = "word" in props ? props : undefined;
+  const vote = "text" in props ? props : undefined;
+  const word = result?.word;
+  const status = vote?.own ? "own" : word?.valid === false || vote?.rejected ? "invalid" : "valid";
+  const { card, accent, icon: Icon, label } = appearance[status];
+  const text = word?.text ?? vote?.text;
+  const resultLabel = word?.valid
+    ? word.authors.length > 1 ? "Repetida" : word.special ? "Especial" : "Aprovada"
+    : label;
+
+  const frame = cn(
+    "relative isolate flex h-full min-h-44 w-full min-w-0 flex-col items-stretch justify-start gap-0",
+    "overflow-hidden rounded-panel border-2 inset-shadow-[0_0_1.5rem] inset-shadow-contrast/24 p-3 text-center text-base font-normal",
+    "motion-safe:transition-[background-color,border-color,transform] motion-safe:duration-150",
+    card
   );
 
-  if (own || !onToggle) {
-    return (
-      <div className={cn(frame, style.card)}>
-        {content}
-      </div>
-    );
-  }
+  const content = <>
+    <span className="flex min-h-7 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left">
+      {result && <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span className="flex max-w-20 shrink-0 flex-wrap gap-0.5">
+          {result.authors.map((author, index) => (
+            <ProfileAvatar key={result.word.authors[index]} profile={author} size="xs" />
+          ))}
+        </span>
+        <span className="min-w-0 wrap-anywhere text-xs text-muted">
+          {authorNames.format(result.authors.map(author => author.name))}
+        </span>
+      </span>}
+      {word?.points !== undefined && <span className={cn("shrink-0 text-lg font-semibold tabular-nums", accent)}>
+        {word.points > 0 ? "+" : ""}{word.points}<span className="sr-only"> pts</span>
+      </span>}
+    </span>
+
+    <span className="flex flex-1 items-center justify-center py-4">
+      <span className="min-w-0 wrap-anywhere text-2xl leading-tight font-semibold text-contrast">{text}</span>
+    </span>
+
+    <span className="flex min-h-4 items-end justify-between gap-2 text-left">
+      <span className="text-sm text-muted tabular-nums">
+        {word ? `${word.favor} a favor · ${word.against} contra` : vote?.own ? label : undefined}
+      </span>
+      <span className={cn("inline-flex shrink-0 items-center gap-1", accent)}>
+        {word?.valid && word.special && <Star className="size-3.5 fill-ranking-gold text-ranking-gold" aria-hidden="true" />}
+        <Icon className="size-8" strokeWidth={1.5} aria-hidden="true" />
+        {!vote?.own && <span className="sr-only">{resultLabel}</span>}
+      </span>
+    </span>
+  </>;
+
+  if (!vote?.onToggle || vote.own) return <div className={frame}>{content}</div>;
 
   return (
-    <button
-      type="button"
-      disabled={locked}
-      aria-pressed={rejected}
+    <Button
+      variant="flat"
+      disabled={vote.locked}
+      aria-pressed={vote.rejected}
       aria-label={`Marcar "${text}" como inválida`}
-      onClick={onToggle}
+      onClick={vote.onToggle}
       className={cn(
         frame,
-        style.card,
-        "cursor-pointer select-none",
-        "focus-visible:outline-2",
-        "focus-visible:outline-offset-4",
-        "focus-visible:outline-contrast/50",
-        "enabled:active:scale-[0.98]",
-        "disabled:cursor-default",
-        rejected
-          ? "enabled:hover:border-destructive/60 enabled:hover:bg-destructive/10"
-          : "enabled:hover:border-contrast/25 enabled:hover:bg-contrast/5"
+        "select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-contrast/50",
+        "enabled:active:scale-[0.98] disabled:opacity-100",
+        vote.rejected
+          ? "hover:border-brand hover:bg-brand/15"
+          : "hover:border-tertiary hover:bg-tertiary/15"
       )}
     >
       {content}
-    </button>
-  );
-}
-
-export function RevealCard({
-  word,
-  authors,
-}: {
-  word: RevealedWord;
-  authors: string;
-}) {
-  const repeated = word.authors.length > 1;
-
-  const status: WordStatus = !word.valid
-    ? "invalid"
-    : repeated
-      ? "repeated"
-      : word.special
-        ? "special"
-        : "valid";
-
-  const style = appearance[status];
-
-  return (
-    <div className={cn(frame, style.card)}>
-      <WordContent text={word.text}>
-        <span className="text-xs text-muted wrap-anywhere">
-          {authors}
-        </span>
-
-        <span className="text-xs text-muted tabular-nums">
-          {word.favor} a favor · {word.against} contra
-        </span>
-      </WordContent>
-
-      <WordFooter
-        status={status}
-        label={status === "valid" ? "Aprovada" : undefined}
-        points={word.points}
-      />
-    </div>
+    </Button>
   );
 }
