@@ -62,7 +62,7 @@ O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Vence qu
 
 ## Privacidade
 
-O servidor projeta o estado por destinatário: respostas em andamento, autoria durante a avaliação e os votos individuais são restritos ao destinatário autorizado. Pontos por palavra só são enviados após fechar a categoria. O indicador de conexão usa o diretório online compartilhado da Croebet. Rascunhos de respostas e de votos ficam fora do replay.
+O servidor envia respostas em andamento apenas ao próprio jogador. Durante a avaliação, cada jogador recebe apenas suas próprias marcas de autoria e de voto. Após fechar a categoria, o resultado revela os pontos e os votos computados por palavra, em ordem de registro, com o avatar de cada votante. Resultados antigos sem votos individuais seguem disponíveis. O indicador de conexão usa o diretório online compartilhado da Croebet. Rascunhos de respostas e de votos ficam fora do replay.
 
 ## Implementação
 

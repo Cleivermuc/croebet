@@ -14,7 +14,7 @@ type WordCardProps = {
   locked: boolean;
 } | {
   word: RevealedWord;
-  authors: ProfileIdentity[];
+  profile: (seat: number) => ProfileIdentity;
 };
 
 const appearance = {
@@ -29,6 +29,7 @@ export function WordCard(props: WordCardProps) {
   const result = "word" in props ? props : undefined;
   const vote = "text" in props ? props : undefined;
   const word = result?.word;
+  const authors = result?.word.authors.map(result.profile) ?? [];
   const status = vote?.own ? "own" : word?.valid === false || vote?.rejected ? "invalid" : "valid";
   const { card, accent, icon: Icon, label } = appearance[status];
   const text = word?.text ?? vote?.text;
@@ -45,14 +46,14 @@ export function WordCard(props: WordCardProps) {
 
   const content = <>
     <span className="flex min-h-7 flex-wrap items-start justify-between gap-x-2 gap-y-1 text-left">
-      {result && <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="flex max-w-20 shrink-0 flex-wrap gap-0.5">
-          {result.authors.map((author, index) => (
+      {result && <span className="flex min-w-0 flex-1 items-center gap-1">
+        <span className="flex max-w-20 shrink-0 flex-wrap gap-1">
+          {authors.map((author, index) => (
             <ProfileAvatar key={result.word.authors[index]} profile={author} size="xs" />
           ))}
         </span>
-        <span className="min-w-0 wrap-anywhere text-xs text-muted">
-          {authorNames.format(result.authors.map(author => author.name))}
+        <span className="min-w-0 wrap-anywhere text-sm">
+          {authorNames.format(authors.map(author => author.name))}
         </span>
       </span>}
       {word?.points !== undefined && <span className={cn("shrink-0 text-lg font-semibold tabular-nums", accent)}>
@@ -65,8 +66,29 @@ export function WordCard(props: WordCardProps) {
     </span>
 
     <span className="flex min-h-4 items-end justify-between gap-2 text-left">
-      <span className="text-sm text-muted tabular-nums">
-        {word ? `${word.favor} a favor · ${word.against} contra` : vote?.own ? label : undefined}
+      <span className="min-w-0">
+        {vote?.own && <span className="text-sm text-muted">{label}</span>}
+        {result && !!word?.votes?.length && (
+          <span role="list" aria-label="Votos em ordem de registro" className="flex flex-wrap gap-x-1.5 gap-y-1">
+            {word.votes.map(({ seat, rejected }) => {
+              const voter = result.profile(seat);
+              const VoteIcon = rejected ? X : Check;
+              const description = `${voter.name} votou ${rejected ? "contra" : "a favor"}`;
+              return (
+                <span key={seat} role="listitem" title={description} className="relative shrink-0">
+                  <ProfileAvatar profile={voter} size="xs" />
+                  <span aria-hidden="true" className={cn(
+                    "absolute -right-0.5 bottom-0 z-10 grid size-3 place-items-center rounded-full text-white ring-1 ring-surface",
+                    rejected ? "bg-brand" : "bg-tertiary",
+                  )}>
+                    <VoteIcon className="size-2.5" strokeWidth={2.5} />
+                  </span>
+                  <span className="sr-only">{description}</span>
+                </span>
+              );
+            })}
+          </span>
+        )}
       </span>
       <span className={cn("inline-flex shrink-0 items-center gap-1", accent)}>
         {word?.valid && word.special && <Star className="size-3.5 fill-ranking-gold text-ranking-gold" aria-hidden="true" />}

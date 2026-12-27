@@ -112,15 +112,16 @@ function pendingVoters(state: AdedonhaState) {
 
 function judge(state: AdedonhaState): AdedonhaWord[] {
   return state.words.map((word, index) => {
-    const ballots = state.ballots.filter(ballot => !word.authors.includes(ballot.seat));
-    const against = ballots.filter(ballot => ballot.rejected.includes(index)).length;
-    const favor = ballots.length - against;
+    const votes = state.ballots.filter(ballot => !word.authors.includes(ballot.seat))
+      .map(ballot => ({ seat: ballot.seat, rejected: ballot.rejected.includes(index) }));
+    const against = votes.filter(vote => vote.rejected).length;
+    const favor = votes.length - against;
     // Green votes must be the majority. A word nobody voted on stays, as nothing was marked against it.
-    const valid = ballots.length === 0 || favor > against;
+    const valid = votes.length === 0 || favor > against;
     const eligible = active(state).filter(seat => !word.authors.includes(seat)).length;
     const alone = word.authors.length === 1;
     const special = valid && alone && adedonhaLetters(word.text) > specialLetters && favor > 0 && favor === eligible;
-    return { ...word, favor, against, valid, special, points: !valid ? 0 : !alone ? 5 : special ? 15 : 10 };
+    return { ...word, votes, favor, against, valid, special, points: !valid ? 0 : !alone ? 5 : special ? 15 : 10 };
   });
 }
 

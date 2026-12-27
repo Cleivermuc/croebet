@@ -102,8 +102,12 @@ test("palavras iguais se juntam sem acento nem caixa e valem 5", () => {
 
 test("maioria reprova; empate zera a palavra", () => {
   let state = vote(["Pedra", "Paula", "Pedro"]);
-  state = rate(rate(rate(state, 0), 1, "Pedra"), 2);
+  state = rate(rate(rate(state, 2), 0), 1, "Pedra");
   assert.deepEqual([word(state, "Pedra").favor, word(state, "Pedra").against, word(state, "Pedra").points], [1, 1, 0]);
+  const view = adedonhaViewSchema.parse(projectAdedonha(state, null));
+  assert.deepEqual(view.reveal.words.find(item => item.text === "Pedra").votes, [
+    { seat: 2, rejected: false }, { seat: 1, rejected: true },
+  ]);
   state = vote(["Pedra", "Paula", "Pedro"]);
   state = rate(rate(rate(state, 0), 1, "Pedra"), 2, "Pedra");
   assert.equal(word(state, "Pedra").points, 0);
@@ -212,6 +216,7 @@ test("marcação sem confirmar vale quando o tempo acaba", () => {
   assert.equal(projectAdedonha(state, 2).players[1].done, false);
   state = next(state);
   assert.equal(word(state, "Pedra").points, 0);
+  assert.deepEqual(word(state, "Pedra").votes, [{ seat: 1, rejected: true }]);
 });
 
 test("quem não tem o que avaliar não denuncia a própria palavra", () => {

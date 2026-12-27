@@ -5191,6 +5191,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   const players = [
     ...["Ana", "Bia"].map(name => ({ name, kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false })),
     { name: "Bot 1", kind: "normal" as const, bot: true as const, score: 0, roundScore: null, filled: 0, done: false },
+    { name: "Duda", kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false },
   ];
   const state = adedonhaViewSchema.parse({
     game: "adedonha", phase: "draw", round: 1, rounds: 3, letter: "C", categories: ["Nome", "Animal", "Lugar", "Comida"], category: null,
@@ -5199,7 +5200,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   });
   loveRoom = gameRoomSchema.parse({
     id: matchId, code, game: "adedonha", rulesVersion: 1, version: 2, status: "playing",
-    capacity: 3, hostId: id, options, beta: true, bots: 0, onlyBots: false,
+    capacity: 4, hostId: id, options, beta: true, bots: 0, onlyBots: false,
     participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
     state,
   });
@@ -5221,7 +5222,8 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(tile).toHaveCSS("font-family", defaultFont);
   const centered = await tile.boundingBox();
   const viewport = page.viewportSize()!;
-  expect(Math.abs(centered!.x + centered!.width / 2 - viewport.width / 2)).toBeLessThan(2);
+  const table = await page.locator("[data-game-table-content]").boundingBox();
+  expect(Math.abs(centered!.x + centered!.width / 2 - (table!.x + table!.width / 2))).toBeLessThan(2);
   expect(Math.abs(centered!.y + centered!.height / 2 - viewport.height / 2)).toBeLessThan(2);
   const drawnTile = await tile.elementHandle();
   await expect.poll(() => roomWatches.length).toBeGreaterThan(0);
@@ -5273,12 +5275,13 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(choices.getByText("Cugo", { exact: true })).toHaveCSS("font-family", defaultFont);
   await expect(choices.getByText("Bia")).toHaveCount(0);
   await expect(choices.getByText(/a favor|pts/)).toHaveCount(0);
+  await expect(choices.getByRole("list", { name: "Votos em ordem de registro" })).toHaveCount(0);
   const ratingActions = page.locator("[data-game-actions]");
   const waiting = ratingActions.getByRole("status");
   await expect(waiting.getByText("Aguardando", { exact: true })).toBeVisible();
   await expect(waiting.getByText("Ana", { exact: true })).toBeVisible();
   await expect(waiting.getByText("Bia", { exact: true })).toBeVisible();
-  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(2);
+  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(3);
   const word = choices.getByRole("button", { name: "Cugo" });
   await word.click();
   await expect(word).toHaveAttribute("aria-pressed", "true");
@@ -5294,13 +5297,15 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
     players: [{ ...players[0], done: true }, ...players.slice(1)] });
   await expect(waiting.getByText("Ana", { exact: true })).toHaveCount(0);
   await expect(waiting.getByText("Bia", { exact: true })).toBeVisible();
-  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(1);
+  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(2);
   await expect(confirm).toHaveCount(0);
   await expect(word).toBeDisabled();
 
-  update({ phase: "reveal", category: 0, reveal: { blank: [], words: [
-    { text: "Carlos", authors: [0, 2], favor: 1, against: 0, valid: true, special: false, points: 5 },
-    { text: "Cugo", authors: [1], favor: 0, against: 1, valid: false, special: false, points: 0 },
+  update({ phase: "reveal", category: 0, reveal: { blank: [3], words: [
+    { text: "Carlos", authors: [0, 2], favor: 2, against: 0, valid: true, special: false, points: 5,
+      votes: [{ seat: 3, rejected: false }, { seat: 1, rejected: false }] },
+    { text: "Cugo", authors: [1], favor: 1, against: 1, valid: false, special: false, points: 0,
+      votes: [{ seat: 3, rejected: false }, { seat: 0, rejected: true }] },
   ] } });
   await expect(waiting).toHaveCount(0);
   const result = page.getByRole("list", { name: "Resultado da votação" });
@@ -5309,8 +5314,15 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   const invalid = result.getByRole("listitem").filter({ hasText: "Cugo" });
   await expect(repeated).toContainText("Ana e Bot 1");
   await expect(repeated).toContainText("+5");
-  await expect(repeated).toContainText("1 a favor · 0 contra");
+  await expect(repeated.getByRole("list", { name: "Votos em ordem de registro" }).getByText(/ votou /))
+    .toHaveText(["Duda votou a favor", "Bia votou a favor"]);
   await expect(repeated).toContainText("Repetida");
+  const votes = invalid.getByRole("list", { name: "Votos em ordem de registro" });
+  await expect(votes.getByText(/ votou /)).toHaveText(["Duda votou a favor", "Ana votou contra"]);
+  await expect(votes.locator('[data-slot="avatar"]')).toHaveCount(2);
+  await expect(votes.getByTitle("Duda votou a favor").locator(".lucide-check")).toBeVisible();
+  await expect(votes.getByTitle("Ana votou contra").locator(".lucide-x")).toBeVisible();
+  await expect(result.getByText(/\d+ a favor · \d+ contra/)).toHaveCount(0);
   await expect(invalid).toContainText("0 pts");
   await expect(invalid).toContainText("Inválida");
 

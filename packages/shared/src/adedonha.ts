@@ -48,6 +48,7 @@ export const adedonhaActionSchema = z.discriminatedUnion("type", [
 export const adedonhaWordSchema = z.object({
   text: z.string(), authors: z.array(adedonhaSeatSchema).min(1),
   favor: integer.min(0), against: integer.min(0), valid: z.boolean(), special: z.boolean(),
+  votes: z.array(z.object({ seat: adedonhaSeatSchema, rejected: z.boolean() }).strict()).max(12).optional(),
   points: z.union([z.literal(0), z.literal(5), z.literal(10), z.literal(15)]),
 }).strict();
 export const adedonhaRoundSchema = z.object({

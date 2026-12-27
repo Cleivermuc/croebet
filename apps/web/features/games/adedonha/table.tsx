@@ -172,22 +172,21 @@ function Letter({ letter, drawing, live, remaining }: {
     wasCentered.current = centered;
     const element = tile.current;
     if (!returning || !element || window.matchMedia(reducedMotion).matches) return;
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const { clientWidth, clientHeight } = document.documentElement;
-    const dx = (clientWidth - width) / 2 - x;
+    const { y, height } = element.getBoundingClientRect();
+    const { clientHeight } = document.documentElement;
     const dy = (clientHeight - height) / 2 - y;
     const movement = element.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${drawScale})` },
+      { transform: `translateY(${dy}px) scale(${drawScale})` },
       { transform: "none" },
     ], { duration: 440, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     return () => movement.cancel();
   }, [centered, live]);
 
   const shown = centered && preview ? preview : letter;
-  return <span className="size-22 shrink-0">
+  return <span className="block size-22 shrink-0">
     <span ref={tile} role="img" aria-label={shown === letter ? `Letra ${letter}` : "Sorteando a letra"} className={cn(
       "pointer-events-none grid size-22 place-items-center rounded-panel bg-brand text-5xl leading-none font-black text-white",
-      centered && "fixed top-1/2 left-1/2 z-20 -mt-11 -ml-11",
+      centered && "fixed top-1/2 z-20 -mt-11",
     )} style={centered ? { transform: `scale(${drawScale})` } : undefined}>
       {shown}
     </span>
@@ -357,13 +356,13 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
 
       {state.reveal && <ul className={cn(words, "motion-safe:animate-adedonha-enter")} aria-label="Resultado da votação">
         {state.reveal.words.map((word, index) => <li key={index}>
-          <WordCard word={word} authors={word.authors.map(profile)} />
+          <WordCard word={word} profile={profile} />
         </li>)}
       </ul>}
 
       {(state.phase === "summary" || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"} className="divide-y divide-contrast/10 rounded-panel bg-surface px-3">{standings.map(({ player, index }) => <li key={index}>
-        <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}>
-          <span className="w-6 shrink-0 text-xs text-muted tabular-nums">{1 + standings.filter(item => scoreOf(item.player) > scoreOf(player)).length}º</span>
+        <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}> teste
+          <span className="w-6 shrink-0 text-xs text-brand tabular-nums">{1 + standings.filter(item => scoreOf(item.player) > scoreOf(player)).length}º</span>
           <ProfileAvatar profile={profile(index)} size="md" className="shrink-0" />
           <span className="min-w-0 flex-1 font-medium wrap-anywhere">{player.name}</span>
           <span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">{!finalScores && "+"}{format.format(scoreOf(player))}</span>
