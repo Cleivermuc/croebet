@@ -490,7 +490,7 @@ export function MediaBrowser({ onSelect, onSelectMany, onDelete, folderNavigatio
             const picked = folder.id === selectedFolderId;
             return <div key={folder.id} className="relative min-w-0">
               <Button variant="flat" title={folder.name} disabled={busy || confirm} onClick={() => navigate(folder.id)}
-                className={cn("grid w-full min-w-0 grid-cols-1 border p-2 text-left text-foreground focus-visible:border-brand",
+                className={cn("grid w-full h-auto min-w-0 grid-cols-1 border p-2 text-left text-foreground focus-visible:border-brand",
                   picked ? "border-brand bg-contrast/6" : "border-transparent hover:bg-contrast/6")}>
                 <span className="grid aspect-square w-full place-items-center rounded-panel bg-contrast/3">
                   <Folder className="size-16 text-muted" strokeWidth={1.5} aria-hidden="true" />
