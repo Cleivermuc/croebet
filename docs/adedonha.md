@@ -2,6 +2,8 @@
 
 Jogo de stop (adedanha) para grupos, pensado para quem joga conversando numa ligação. A cada rodada sorteia-se uma letra, todos escrevem ao mesmo tempo uma palavra por categoria e depois julgam as respostas dos outros. Usa a [base compartilhada dos jogos](backend-architecture.md#base-compartilhada-dos-jogos).
 
+A Adedonha aparece como Beta no catálogo. Novas salas são gratuitas durante o beta.
+
 ## Sala
 
 | Configuração | Limites | Padrão |
@@ -11,7 +13,7 @@ Jogo de stop (adedanha) para grupos, pensado para quem joga conversando numa lig
 | Tempo para responder | 30 a 180 s, de 15 em 15 | 60 s |
 | Tempo para avaliar, por categoria | 15 a 90 s, de 15 em 15 | 30 s |
 | Categorias | 4 a 12, até 24 caracteres, sem repetição | Nome, Animal, Lugar, Comida, Objeto, Filme ou série |
-| Entrada em Croins | opcional, mesmas regras de [economia das partidas](backend-architecture.md#economia-das-partidas) | 5 quando ligada |
+| Entrada em Croins | indisponível durante o beta | 0 |
 
 Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e o host aceita ou recusa cada uma na configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
 

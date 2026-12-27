@@ -5128,7 +5128,7 @@ test("Dixit: admin corrige imagens excluídas, adiciona mídia em lote e salva o
 
 
 test("Catálogo e painel distinguem Beta, Dev e Em breve", async ({ page }) => {
-  for (const [moduleId, label] of [["dixit", "Beta"], ["spyfall", "Dev"], ["novo-jogo", "Em breve"]]) {
+  for (const [moduleId, label] of [["dixit", "Beta"], ["adedonha", "Beta"], ["spyfall", "Dev"], ["novo-jogo", "Em breve"]]) {
     upcoming = { ...game, id: matchId, moduleId, slug: moduleId, name: "Jogo do catálogo" };
     await page.goto("/jogos");
     await expect(page.locator(`a[href="/jogos/${moduleId}"]`).getByText(label, { exact: true })).toBeVisible();

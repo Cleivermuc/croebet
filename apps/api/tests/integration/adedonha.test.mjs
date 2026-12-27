@@ -59,7 +59,17 @@ const send = (context, code, account, action, expectedVersion = 1) =>
   commandMatch(context.pool, ...account, code, { commandId: randomUUID(), expectedVersion, action });
 const seatOf = (room, account) => room.participants.find(person => person.userId === account[0]).seat;
 
+test("PostgreSQL Adedonha: beta aceita sala gratuita e rejeita entrada em Croins", async t => {
+  const context = await setup(t, 3);
+  await assert.rejects(open(context), { code: "ECONOMY_UNAVAILABLE" });
+  const lobby = await open(context, {}, 0);
+  assert.equal(lobby.beta, true);
+  assert.equal(lobby.entryAmount, 0);
+});
+
 test("PostgreSQL Adedonha: sugestão da sala passa pelo host e não derruba o aceite da entrada", async t => {
+  gameDefinitions.adedonha.beta = false;
+  t.after(() => { gameDefinitions.adedonha.beta = true; });
   const context = await setup(t, 3), { pool, accounts } = context;
   const lobby = await open(context);
   await assert.rejects(lobbyAction(pool, ...(await setup(t, 1)).accounts[0], lobby.code, "suggest", { commandId: randomUUID(), name: "Cor" }), { code: "NOT_A_PARTICIPANT" });
@@ -75,6 +85,8 @@ test("PostgreSQL Adedonha: sugestão da sala passa pelo host e não derruba o ac
 });
 
 test("PostgreSQL Adedonha: partida paga completa, comandos simultâneos, sigilo, prêmio, ranking e replay", async t => {
+  gameDefinitions.adedonha.beta = false;
+  t.after(() => { gameDefinitions.adedonha.beta = true; });
   const context = await setup(t, 3), { pool, accounts } = context;
   const lobby = await open(context), { code } = lobby;
   await start(context, lobby);
@@ -121,6 +133,8 @@ test("PostgreSQL Adedonha: partida paga completa, comandos simultâneos, sigilo,
 });
 
 test("PostgreSQL Adedonha: abaixo de três pessoas cancela, divide o pote e fica fora do ranking", async t => {
+  gameDefinitions.adedonha.beta = false;
+  t.after(() => { gameDefinitions.adedonha.beta = true; });
   const context = await setup(t, 4), { pool, accounts } = context;
   const lobby = await open(context), { code } = lobby;
   await start(context, lobby);
