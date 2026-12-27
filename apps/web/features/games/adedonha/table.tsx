@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Hand, Star } from "lucide-react";
-import gsap from "gsap";
 import {
   adedonhaAnswerLength, adedonhaViewSchema, isAdedonhaAnswer, startsWithLetter, type AdedonhaAction, type AdedonhaView,
 } from "@croebet/shared";
@@ -15,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { useOnlineUsers } from "@/features/profile/online-users-provider";
 import { ProfileAvatar } from "@/features/profile/profile-link";
 import { cn } from "@/lib/utils";
-import { GameActionBar, GameShortcutButton } from "../game-action-bar";
+import { GameActionBar, GameActionPlayer, GameShortcutButton } from "../game-action-bar";
 import { GameControls } from "../game-controls";
 import { tableViewerSeat, type GameTableProps } from "../game-module";
 import { GamePlayerRow, GamePlayersPanel } from "../game-players-panel";
@@ -123,23 +122,74 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
   </form>;
 }
 
-function Letter({ letter, drawing, animate }: { letter: string; drawing: boolean; animate: boolean }) {
+const drawScale = 1.8;
+const letterWheel = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
+function Letter({ letter, drawing, live, remaining }: {
+  letter: string; drawing: boolean; live: boolean; remaining: number;
+}) {
   const tile = useRef<HTMLSpanElement>(null);
+  const wasCentered = useRef(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const centered = drawing && live;
+  const readRemaining = useEffectEvent(() => remaining);
+
   useEffect(() => {
-    if (!animate || !tile.current) return;
-    const motion = gsap.matchMedia();
-    motion.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.timeline().fromTo(tile.current, { rotateX: -80, scale: 0.86, opacity: 0.15 },
-        { rotateX: 0, scale: 1.08, opacity: 1, duration: 0.42, ease: "power3.out" })
-        .to(tile.current, { scale: 1, duration: 0.24, ease: "back.out(2)" });
-    });
-    return () => motion.revert();
-  }, [animate, letter]);
-  return <span className="[perspective:40rem]">
-    <span ref={tile} role="img" aria-label={`Letra ${letter}`} className={cn(
-      "grid place-items-center font-black rounded-panel bg-brand leading-none text-white",
-      drawing ? "size-[clamp(6rem,24cqi,10rem)] text-[clamp(4.5rem,19cqi,7rem)]" : "size-22 text-5xl")}>
-      {letter}
+    if (!centered) return;
+    const preference = window.matchMedia(reducedMotion);
+    const spinUntil = performance.now() + Math.min(1800, readRemaining() - 350);
+    const letters = letterWheel.replace(letter, "");
+    let delay = 60;
+    let index = -1;
+    let timer: number;
+    function tick() {
+      const left = spinUntil - performance.now();
+      if (preference.matches || left <= 0) {
+        setPreview(null);
+        return;
+      }
+      index = (index + 1 + Math.floor(Math.random() * (letters.length - 1))) % letters.length;
+      setPreview(letters[index]);
+      timer = window.setTimeout(tick, Math.min(left, delay));
+      delay *= 1.25;
+    }
+    function stopForReducedMotion() {
+      if (!preference.matches) return;
+      window.clearTimeout(timer);
+      setPreview(null);
+    }
+    if (!preference.matches && spinUntil > performance.now()) timer = window.setTimeout(tick, 0);
+    preference.addEventListener("change", stopForReducedMotion);
+    return () => {
+      window.clearTimeout(timer);
+      preference.removeEventListener("change", stopForReducedMotion);
+    };
+  }, [centered, letter]);
+
+  useLayoutEffect(() => {
+    const returning = wasCentered.current && !centered && live;
+    wasCentered.current = centered;
+    const element = tile.current;
+    if (!returning || !element || window.matchMedia(reducedMotion).matches) return;
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    const dx = (clientWidth - width) / 2 - x;
+    const dy = (clientHeight - height) / 2 - y;
+    const movement = element.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${drawScale})` },
+      { transform: "none" },
+    ], { duration: 440, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    return () => movement.cancel();
+  }, [centered, live]);
+
+  const shown = centered && preview ? preview : letter;
+  return <span className="size-22 shrink-0">
+    <span ref={tile} role="img" aria-label={shown === letter ? `Letra ${letter}` : "Sorteando a letra"} className={cn(
+      "pointer-events-none grid size-22 place-items-center rounded-panel bg-brand text-5xl leading-none font-black text-white",
+      centered && "fixed top-1/2 left-1/2 z-20 -mt-11 -ml-11",
+    )} style={centered ? { transform: `scale(${drawScale})` } : undefined}>
+      {shown}
     </span>
   </span>;
 }
@@ -207,7 +257,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
     setVote({ key: voteKey, rejected: marks });
     rate(marks, true);
   }
-  const pending = state.players.filter(player => player.kind === "human" && !player.done).length;
+  const pending = state.players.flatMap((player, index) => player.kind === "human" && !player.done ? [index] : []);
   const category = state.category === null ? null : state.categories[state.category];
   const title = category ?? ({
     summary: "Placar da rodada", over: "Fim da partida", canceled: "Partida cancelada",
@@ -216,11 +266,13 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const scoreOf = (player: AdedonhaView["players"][number]) => finalScores ? player.score : player.roundScore ?? 0;
   const standings = state.players.map((player, index) => ({ player, index }))
     .sort((a, b) => scoreOf(b.player) - scoreOf(a.player));
-  const pendingEvaluation = state.words.length > 1
-    ? pending === 1 ? "Falta 1 jogador confirmar" : `Faltam ${pending} jogadores confirmarem`
-    : "Aguardando avaliações";
-  const status = rating ? submitting ? "Confirmando…" : own?.done ? <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 motion-safe:animate-adedonha-pop" /> Avaliação concluída</span> : undefined
-    : state.phase === "summary" && pending > 0 && own?.done ? "Aguardando jogadores" : undefined;
+  const ratingStatus = submitting ? "Confirmando…" : pending.length > 0
+    ? <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <span>Aguardando</span>
+      {pending.map(index => <GameActionPlayer key={index} profile={profile(index)} />)}
+    </span>
+    : own?.done && <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 motion-safe:animate-adedonha-pop" /> Avaliação concluída</span>;
+  const status = rating ? ratingStatus : summary && pending.length > 0 && own?.done ? "Aguardando jogadores" : undefined;
 
   const identity = <><span data-game-title className="text-sm font-medium">{game.name}</span>
     {room.potTotal > 0 && <Badge className="gap-1 tabular-nums"><CroinIcon />{format.format(room.potTotal)}<span className="sr-only"> Croins no pote</span></Badge>}
@@ -273,11 +325,10 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
         </div>
       </header>
 
-      <div className={cn("flex items-center justify-center gap-4 text-center py-4", drawing && "py-5 sm:py-9")}>
-        {state.letter && !ended && state.phase !== "summary" && <Letter key={`${state.round}:${drawing}`} letter={state.letter}
-          drawing={drawing} animate={drawing && live} />}
+      <div className="flex items-center justify-center gap-4 py-4 text-center">
+        {state.letter && !ended && state.phase !== "summary" && <Letter key={state.round} letter={state.letter}
+          drawing={drawing} live={live} remaining={remaining} />}
         {title && <h2 className="text-xl font-semibold wrap-anywhere sm:text-2xl">{title}</h2>}
-        {drawing && <p className="text-sm text-muted">A rodada começa em instantes</p>}
         {collecting && <div className="flex max-w-full items-center gap-2 rounded-panel bg-brand/10 px-3 py-2 font-semibold motion-safe:animate-adedonha-pop" role="status">
           <Hand className="size-5 shrink-0 text-brand" aria-hidden="true" />
           <span className="wrap-anywhere">{state.stopper !== null ? `${state.players[state.stopper].name} deu Stop!` : "O tempo acabou"}</span>
@@ -302,7 +353,6 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
           <WordCard text={word.text} own={word.own} rejected={rejected.includes(index)} locked={!!own?.done || submitting}
             onToggle={own ? () => toggle(index) : undefined} />
         </li>)}</ul>
-        <p role="status" className="text-center text-sm text-muted">{pendingEvaluation}</p>
       </div>}
 
       {state.reveal && <ul className={cn(words, "motion-safe:animate-adedonha-enter")} aria-label="Resultado da votação">
@@ -339,7 +389,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
 
       {replayControls ? <GameActionBar contained>{replayControls}</GameActionBar>
         : ended || room.status !== "playing" ? resultControl && <GameActionBar contained>{resultControl}</GameActionBar>
-        : (answering || status || (rating || state.phase === "summary") && own && !own.done) && <GameActionBar anchor={tableRef} reserveSpace inlineStatus status={status}>
+        : (answering || status || (rating || summary) && canContinue) && <GameActionBar anchor={tableRef} reserveSpace inlineStatus status={status}>
           {answering && <GameShortcutButton label="Stop!" shortcut={primaryShortcut.key} type="submit" form={formId} disabled={!canStop} />}
           {rating && canContinue && <GameShortcutButton label="Confirmar avaliação" shortcut={primaryShortcut.key}
             variant="tertiary" disabled={busy} onClick={confirm} />}

@@ -19,7 +19,7 @@ Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e 
 
 ## Rodada
 
-1. **Sorteio:** a letra aparece por 2,5 s. K, W, X e Y ficam fora, e a letra não se repete na partida. Em revanches, o sorteio dá menos peso às letras usadas nas últimas cinco partidas da sequência. Quanto mais recente o uso, maior a redução, mas toda letra disponível ainda pode sair. Partidas antigas sem vínculo registrado encerram a consulta ao histórico.
+1. **Sorteio:** a etapa dura 2,5 s. K, W, X e Y ficam fora, e a letra não se repete na partida. Em revanches, o sorteio dá menos peso às letras usadas nas últimas cinco partidas da sequência. Quanto mais recente o uso, maior a redução, mas toda letra disponível ainda pode sair. Partidas antigas sem vínculo registrado encerram a consulta ao histórico.
 2. **Respostas:** cada pessoa vê só o que escreveu e o contador de campos preenchidos dos outros. O texto é salvo durante a digitação e volta se a página for recarregada. O campo avisa quando a palavra não começa com a letra.
 3. **Stop:** só é aceito com todas as categorias válidas. Uma resposta é válida quando começa com a letra e tem ao menos duas letras.
 4. **Entrega:** após o Stop ou o fim do tempo, a mesa espera as respostas de todos por até 5 s e avança assim que chegam. Vale o que estava escrito. Resposta inválida conta como vazia.

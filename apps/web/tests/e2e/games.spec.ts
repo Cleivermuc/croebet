@@ -5194,7 +5194,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   ];
   const state = adedonhaViewSchema.parse({
     game: "adedonha", phase: "draw", round: 1, rounds: 3, letter: "C", categories: ["Nome", "Animal", "Lugar", "Comida"], category: null,
-    players, timer: { deadline: Date.now() + 5000, duration: 5000, serverNow: Date.now() },
+    players, timer: { deadline: Date.now() + 2500, duration: 2500, serverNow: Date.now() },
     stopper: null, answers: null, words: [], history: [], winners: [], log: [], reveal: null,
   });
   loveRoom = gameRoomSchema.parse({
@@ -5207,16 +5207,35 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
     loveRoom = gameRoomSchema.parse({ ...loveRoom, version: loveRoom!.version + 1, state: { ...state, ...changes } });
     sockets.emit("room", { room: loveRoom, frames: [], reset: true });
   }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(`/jogos/adedonha?partida=${code}`);
-  await expect(page.getByText("A rodada começa em instantes")).toBeVisible();
+  const rolling = page.getByRole("img", { name: "Sorteando a letra" });
+  await expect(rolling).toHaveText(/^[A-BD-Z]$/);
+  const preview = await rolling.textContent();
+  await expect(rolling).not.toHaveText(preview!);
+  await expect(page.getByText("A rodada começa em instantes")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Nome" })).toHaveCount(0);
   const defaultFont = await page.locator("body").evaluate(body => getComputedStyle(body).fontFamily);
-  await expect(page.getByRole("img", { name: "Letra C" })).toHaveCSS("font-family", defaultFont);
+  const tile = page.getByRole("img", { name: "Letra C" });
+  await expect(tile).toHaveText("C");
+  await expect(tile).toHaveCSS("font-family", defaultFont);
+  const centered = await tile.boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(Math.abs(centered!.x + centered!.width / 2 - viewport.width / 2)).toBeLessThan(2);
+  expect(Math.abs(centered!.y + centered!.height / 2 - viewport.height / 2)).toBeLessThan(2);
+  const drawnTile = await tile.elementHandle();
   await expect.poll(() => roomWatches.length).toBeGreaterThan(0);
   update({ phase: "answer", answers: ["", "", "", ""],
     timer: { deadline: Date.now() + 65000, duration: 65000, serverNow: Date.now() } });
   const name = page.getByRole("textbox", { name: "Nome" });
   const stop = page.getByRole("button", { name: "Stop!" });
   await expect(name).toBeFocused();
+  expect(await tile.evaluate((element, drawn) => element === drawn, drawnTile)).toBe(true);
+  await expect.poll(async () => (await tile.boundingBox())!.width).toBeLessThan(centered!.width);
+  await expect.poll(async () => {
+    const [letter, input] = await Promise.all([tile.boundingBox(), name.boundingBox()]);
+    return letter!.y + letter!.height < input!.y;
+  }).toBe(true);
   await expect(page.getByRole("timer")).toHaveText(/^\d{2}:\d{2}$/);
   await expect(page.getByRole("progressbar", { name: "Categorias preenchidas por Ana" })).toHaveAttribute("aria-valuenow", "0");
   const botProgress = page.getByRole("progressbar", { name: "Categorias preenchidas por Bot 1" });
@@ -5254,26 +5273,36 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(choices.getByText("Cugo", { exact: true })).toHaveCSS("font-family", defaultFont);
   await expect(choices.getByText("Bia")).toHaveCount(0);
   await expect(choices.getByText(/a favor|pts/)).toHaveCount(0);
-  await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
+  const ratingActions = page.locator("[data-game-actions]");
+  const waiting = ratingActions.getByRole("status");
+  await expect(waiting.getByText("Aguardando", { exact: true })).toBeVisible();
+  await expect(waiting.getByText("Ana", { exact: true })).toBeVisible();
+  await expect(waiting.getByText("Bia", { exact: true })).toBeVisible();
+  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(2);
   const word = choices.getByRole("button", { name: "Cugo" });
   await word.click();
   await expect(word).toHaveAttribute("aria-pressed", "true");
   await word.press("Space");
   await expect(word).toHaveAttribute("aria-pressed", "false");
   await word.click();
-  await expect(page.getByRole("button", { name: "Confirmar avaliação" })).toHaveAttribute("aria-keyshortcuts", "Enter");
+  const confirm = ratingActions.getByRole("button", { name: "Confirmar avaliação" });
+  await expect(confirm).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await expect(confirm).toBeEnabled();
   await word.press("Enter");
   await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-rate", round: 1, category: 0, seat: 0, rejected: [1] });
   update({ phase: "rate", category: 0, words: [words[0], { ...words[1], rejected: true }],
     players: [{ ...players[0], done: true }, ...players.slice(1)] });
-  await expect(page.getByText("Avaliação concluída")).toBeVisible();
-  await expect(page.getByText("Falta 1 jogador confirmar")).toBeVisible();
+  await expect(waiting.getByText("Ana", { exact: true })).toHaveCount(0);
+  await expect(waiting.getByText("Bia", { exact: true })).toBeVisible();
+  await expect(waiting.locator('[data-slot="avatar"]')).toHaveCount(1);
+  await expect(confirm).toHaveCount(0);
   await expect(word).toBeDisabled();
 
   update({ phase: "reveal", category: 0, reveal: { blank: [], words: [
     { text: "Carlos", authors: [0, 2], favor: 1, against: 0, valid: true, special: false, points: 5 },
     { text: "Cugo", authors: [1], favor: 0, against: 1, valid: false, special: false, points: 0 },
   ] } });
+  await expect(waiting).toHaveCount(0);
   const result = page.getByRole("list", { name: "Resultado da votação" });
   await expect(result.getByText("Carlos", { exact: true })).toHaveCSS("font-family", defaultFont);
   const repeated = result.getByRole("listitem").filter({ hasText: "Carlos" });
@@ -5290,6 +5319,16 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(page.getByRole("button", { name: "Estou pronto" })).toHaveAttribute("aria-keyshortcuts", "Enter");
   await page.keyboard.press("Enter");
   await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-ready", seat: 0, round: 1 });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  update({ phase: "draw", round: 2, letter: "M",
+    timer: { deadline: Date.now() + 2500, duration: 2500, serverNow: Date.now() } });
+  const nextTile = page.getByRole("img", { name: "Letra M" });
+  await expect(nextTile).toHaveCSS("position", "fixed");
+  await expect(nextTile).toHaveText("M");
+  update({ phase: "answer", round: 2, letter: "M", answers: ["", "", "", ""] });
+  await expect(nextTile).toHaveCSS("position", "static");
+  expect(await nextTile.evaluate(element => element.getAnimations().length)).toBe(0);
 });
 
 test("Codenames abre uma sala vazia, inicia e reinicia o tabuleiro no mesmo endereço", async ({ page, isMobile }) => {
