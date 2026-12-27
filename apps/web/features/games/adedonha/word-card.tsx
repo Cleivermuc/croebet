@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Star } from "lucide-react";
 import type { AdedonhaView } from "@croebet/shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -10,14 +11,14 @@ type RevealedWord = NonNullable<AdedonhaView["reveal"]>["words"][number];
 
 const frame = "flex h-full min-h-32 w-full min-w-0 flex-col justify-between gap-2 rounded-panel p-3 text-left inset-ring-3";
 const tone = {
-  valid: "inset-ring-prediction-yes",
-  invalid: "inset-ring-prediction-no",
+  valid: "inset-ring-tertiary",
+  invalid: "inset-ring-brand",
   neutral: "inset-ring-transparent",
 };
 
 function Word({ children }: { children: string }) {
   return <span className={cn(bebasNeue.className,
-    "block w-full rounded-sm bg-black/50 px-2 pt-3 pb-2 text-center text-3xl leading-none font-normal text-white uppercase wrap-anywhere")}>{children}</span>;
+    "block w-full rounded-sm bg-contrast/6 px-2 pt-3 pb-2 text-center text-3xl leading-none font-normal text-foreground uppercase wrap-anywhere")}>{children}</span>;
 }
 
 /** The author stays hidden until the vote closes; only the owner recognizes their word. */
@@ -25,15 +26,16 @@ export function VoteCard({ text, own, rejected, disabled, onToggle }: {
   text: string; own: boolean; rejected: boolean; disabled: boolean; onToggle?: () => void;
 }) {
   const label = own ? "Sua palavra" : rejected ? "Inválida" : "Válida";
+  const ring = own ? tone.neutral : rejected ? tone.invalid : tone.valid;
   const content = <>
-    <span className={cn("text-sm font-semibold", own ? "text-muted" : rejected ? "text-prediction-no" : "text-prediction-yes")}>{label}</span>
+    <Badge size="sm" variant="secondary" className={own ? undefined : rejected ? "bg-brand/15" : "bg-tertiary/15"}>{label}</Badge>
     <Word>{text}</Word>
     <span aria-hidden="true" className="h-4" />
   </>;
-  if (own || !onToggle) return <Card className={cn(frame, own ? tone.neutral : tone.valid)}>{content}</Card>;
+  if (own || !onToggle) return <Card className={cn(frame, ring)}>{content}</Card>;
   return <Button variant="flat" disabled={disabled} aria-pressed={rejected} aria-label={`${text}: ${label.toLowerCase()}. Trocar voto`}
     onClick={onToggle} className={cn(frame, "h-full items-stretch border-0 bg-surface whitespace-normal hover:bg-contrast/12 disabled:opacity-100",
-      rejected ? tone.invalid : tone.valid)}>{content}</Button>;
+      ring)}>{content}</Button>;
 }
 
 export function RevealCard({ word, index, authors }: { word: RevealedWord; index: number; authors: ReactNode }) {
@@ -48,9 +50,11 @@ export function RevealCard({ word, index, authors }: { word: RevealedWord; index
     <span className="flex min-h-4 items-center justify-between gap-2 text-xs">
       <span role="img" aria-label={`${word.favor} a favor, ${word.against} contra`} className="flex flex-wrap gap-1">
         {Array.from({ length: word.favor + word.against }, (_, vote) => <span key={vote}
-          className={cn("size-2.5 rounded-full", vote < word.favor ? "bg-prediction-yes" : "bg-prediction-no")} />)}
+          className={cn("size-2.5 rounded-full", vote < word.favor ? "bg-tertiary" : "bg-brand")} />)}
       </span>
-      <span className={word.valid ? "text-prediction-yes" : "text-prediction-no"}>{word.valid ? "Valeu" : "Anulada"}</span>
+      <Badge size="sm" variant="secondary" className={word.valid ? "bg-tertiary/15" : "bg-brand/15"}>
+        {word.valid ? "Valeu" : "Anulada"}
+      </Badge>
     </span>
   </Card>;
 }

@@ -44,6 +44,8 @@ Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam u
 
 Espaços, hífens e pontuação não contam como letras. A especial ganha uma estrela discreta no canto da carta. Se faltar o voto de alguém, vale 10.
 
+Os cartões de votação e revelação usam os componentes compartilhados e os tokens `tertiary` para aprovação e `brand` para rejeição. Os rótulos identificam o resultado em cada cartão.
+
 O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Os pontos de cada palavra só aparecem quando a partida termina. Vence quem tiver mais pontos; empate divide o pote.
 
 ## Abandono e cancelamento

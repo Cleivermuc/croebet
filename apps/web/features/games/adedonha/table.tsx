@@ -111,7 +111,7 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
           enterKeyHint={index + 1 < state.categories.length ? "next" : "done"} disabled={collecting}
           aria-invalid={wrong || undefined} aria-describedby={`${id}-${index}-error`} onBlur={save} onKeyDown={event => focusNext(event, index)}
           onChange={event => setAnswers(current => current.map((answer, item) => item === index ? event.target.value : answer))} />
-        <p id={`${id}-${index}-error`} aria-live="polite" className="min-h-5 text-xs text-prediction-no">{wrong && `Precisa começar com ${letter}.`}</p>
+        <p id={`${id}-${index}-error`} aria-live="polite" className="min-h-5 text-xs text-destructive">{wrong && `Precisa começar com ${letter}.`}</p>
       </div>;
     })}
   </form>;
@@ -198,7 +198,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const players = <GamePlayersPanel header={<h2 className="px-2 pt-2 font-semibold">Jogadores</h2>}>
     {state.players.map((player, index) => <GamePlayerRow key={index} seat={index} compact inactive={player.kind !== "human"}
       profile={profile(index)} detail={detail(index)}
-      avatarBadge={checked(index) && <span className="grid size-4 place-items-center rounded-full bg-tertiary text-white"><Check className="size-3" aria-hidden="true" /></span>}
+      avatarBadge={checked(index) && <span className="grid size-4 place-items-center rounded-full bg-tertiary text-tertiary-foreground"><Check className="size-3" aria-hidden="true" /></span>}
       summary={<span className="shrink-0 font-semibold tabular-nums" aria-label={`${player.score} pontos`}>{format.format(player.score)}</span>} />)}
   </GamePlayersPanel>;
 
@@ -219,7 +219,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
             <h2 className="text-lg font-semibold wrap-anywhere">{title}</h2>
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
-          {timed && <p role="timer" aria-label="Tempo restante" className={cn("text-3xl font-semibold tabular-nums", remaining <= 10_000 && "text-prediction-no")}>
+          {timed && <p role="timer" aria-label="Tempo restante" className={cn("text-3xl font-semibold tabular-nums", remaining <= 10_000 && "text-brand")}>
             {Math.ceil(remaining / 1000)}s</p>}
         </header>
         {!ended && <progress aria-hidden="true" max={state.timer.duration} value={remaining}

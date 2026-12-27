@@ -168,7 +168,7 @@ function respond(path: string, method: string, body: Record<string, unknown> = {
     items: [], joined: [], owned: null, active: null, continuousRooms: wordRoom ? [{ room: wordRoom, boardStatus: wordBoard?.status ?? null }] : [],
   } };
   if(upcoming?.moduleId==="coup" && path==="/api/v1/matches")return {status:200,data:{items:[]}};
-  if((upcoming?.moduleId==="coup" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
+  if((upcoming?.moduleId==="coup" || loveRoom?.game==="adedonha" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
     const lobby=loveRoom?.status==="lobby" && !loveRoom.development ? loveRoom : null;
     return {status:200,data:{items:lobby?[lobby]:[],joined:lobby?[lobby]:[],owned:lobby,active:null}};
   }
@@ -5135,6 +5135,33 @@ test("Catálogo e painel distinguem Beta, Dev e Em breve", async ({ page }) => {
     await page.goto("/admin/jogos");
     await expect(page.getByRole("link", { name: "Jogo do catálogo", exact: true }).getByText(label, { exact: true })).toBeVisible();
   }
+});
+
+test("Adedonha revela palavras com os indicadores de votação do tema", async ({ page }) => {
+  const code = "ABCDEF654321";
+  const options = gameDefinitions.adedonha.defaults;
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  loveRoom = gameRoomSchema.parse({
+    id: matchId, code, game: "adedonha", rulesVersion: 1, version: 2, status: "playing",
+    capacity: 3, hostId: id, options, beta: true, bots: 0, onlyBots: false,
+    participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+    state: {
+      game: "adedonha", phase: "reveal", round: 1, rounds: 3, letter: "C", categories: ["Nome"], category: 0,
+      players: ["Ana", "Bia", "Caio"].map(name => ({ name, kind: "human", score: 0, roundScore: null, filled: 1, done: true })),
+      timer: { deadline: null, duration: 5000, serverNow: Date.now() }, stopper: 0,
+      answers: null, words: [], history: [], winners: [], log: [],
+      reveal: { blank: [], words: [
+        { text: "Caio", authors: [0], favor: 2, against: 0, valid: true, special: false },
+        { text: "Cugo", authors: [1], favor: 1, against: 1, valid: false, special: false },
+      ] },
+    },
+  });
+  await page.goto(`/jogos/adedonha?partida=${code}`);
+  const result = page.getByRole("list", { name: "Resultado da votação" });
+  await expect(result.getByText("Valeu", { exact: true })).toBeVisible();
+  await expect(result.getByText("Anulada", { exact: true })).toBeVisible();
+  await expect(result.locator(".inset-ring-tertiary")).toContainText("Valeu");
+  await expect(result.locator(".inset-ring-brand")).toContainText("Anulada");
 });
 
 test("Codenames abre uma sala vazia, inicia e reinicia o tabuleiro no mesmo endereço", async ({ page, isMobile }) => {
