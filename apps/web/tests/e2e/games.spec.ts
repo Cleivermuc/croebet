@@ -5326,8 +5326,36 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(invalid).toContainText("0 pts");
   await expect(invalid).toContainText("Inválida");
 
-  update({ phase: "summary", players: [{ ...players[0], score: 5, roundScore: 5 }, ...players.slice(1)] });
-  await expect(page.getByRole("list", { name: "Placar da rodada" }).getByText("+5")).toBeVisible();
+  const sidebar = page.getByRole("region", { name: "Classificação da partida" });
+  const ranks = sidebar.getByText(/^\d+º$/);
+  await expect(ranks).toHaveText(["1º", "1º", "1º", "1º"]);
+  const movingRow = sidebar.locator('[data-player-seat="2"]');
+  await movingRow.evaluate(row => {
+    const observer = new MutationObserver(() => {
+      if (row.parentElement?.firstElementChild !== row) return;
+      observer.disconnect();
+      row.setAttribute("data-test-animation-count", String(row.getAnimations().length));
+    });
+    observer.observe(row.parentElement!, { childList: true });
+  });
+
+  update({ phase: "summary", players: [
+    { ...players[0], score: 5, roundScore: 5 }, players[1],
+    { ...players[2], score: 10, roundScore: 5 }, players[3],
+  ] });
+  await expect(ranks).toHaveText(["1º", "2º", "3º", "3º"]);
+  await expect(sidebar.getByRole("listitem").nth(0)).toContainText("Bot 1");
+  await expect(sidebar.getByRole("listitem").nth(1)).toContainText("Ana");
+  await expect(movingRow).toHaveAttribute("data-test-animation-count", /^[1-9]\d*$/);
+  const scoreboard = page.getByRole("list", { name: "Placar da rodada" });
+  await expect(scoreboard.getByText("+5", { exact: true })).toHaveCount(2);
+  await expect(scoreboard).toHaveCSS("max-width", "672px");
+  const scores = await scoreboard.boundingBox();
+  expect(Math.abs(scores!.x + scores!.width / 2 - (table!.x + table!.width / 2))).toBeLessThan(2);
+  const leaders = scoreboard.getByRole("listitem").filter({ has: page.getByText("1º", { exact: true }) });
+  await expect(leaders).toHaveCount(2);
+  await expect(leaders.filter({ has: page.locator(".bg-quaternary") })).toHaveCount(2);
+  await expect(scoreboard.locator(".bg-quaternary")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Estou pronto" })).toHaveAttribute("aria-keyshortcuts", "Enter");
   await page.keyboard.press("Enter");
   await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-ready", seat: 0, round: 1 });
@@ -5335,6 +5363,9 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await page.emulateMedia({ reducedMotion: "reduce" });
   update({ phase: "draw", round: 2, letter: "M",
     timer: { deadline: Date.now() + 2500, duration: 2500, serverNow: Date.now() } });
+  await expect(ranks).toHaveText(["1º", "1º", "1º", "1º"]);
+  expect(await sidebar.locator("[data-player-seat]").evaluateAll(rows =>
+    rows.flatMap(row => row.getAnimations()).length)).toBe(0);
   const nextTile = page.getByRole("img", { name: "Letra M" });
   await expect(nextTile).toHaveCSS("position", "fixed");
   await expect(nextTile).toHaveText("M");

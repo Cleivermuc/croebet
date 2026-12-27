@@ -26,6 +26,53 @@ import { WordCard } from "./word-card";
 const format = new Intl.NumberFormat("pt-BR");
 const list = new Intl.ListFormat("pt-BR");
 
+function useRankingMotion(matchId: string, enabled: boolean, order: string) {
+  const panel = useRef<HTMLDivElement>(null);
+  const previous = useRef<{ order: string; positions: Map<HTMLElement, { x: number; y: number }> } | null>(null);
+  const animations = useRef<Animation[]>([]);
+
+  useLayoutEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const cancel = () => {
+      animations.current.forEach(animation => animation.cancel());
+      animations.current = [];
+    };
+    motion.addEventListener("change", cancel);
+    return () => {
+      motion.removeEventListener("change", cancel);
+      cancel();
+      previous.current = null;
+    };
+  }, [matchId, enabled]);
+
+  useLayoutEffect(() => {
+    const before = previous.current;
+    const rows = Array.from(panel.current?.querySelectorAll<HTMLElement>("[data-player-seat]") ?? []);
+    const positions = new Map(rows.map(row => [row, { x: row.offsetLeft, y: row.offsetTop }]));
+    previous.current = { order, positions };
+    if (!before || before.order === order || !enabled || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Include any unfinished movement so rapid ranking changes start at the visible position.
+    const moves = rows.flatMap(row => {
+      const from = before.positions.get(row);
+      if (!from) return [];
+      const to = positions.get(row)!;
+      const transform = getComputedStyle(row).transform;
+      const offset = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
+      const x = from.x - to.x + offset.m41;
+      const y = from.y - to.y + offset.m42;
+      return x || y ? [{ row, x, y }] : [];
+    });
+    animations.current.forEach(animation => animation.cancel());
+    animations.current = moves.map(({ row, x, y }) => row.animate(
+      [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }],
+      { duration: 300, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" },
+    ));
+  });
+
+  return panel;
+}
+
 /** The server owns the deadline; the browser only animates the time that is left. */
 function useRemaining({ deadline, serverNow }: AdedonhaView["timer"], live: boolean) {
   const [sample, setSample] = useState({ serverNow, elapsed: 0 });
@@ -263,8 +310,10 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   } as Partial<Record<AdedonhaView["phase"], string>>)[state.phase];
   const finalScores = state.phase === "over";
   const scoreOf = (player: AdedonhaView["players"][number]) => finalScores ? player.score : player.roundScore ?? 0;
-  const standings = state.players.map((player, index) => ({ player, index }))
-    .sort((a, b) => scoreOf(b.player) - scoreOf(a.player));
+  const seats = state.players.map((player, index) => ({ player, index }));
+  const standings = [...seats].sort((a, b) => scoreOf(b.player) - scoreOf(a.player));
+  const ranking = seats.sort((a, b) => b.player.score - a.player.score);
+  const rankingPanel = useRankingMotion(room.id, !replayControls, ranking.map(({ index }) => index).join(","));
   const ratingStatus = submitting ? "Confirmando…" : pending.length > 0
     ? <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
       <span>Aguardando</span>
@@ -278,9 +327,9 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
     {room.development && <Badge>Dev</Badge>}</>;
   const headerControls = <GameControls audio={audio} exit={exit} developmentControls={controls} />;
 
-  const players = <GamePlayersPanel
-    className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
-    {state.players.map((player, index) => {
+  const players = <div ref={rankingPanel}><GamePlayersPanel label="Classificação da partida" role="region"
+    className="[&>ul]:relative @max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
+    {ranking.map(({ player, index }) => {
       const left = player.kind !== "human" && !player.bot;
       const participant = participants.find(person => person.seat === index);
       const offline = live && onlineUsers !== null && participant && !participant.localControllerId && !usernames.has(participant.username.toLowerCase());
@@ -290,7 +339,8 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
         : collecting ? player.done ? "Entregou" : "Entregando"
         : state.phase === "summary" ? player.done ? "Pronto" : "Aguardando"
         : drawing || state.phase === "reveal" ? "Aguardando" : undefined;
-      return <GamePlayerRow key={index} seat={index} compact inactive={left || offline}
+      const rank = 1 + ranking.findIndex(item => item.player.score === player.score);
+      return <GamePlayerRow key={index} seat={index} rank={rank} compact inactive={left || offline}
         profile={profile(index)} detail={detail}
         footer={writing && !left && <Progress className="mx-0.5 text-tertiary" value={player.filled} max={state.categories.length}
           label={`Categorias preenchidas por ${player.name}`} />}
@@ -298,7 +348,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
           <Check className="size-3" aria-hidden="true" /></span>}
         summary={<span className="shrink-0 text-sm font-semibold tabular-nums" aria-label={`${player.score} pontos`}>{format.format(player.score)}</span>} />;
     })}
-  </GamePlayersPanel>;
+  </GamePlayersPanel></div>;
 
   const words = "flex flex-wrap justify-center gap-2.5 sm:gap-3 [&>li]:min-w-0 [&>li]:basis-full @xs:[&>li]:basis-[calc(50%-0.5rem)] @2xl:[&>li]:basis-[calc(100%/3-0.75rem)]";
   return <GameTableLayout containedActions={!live} aside={players} history={state.log.toReversed().map(message => ({ message }))}>
@@ -360,15 +410,25 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
         </li>)}
       </ul>}
 
-      {(state.phase === "summary" || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"} className="divide-y divide-contrast/10 rounded-panel bg-surface px-3">{standings.map(({ player, index }) => <li key={index}>
-        <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}> teste
-          <span className="w-6 shrink-0 text-xs text-brand tabular-nums">{1 + standings.filter(item => scoreOf(item.player) > scoreOf(player)).length}º</span>
-          <ProfileAvatar profile={profile(index)} size="md" className="shrink-0" />
-          <span className="min-w-0 flex-1 font-medium wrap-anywhere">{player.name}</span>
-          <span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">{!finalScores && "+"}{format.format(scoreOf(player))}</span>
-            {!finalScores && <span className="text-xs text-muted">{format.format(player.score)} no total</span>}</span>
-        </div>
-      </li>)}</ol>}
+      {(summary || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"}
+        className={cn("divide-y divide-contrast/10 rounded-panel bg-surface", summary ? "mx-auto w-full max-w-2xl overflow-hidden" : "px-3")}>
+        {standings.map(({ player, index }) => {
+          const score = scoreOf(player);
+          const rank = 1 + standings.filter(item => scoreOf(item.player) > score).length;
+          const roundLeader = summary && rank === 1;
+          return <li key={index} className={cn(roundLeader && "bg-quaternary/12")}>
+            <div className={cn("flex min-w-0 items-center gap-4 py-4", summary && "px-3",
+              !roundLeader && player.kind !== "human" && "opacity-50")}>
+              <span className={cn("w-6 shrink-0 text-xs tabular-nums", roundLeader
+                ? "rounded-full bg-quaternary py-1 text-center font-semibold text-white" : "text-muted")}>{rank}º</span>
+              <ProfileAvatar profile={profile(index)} size="md" className="shrink-0" />
+              <span className="min-w-0 flex-1 font-medium wrap-anywhere">{player.name}</span>
+              <span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">{!finalScores && "+"}{format.format(score)}</span>
+                {!finalScores && <span className="text-xs text-muted">{format.format(player.score)} no total</span>}</span>
+            </div>
+          </li>;
+        })}
+      </ol>}
 
       {ended && state.history.map((round, index) => <Card key={index} className="overflow-x-auto" data-lenis-prevent>
         <h3 className="mb-3 font-semibold">Rodada {index + 1}, letra {round.letter}</h3>
