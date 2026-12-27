@@ -5209,6 +5209,8 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   }
   await page.goto(`/jogos/adedonha?partida=${code}`);
   await expect(page.getByText("A rodada começa em instantes")).toBeVisible();
+  const defaultFont = await page.locator("body").evaluate(body => getComputedStyle(body).fontFamily);
+  await expect(page.getByRole("img", { name: "Letra C" })).toHaveCSS("font-family", defaultFont);
   await expect.poll(() => roomWatches.length).toBeGreaterThan(0);
   update({ phase: "answer", answers: ["", "", "", ""],
     timer: { deadline: Date.now() + 65000, duration: 65000, serverNow: Date.now() } });
@@ -5225,6 +5227,10 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
     timer: { deadline: Date.now() + 65000, duration: 65000, serverNow: Date.now() } });
   await expect(botProgress).toHaveAttribute("aria-valuenow", "1");
   await expect(stop).toBeDisabled();
+  await expect(stop).toHaveAttribute("aria-keyshortcuts", "Enter");
+  const actions = page.locator("[data-game-actions]").filter({ has: stop });
+  await expect(actions).toHaveCSS("position", "fixed");
+  await expect(actions.getByRole("status")).toHaveCount(0);
   await name.fill("Carlos");
   await name.press("Enter");
   const animal = page.getByRole("textbox", { name: "Animal" });
@@ -5236,7 +5242,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await place.fill("Curitiba");
   await page.getByRole("textbox", { name: "Comida" }).fill("Cuscuz");
   await expect(stop).toBeEnabled();
-  await stop.click();
+  await name.press("Enter");
   await expect.poll(() => gameCommands).toContainEqual(expect.objectContaining({ type: "adedonha-stop" }));
 
   update({ phase: "collect", stopper: 0 });
@@ -5245,6 +5251,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   update({ phase: "rate", category: 0, words });
   const choices = page.getByRole("list", { name: "Palavras", exact: true });
   await expect(choices.getByText("Sua palavra")).toBeVisible();
+  await expect(choices.getByText("Cugo", { exact: true })).toHaveCSS("font-family", defaultFont);
   await expect(choices.getByText("Bia")).toHaveCount(0);
   await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
   const word = choices.getByRole("button", { name: "Cugo" });
@@ -5266,6 +5273,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
     { text: "Cugo", authors: [1], favor: 0, against: 1, valid: false, special: false, points: 0 },
   ] } });
   const result = page.getByRole("list", { name: "Resultado da votação" });
+  await expect(result.getByText("Carlos", { exact: true })).toHaveCSS("font-family", defaultFont);
   await expect(result.getByText("Repetida")).toBeVisible();
   await expect(result.getByText("Reprovada")).toBeVisible();
   await expect(result.getByText("5 pts")).toBeVisible();

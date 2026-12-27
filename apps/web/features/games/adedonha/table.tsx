@@ -16,13 +16,13 @@ import { Input } from "@/components/ui/input";
 import { useOnlineUsers } from "@/features/profile/online-users-provider";
 import { ProfileAvatar } from "@/features/profile/profile-link";
 import { cn } from "@/lib/utils";
-import { bebasNeue } from "../typography";
-import { GameActionBar } from "../game-action-bar";
+import { GameActionBar, GameShortcutButton } from "../game-action-bar";
 import { GameControls } from "../game-controls";
 import { tableViewerSeat, type GameTableProps } from "../game-module";
 import { GamePlayerRow, GamePlayersPanel } from "../game-players-panel";
 import { GameTableLayout } from "../game-table-layout";
 import { playerProfile } from "../player-name";
+import { useGameActionBar } from "../use-game-action-bar";
 import { RevealCard, VoteCard } from "./word-card";
 
 const format = new Intl.NumberFormat("pt-BR");
@@ -94,13 +94,14 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
   }, [answers]);
   function focusNext(event: KeyboardEvent<HTMLInputElement>, index: number) {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-    if (index === answers.length - 1 && missing === 0) return;
+    if (missing === 0 && !event.repeat) return;
     event.preventDefault();
+    if (event.repeat) return;
     const inputs = [...event.currentTarget.form!.querySelectorAll("input")];
     (inputs[index + 1] ?? inputs.find((_, item) => !isAdedonhaAnswer(answers[item], letter)))?.focus();
   }
 
-  return <form id={formId} autoComplete="off" className="grid gap-x-4 gap-y-3 @xs:grid-cols-2 @2xl:grid-cols-3" onSubmit={event => {
+  return <form id={formId} autoComplete="off" className="grid gap-y-8 gap-x-4 @xs:grid-cols-2 @2xl:grid-cols-3 p-8 bg-contrast/6 rounded-panel" onSubmit={event => {
     event.preventDefault();
     if (missing || collecting) return;
     sent.current = JSON.stringify(answers);
@@ -136,9 +137,9 @@ function Letter({ letter, drawing, animate }: { letter: string; drawing: boolean
     return () => motion.revert();
   }, [animate, letter]);
   return <span className="[perspective:40rem]">
-    <span ref={tile} role="img" aria-label={`Letra ${letter}`} className={cn(bebasNeue.className,
-      "grid place-items-center rounded-panel bg-brand pt-[0.14em] leading-none text-white",
-      drawing ? "size-[clamp(6rem,24cqi,10rem)] text-[clamp(4.5rem,19cqi,7rem)]" : "size-14 text-4xl sm:size-16 sm:text-5xl")}>
+    <span ref={tile} role="img" aria-label={`Letra ${letter}`} className={cn(
+      "grid place-items-center font-black rounded-panel bg-brand leading-none text-white",
+      drawing ? "size-[clamp(6rem,24cqi,10rem)] text-[clamp(4.5rem,19cqi,7rem)]" : "size-22 text-5xl")}>
       {letter}
     </span>
   </span>;
@@ -174,6 +175,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const [confirmed, setConfirmed] = useState("");
 
   const profile = (index: number) => playerProfile(participants, index, state.players[index].name);
+  const tableRef = useRef<HTMLElement>(null);
   const writing = state.phase === "answer" || state.phase === "collect";
   const rating = state.phase === "rate";
   const ended = state.phase === "over" || state.phase === "canceled";
@@ -181,6 +183,12 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const collecting = state.phase === "collect";
   const timed = !ended && state.timer.deadline !== null && state.timer.duration > 0;
   const own = seat !== undefined ? state.players[seat] : undefined;
+  const answering = state.phase === "answer" && !!own;
+  const canStop = answering && missing === 0;
+  const { shortcuts: [stopShortcut] } = useGameActionBar("adedonha", [{
+    id: "stop", label: "Stop!", defaultKey: "Enter",
+    run: canStop ? () => document.forms.namedItem(formId)?.requestSubmit() : undefined,
+  }]);
   const submitting = busy && confirmed === voteKey;
   const rate = (marks: number[], draft: boolean) => send({ type: "adedonha-rate", seat: seat!, round: state.round,
     category: state.category!, rejected: marks, ...(draft && { draft }) });
@@ -201,9 +209,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const pendingEvaluation = state.words.length > 1
     ? pending === 1 ? "Falta 1 jogador confirmar" : `Faltam ${pending} jogadores confirmarem`
     : "Aguardando avaliações";
-  const status = state.phase === "answer" && own
-    ? missing === 0 ? "Tudo pronto para dar Stop" : missing === 1 ? "Falta uma resposta válida" : `Faltam ${missing} respostas válidas`
-    : rating ? submitting ? "Confirmando…" : own?.done ? <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 motion-safe:animate-adedonha-pop" /> Avaliação concluída</span> : undefined
+  const status = rating ? submitting ? "Confirmando…" : own?.done ? <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 motion-safe:animate-adedonha-pop" /> Avaliação concluída</span> : undefined
     : state.phase === "summary" && pending > 0 && own?.done ? "Aguardando jogadores" : undefined;
 
   const identity = <><span data-game-title className="text-sm font-medium">{game.name}</span>
@@ -234,19 +240,20 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   </GamePlayersPanel>;
 
   const words = "flex flex-wrap justify-center gap-2.5 sm:gap-3 [&>li]:min-w-0 [&>li]:basis-full @xs:[&>li]:basis-[calc(50%-0.5rem)] @2xl:[&>li]:basis-[calc(100%/3-0.75rem)]";
-  return <GameTableLayout containedActions aside={players} history={state.log.toReversed().map(message => ({ message }))}>
-    <section className="@container mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 px-1 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-6">
+  return <GameTableLayout containedActions={!live} aside={players} history={state.log.toReversed().map(message => ({ message }))}>
+    <section ref={tableRef} className={cn("@container mx-auto flex w-full min-w-0 flex-col gap-4",
+      live && "pb-[calc(var(--game-action-height,0px)+max(1rem,env(safe-area-inset-bottom)))]")}>
       <MatchHeader identity={identity} controls={headerControls}>
         <div className="flex flex-wrap items-center gap-2">{identity}{headerControls}</div>
       </MatchHeader>
 
-      <header className="grid gap-2 pt-1">
+      <header className="grid gap-2">
+        {timed && <Progress value={Math.min(state.timer.duration, remaining)} max={state.timer.duration} label="Tempo da etapa"
+          className="text-brand" />}
         <div className="flex items-baseline justify-between gap-2 text-sm">
           <p className="text-muted">Rodada {state.round} de {state.rounds}</p>
           {timed && <span role="timer" aria-label="Tempo restante" className={cn("text-lg font-semibold tabular-nums", remaining <= 10_000 && "text-brand")}>{clockLabel(remaining)}</span>}
         </div>
-        {timed && <Progress value={Math.min(state.timer.duration, remaining)} max={state.timer.duration} label="Tempo da etapa"
-          className="text-brand" />}
       </header>
 
       <div className={cn("grid justify-items-center gap-2 text-center", drawing && "py-5 sm:py-9")}>
@@ -317,10 +324,8 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
 
       {replayControls ? <GameActionBar contained>{replayControls}</GameActionBar>
         : ended || room.status !== "playing" ? resultControl && <GameActionBar contained>{resultControl}</GameActionBar>
-        : (status || (rating || state.phase === "summary") && own && !own.done) && <GameActionBar contained inlineStatus status={status}>
-          {state.phase === "answer" && own && <Button type="submit" form={formId} disabled={missing > 0}>
-            <Hand className="size-4" aria-hidden="true" /> Stop!
-          </Button>}
+        : (answering || status || (rating || state.phase === "summary") && own && !own.done) && <GameActionBar anchor={tableRef} reserveSpace inlineStatus status={status}>
+          {answering && <GameShortcutButton label="Stop!" shortcut={stopShortcut.key} type="submit" form={formId} disabled={!canStop} />}
           {rating && own && !own.done && <Button variant="tertiary" disabled={busy}
             onClick={() => { setConfirmed(voteKey); rate(rejected, false); }}>Confirmar avaliação</Button>}
           {state.phase === "summary" && own && !own.done && <Button variant="tertiary" disabled={busy}
