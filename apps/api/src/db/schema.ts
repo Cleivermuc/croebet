@@ -187,6 +187,7 @@ export const markets = pgTable("markets", {
 export const gameMatches = pgTable("game_matches", {
   id: uuid("id").primaryKey().defaultRandom(), code: text("code").notNull().unique(),
   continuousRoomId: uuid("continuous_room_id"),
+  rematchSourceId: uuid("rematch_source_id"),
   gameId: uuid("game_id").notNull().references(() => games.id), gameSlug: text("game_slug").notNull(),
   createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
   development: boolean("development").notNull().default(false), beta: boolean("beta").notNull().default(false), casual: boolean("casual").notNull().default(false), bots: integer("bots").notNull().default(0), onlyBots: boolean("only_bots").notNull().default(false),
@@ -202,7 +203,9 @@ export const gameMatches = pgTable("game_matches", {
   lobbyClosedReason: text("lobby_closed_reason"),
   creationRequestId: uuid("creation_request_id").notNull(), creationHash: text("creation_hash").notNull(), creationResponse: jsonb("creation_response").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(), updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, table => [foreignKey({ columns: [table.continuousRoomId], foreignColumns: [table.id], name: "match_continuous_room_fk" }).onDelete("cascade"),
+}, table => [foreignKey({ columns: [table.rematchSourceId], foreignColumns: [table.id], name: "match_rematch_source_fk" }).onDelete("set null"),
+  index("match_rematch_source").on(table.rematchSourceId).where(sql`${table.rematchSourceId} is not null`),
+  foreignKey({ columns: [table.continuousRoomId], foreignColumns: [table.id], name: "match_continuous_room_fk" }).onDelete("cascade"),
   index("match_continuous_history").on(table.continuousRoomId, table.createdAt).where(sql`${table.continuousRoomId} is not null`),
   uniqueIndex("match_continuous_playing").on(table.continuousRoomId).where(sql`${table.continuousRoomId} is not null and ${table.status} = 'playing'`),
   check("match_continuous_board", sql`${table.continuousRoomId} is null or (${table.id} <> ${table.continuousRoomId} and ${table.status} <> 'lobby' and ${table.entryAmount} = 0 and ${table.bots} = 0 and not ${table.onlyBots})`),

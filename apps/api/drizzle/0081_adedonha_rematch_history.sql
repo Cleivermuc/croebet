@@ -1,0 +1,3 @@
+ALTER TABLE "game_matches" ADD COLUMN "rematch_source_id" uuid;--> statement-breakpoint
+ALTER TABLE "game_matches" ADD CONSTRAINT "match_rematch_source_fk" FOREIGN KEY ("rematch_source_id") REFERENCES "public"."game_matches"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "match_rematch_source" ON "game_matches" USING btree ("rematch_source_id") WHERE "game_matches"."rematch_source_id" is not null;

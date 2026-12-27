@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { adedonhaDefaultCategories, adedonhaOptionsSchema, adedonhaViewSchema, createMatchSchema, gameDefinitions, gameOptionsForPlayers, maxGamePlayers } from "@croebet/shared";
 import { gameDriver } from "../dist/modules/games/registry.js";
-import { applyAdedonha, canPlayAdedonha, createAdedonha, leaveAdedonha, projectAdedonha } from "../dist/modules/games/adedonha/engine.js";
+import { applyAdedonha, canPlayAdedonha, createAdedonha, drawAdedonhaLetters, leaveAdedonha, projectAdedonha } from "../dist/modules/games/adedonha/engine.js";
 
 const names = ["Ana", "Beto", "Caio", "Duda", "Edu"];
 const categories = ["Nome", "Animal", "Lugar", "Comida"];
@@ -39,6 +39,14 @@ test("Adedonha registra limites e categorias padrão e recusa configurações in
     assert.equal(createMatchSchema.safeParse({ ...base, options: { mode: "adedonha", ...options } }).success, false);
   assert.equal(maxGamePlayers(definition, { mode: "adedonha" }), 12);
   assert.deepEqual(gameOptionsForPlayers(definition, { mode: "adedonha", rounds: "7" }, 8).rounds, "7");
+});
+
+test("revanche dá menos bilhetes às letras recentes sem impedir que saiam", () => {
+  const recent = [["A", "B"], ["A"], ["A"], ["A"], ["A", "C"]];
+  const totals = [];
+  const drawn = drawAdedonhaLetters(4, recent, total => { totals.push(total); return 0; });
+  assert.deepEqual(drawn, ["A", "B", "C", "D"]);
+  assert.deepEqual(totals, [331, 330, 319, 304]);
 });
 
 test("sugestões recusam repetidas, respeitam o limite e só entram quando o host aceita", () => {

@@ -6,7 +6,8 @@ import { createDatabase } from "../../dist/db/client.js";
 import { tokenHash } from "../../dist/modules/auth/security.js";
 import { grantInitialBalance } from "../../dist/modules/economy/service.js";
 import { readWallet } from "../../dist/modules/wallet/service.js";
-import { advanceDeferredMatches, commandMatch, createMatch, getRoomSync, lobbyAction } from "../../dist/modules/matches/service.js";
+import { advanceDeferredMatches, commandMatch, createMatch, getRoomSync, lobbyAction, proposeRematch } from "../../dist/modules/matches/service.js";
+import { adedonhaDriver } from "../../dist/modules/games/adedonha/driver.js";
 import { readMatchReplay } from "../../dist/modules/admin/match-history.js";
 import { readRanking } from "../../dist/modules/rankings/service.js";
 
@@ -150,4 +151,35 @@ test("PostgreSQL Adedonha: abaixo de três pessoas cancela, divide o pote e fica
   assert.deepEqual(await Promise.all(accounts.map(([user]) => readWallet(pool, user))), [{ balance: 25 }, { balance: 35 }, { balance: 35 }, { balance: 25 }]);
   const ranking = await readRanking(pool, { category: "wins", period: "all", page: 1, limit: 100, game: "adedonha" }, accounts[1][0]);
   assert.equal(ranking.own, null);
+});
+
+test("PostgreSQL Adedonha: revanches consultam até cinco partidas da sequência", async t => {
+  const context = await setup(t, 3), { pool, accounts } = context;
+  const recent = [];
+  let lobby = await open(context, {}, 0);
+  for (let index = 0; index < 6; index++) {
+    await start(context, lobby);
+    let room = await read(context, lobby.code, accounts[0]);
+    recent.unshift([room.state.letter]);
+    for (let step = 0; step < 20 && room.status === "playing"; step++) {
+      await expire(context, lobby.code);
+      room = await read(context, lobby.code, accounts[0]);
+    }
+    assert.equal(room.status, "finished");
+
+    const previous = lobby;
+    lobby = await proposeRematch(pool, ...accounts[0], previous.code, randomUUID());
+    const { rows: [stored] } = await pool.query("select rematch_source_id from game_matches where id=$1", [lobby.id]);
+    assert.equal(stored.rematch_source_id, previous.id);
+    const client = await pool.connect();
+    try {
+      const setup = await adedonhaDriver.prepareSetup(client, { rematchSourceId: stored.rematch_source_id, setup: [], options: lobby.options });
+      assert.deepEqual(setup.content, recent.slice(0, 5));
+    } finally { client.release(); }
+
+    for (const guest of accounts.slice(1)) await lobbyAction(pool, ...guest, lobby.code, "join", { commandId: randomUUID() });
+    for (const [user] of accounts) await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')", [randomUUID(), lobby.id, user]);
+  }
+  await start(context, lobby);
+  assert.equal((await read(context, lobby.code, accounts[0])).state.phase, "draw");
 });

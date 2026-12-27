@@ -32,7 +32,7 @@ async function checkLobbyCapacity(client: PoolClient, game: GameId, capacity: nu
     : `O Dixit precisa de um baralho publicado com pelo menos ${dixitMinimumCards(3)} cartas para abrir uma sala.`);
 }
 
-type Row = { continuous_room_id?: string | null; lobby_expires_at: Date; development:boolean; beta:boolean; casual:boolean; bots:number; only_bots:boolean; entry_amount: string; created_by: string; id: string; code: string; game_id: string; game_slug: GameId; owner_id: string; capacity: number; options: unknown; rules_version: number; version: number; status: Room["status"]; state: unknown };
+type Row = { rematch_source_id?: string | null; continuous_room_id?: string | null; lobby_expires_at: Date; development:boolean; beta:boolean; casual:boolean; bots:number; only_bots:boolean; entry_amount: string; created_by: string; id: string; code: string; game_id: string; game_slug: GameId; owner_id: string; capacity: number; options: unknown; rules_version: number; version: number; status: Room["status"]; state: unknown };
 type RoomAccess = Pick<Row, "id" | "game_slug" | "owner_id" | "status" | "development" | "beta" | "continuous_room_id">;
 type ParticipantRow = { bot: boolean; bot_difficulty: BotDifficulty | null; local_controller_id?: string; match_id: string; user_id: string; username: string; display_name: string; avatar_key: string | null; hat_image_id?: string | null; seat: number };
 type Client = Pool | PoolClient;
@@ -466,7 +466,7 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
     const account=await client.query("select display_name,avatar_key from users where id=$1",[actor]);
     const host={ userId:actor,username,displayName:account.rows[0].display_name,avatarUrl:avatarUrl(account.rows[0].avatar_key),seat:0 };
     const response=lobbySchema.parse({ development:input.development,...(beta ? { beta: true } : {}),...(input.casual ? { casual: true } : {}),bots:input.bots,onlyBots:input.onlyBots, confirmedUserIds:input.entryAmount>0?[actor]:[],entryAmount:input.entryAmount ?? 0,id,code,game:input.game,rulesVersion:driver.rulesVersion,version:1,status:"lobby",state:null,hostId:actor,capacity:input.capacity,options:input.options,participants:input.onlyBots?[]:[host] });
-    await client.query(`insert into game_matches(id,code,game_id,game_slug,owner_id,created_by,rules_version,version,status,state,capacity,options,creation_request_id,creation_hash,creation_response,entry_amount,development,bots,only_bots,beta,casual) values($1,$2,$3,$4,$5,$5,$6,1,'lobby',null,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,[id,code,catalog.rows[0].id,input.game,actor,driver.rulesVersion,input.capacity,JSON.stringify(input.options),input.requestId,payloadHash,JSON.stringify(response),input.entryAmount ?? 0,input.development,input.bots,input.onlyBots,beta,!!input.casual]);
+    await client.query(`insert into game_matches(id,code,game_id,game_slug,owner_id,created_by,rules_version,version,status,state,capacity,options,creation_request_id,creation_hash,creation_response,entry_amount,development,bots,only_bots,beta,casual,rematch_source_id) values($1,$2,$3,$4,$5,$5,$6,1,'lobby',null,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,[id,code,catalog.rows[0].id,input.game,actor,driver.rulesVersion,input.capacity,JSON.stringify(input.options),input.requestId,payloadHash,JSON.stringify(response),input.entryAmount ?? 0,input.development,input.bots,input.onlyBots,beta,!!input.casual,input.game === "adedonha" ? source?.id ?? null : null]);
     if(input.onlyBots)await client.query("select pg_notify('croebet_matches',$1)",[JSON.stringify({kind:"account",userId:actor})]);
     if(!input.onlyBots)await client.query("insert into game_match_players(match_id,seat,user_id,controller_id,name,kind) values($1,0,$2,$2,$3,'user')",[id,actor,username]);
     if (source && !input.onlyBots) {
@@ -713,6 +713,7 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
           ...Array.from({ length: row.bots ?? 0 }, (_, index) => ({ name: `Bot ${index + 1}`, kind: "normal" as const })),
         ],
         options: row.options,
+        rematchSourceId: row.rematch_source_id ?? undefined,
       };
       try {
         if (driver.prepareSetup) setup = await driver.prepareSetup(client, setup);

@@ -1,7 +1,7 @@
 import { adedonhaActionSchema, adedonhaViewSchema, type GameEngineAction, type GameView } from "@croebet/shared";
 import type { MatchDriver } from "../../matches/driver.ts";
 import {
-  adedonhaStateSchema, applyAdedonha, canPlayAdedonha, createAdedonha, isAdedonhaDue, leaveAdedonha, projectAdedonha,
+  adedonhaRematchHistoryLimit, adedonhaStateSchema, applyAdedonha, canPlayAdedonha, createAdedonha, isAdedonhaDue, leaveAdedonha, projectAdedonha,
   type AdedonhaState,
 } from "./engine.ts";
 
@@ -12,6 +12,21 @@ export const adedonhaDriver: MatchDriver<GameView, GameEngineAction> = {
   snapshotOnly: true,
   deferredAutomaticMs: 200,
   concurrentActions: true,
+  async prepareSetup(client, setup) {
+    if (!setup.rematchSourceId) return setup;
+    const { rows } = await client.query<{ letters: string[]; round: number }>(`
+      with recursive recent as (
+        select rematch_source_id, state, 1 as depth
+        from game_matches where id=$1 and game_slug='adedonha' and status='finished'
+        union all
+        select parent.rematch_source_id, parent.state, recent.depth + 1
+        from recent join game_matches parent on parent.id=recent.rematch_source_id
+        where recent.depth < $2 and parent.game_slug='adedonha' and parent.status='finished'
+      )
+      select state->'letters' as letters, (state->>'round')::int as round from recent order by depth
+    `, [setup.rematchSourceId, adedonhaRematchHistoryLimit]);
+    return { ...setup, content: rows.map(row => row.letters.slice(0, row.round)) };
+  },
   create: input => createAdedonha(input),
   parse: value => adedonhaStateSchema.parse(value),
   project: state => projectAdedonha(stateOf(state), null),

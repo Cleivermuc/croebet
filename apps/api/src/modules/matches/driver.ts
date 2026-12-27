@@ -19,6 +19,7 @@ export type GameSetup = {
   options: unknown;
   onlyBots?: boolean;
   content?: unknown;
+  rematchSourceId?: string;
   previous?: { state: unknown; seats: (number | null)[] };
 };
 export type GameOutcome = { winners:number[]; humanSeats:number[] };

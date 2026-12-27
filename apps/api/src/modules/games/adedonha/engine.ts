@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 import {
   adedonhaActionSchema, adedonhaKey, adedonhaLetters, adedonhaMinPlayers, adedonhaOptionsSchema, adedonhaRoundSchema,
@@ -11,6 +12,24 @@ import { shuffled } from "../social/common.ts";
 const letters = [..."ABCDEFGHIJLMNOPQRSTUVZ"];
 export const adedonhaTiming = { draw: 2_500, collect: 5_000, reveal: 2_000, summary: 12_000 } as const;
 const specialLetters = 10;
+export const adedonhaRematchHistoryLimit = 5;
+export const adedonhaRecentLettersSchema = z.array(z.array(z.string().length(1))).max(adedonhaRematchHistoryLimit);
+
+export function drawAdedonhaLetters(rounds: number, recent: string[][], pick = randomInt): string[] {
+  if (!recent.length) return shuffled(letters).slice(0, rounds);
+
+  // Positions in the history cost 5, 4, 3, 2 and 1 tickets, newest first.
+  const weights = letters.map(letter => ({
+    letter,
+    tickets: recent.reduce((tickets, match, index) =>
+      match.includes(letter) ? tickets - (adedonhaRematchHistoryLimit - index) : tickets, 16),
+  }));
+  return Array.from({ length: rounds }, () => {
+    let ticket = pick(weights.reduce((sum, item) => sum + item.tickets, 0));
+    const index = weights.findIndex(item => (ticket -= item.tickets) < 0);
+    return weights.splice(index, 1)[0].letter;
+  });
+}
 
 const integer = z.number().int();
 export const adedonhaStateSchema = z.object({
@@ -46,7 +65,7 @@ export function createAdedonha(input: GameSetup, now = Date.now()): AdedonhaStat
   if (input.setup.length < adedonhaMinPlayers || input.setup.length > 12) throw Error("Quantidade de jogadores inválida.");
   const players = input.setup.map(({ name, kind }) => ({ name, kind, score: 0 }));
   return openRound({
-    options: { ...options, ideas: [] }, players, phase: "draw", round: 1, letters: shuffled(letters).slice(0, Number(options.rounds)),
+    options: { ...options, ideas: [] }, players, phase: "draw", round: 1, letters: drawAdedonhaLetters(Number(options.rounds), adedonhaRecentLettersSchema.parse(input.content ?? [])),
     deadline: null, duration: 0, answers: [], done: [], stopper: null, category: 0, words: [], ballots: [],
     history: [], winners: [], log: ["Partida iniciada."],
   }, 1, now);
