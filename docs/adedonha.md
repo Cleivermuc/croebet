@@ -2,13 +2,13 @@
 
 Jogo de stop (adedanha) para grupos, pensado para quem joga conversando numa ligação. A cada rodada sorteia-se uma letra, todos escrevem ao mesmo tempo uma palavra por categoria e depois julgam as respostas dos outros. Usa a [base compartilhada dos jogos](backend-architecture.md#base-compartilhada-dos-jogos).
 
-A Adedonha aparece como Beta no catálogo. Novas salas são gratuitas durante o beta.
+A Adedonha aparece como Beta no catálogo. Novas salas são gratuitas durante o beta. Para testar com bots, abra uma sala e use **Adicionar participante → Bot**. Com três vagas, uma pessoa pode jogar com dois bots.
 
 ## Sala
 
 | Configuração | Limites | Padrão |
 | --- | --- | --- |
-| Jogadores | 3 a 12, sem bots | 3 vagas |
+| Jogadores | 3 a 12 vagas, com bots opcionais | 3 vagas |
 | Rodadas | 1 a 10 | 3 |
 | Tempo para responder | 30 a 180 s, de 15 em 15 | 60 s |
 | Tempo para avaliar, por categoria | 15 a 90 s, de 15 em 15 | 30 s |
@@ -28,6 +28,12 @@ Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e 
 7. **Placar da rodada:** avança quando todos tocam em "Estou pronto" ou após 12 s. A última rodada vai direto ao resultado.
 
 Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam uma única carta.
+
+## Bots de teste
+
+A API sorteia respostas de um banco para as categorias padrão e as registra uma por vez, com intervalos de 3 a 6 segundos. Categorias sem respostas no banco ficam em branco. Ao encerrar a escrita, valem as respostas agendadas até aquele momento. O plano fica no estado privado da partida e a mesa vê apenas o contador até a avaliação.
+
+O Stop é humano por padrão. Em cenários de teste criados pela API com `botStop` ativo, cada bot que consegue preencher tudo antes do fim do tempo tem 25% de chance de agendar um Stop com mais 2 a 5 segundos de espera, se ainda houver tempo. Bots pontuam normalmente e não votam. Uma vaga abandonada fica vazia, e a mesa precisa de ao menos uma pessoa e três vagas ativas para continuar.
 
 ## Votação e pontos
 
@@ -51,7 +57,7 @@ O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Vence qu
 ## Abandono e cancelamento
 
 - Quem abandona perde a entrada e a vaga fica sem jogador. A pessoa não responde, não vota e não pode vencer. Palavras já em avaliação continuam na mesa.
-- Com menos de 3 jogadores, a partida é cancelada. Quem ficou divide o pote; a sobra da divisão vai para as primeiras vagas. A partida cancelada não conta no ranking.
+- Com menos de 3 vagas ativas ou sem pessoas, a partida é cancelada. Quem ficou divide o pote; a sobra da divisão vai para as primeiras vagas. A partida cancelada não conta no ranking.
 - O abandono coletivo aprovado segue a regra da plataforma e devolve as entradas.
 
 ## Privacidade
@@ -77,6 +83,5 @@ Aplique as migrations antes de subir a API e o web. A migration [0081_adedonha_r
 
 ## Pendente
 
-- E2E da tela.
 - Modo transmissão, para esconder as respostas de quem compartilha a tela.
 - Fora da primeira versão: dicionário e chat próprio.

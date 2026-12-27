@@ -7,6 +7,7 @@ import {
 } from "@croebet/shared";
 import type { GameSetup } from "../../matches/driver.ts";
 import { shuffled } from "../social/common.ts";
+import { planAdedonhaBot } from "./bot.ts";
 
 // K, W, X and Y stay out because few Portuguese words start with them.
 const letters = [..."ABCDEFGHIJLMNOPQRSTUVZ"];
@@ -32,15 +33,20 @@ export function drawAdedonhaLetters(rounds: number, recent: string[][], pick = r
 }
 
 const integer = z.number().int();
+const botEvent = z.object({ at: integer, seat: adedonhaSeatSchema }).strict();
+const botMove = botEvent.extend({ category: integer.min(0), text: z.string() });
+
 export const adedonhaStateSchema = z.object({
   options: adedonhaOptionsSchema,
-  players: z.array(z.object({ name: z.string(), kind: z.enum(["human", "normal"]), score: integer.min(0) }).strict()).min(1).max(12),
+  players: z.array(z.object({ name: z.string(), kind: z.enum(["human", "normal"]), bot: z.literal(true).optional(), score: integer.min(0) }).strict()).min(1).max(12),
   phase: adedonhaViewSchema.shape.phase,
   round: integer.positive(),
   letters: z.array(z.string().length(1)),
   deadline: integer.nullable(),
   duration: integer.min(0),
   answers: z.array(z.array(z.string())),
+  botMoves: z.array(botMove).optional(),
+  botStops: z.array(botEvent).optional(),
   done: z.array(adedonhaSeatSchema),
   stopper: adedonhaSeatSchema.nullable(),
   category: integer.min(0),
@@ -53,6 +59,7 @@ export const adedonhaStateSchema = z.object({
 export type AdedonhaState = z.infer<typeof adedonhaStateSchema>;
 
 const active = (state: AdedonhaState) => state.players.flatMap((player, seat) => player.kind === "human" ? [seat] : []);
+const playing = (state: AdedonhaState) => state.players.flatMap((player, seat) => player.kind === "human" || player.bot ? [seat] : []);
 const letterOf = (state: AdedonhaState) => state.letters[state.round - 1];
 const phase = (state: AdedonhaState, name: AdedonhaState["phase"], duration: number, now: number): AdedonhaState =>
   ({ ...state, phase: name, duration, deadline: duration ? now + duration : null });
@@ -63,7 +70,7 @@ const names = (state: AdedonhaState, seats: number[]) =>
 export function createAdedonha(input: GameSetup, now = Date.now()): AdedonhaState {
   const options = adedonhaOptionsSchema.parse(input.options);
   if (input.setup.length < adedonhaMinPlayers || input.setup.length > 12) throw Error("Quantidade de jogadores inválida.");
-  const players = input.setup.map(({ name, kind }) => ({ name, kind, score: 0 }));
+  const players = input.setup.map(({ name, kind }) => ({ name, kind, ...(kind === "normal" && { bot: true as const }), score: 0 }));
   return openRound({
     options: { ...options, ideas: [] }, players, phase: "draw", round: 1, letters: drawAdedonhaLetters(Number(options.rounds), adedonhaRecentLettersSchema.parse(input.content ?? [])),
     deadline: null, duration: 0, answers: [], done: [], stopper: null, category: 0, words: [], ballots: [],
@@ -72,7 +79,7 @@ export function createAdedonha(input: GameSetup, now = Date.now()): AdedonhaStat
 }
 
 function openRound(state: AdedonhaState, round: number, now: number) {
-  return phase({ ...state, round, done: [], stopper: null, category: 0, words: [], ballots: [],
+  return phase({ ...state, round, botMoves: undefined, botStops: undefined, done: [], stopper: null, category: 0, words: [], ballots: [],
     answers: state.players.map(() => state.options.categories.map(() => "")) }, "draw", adedonhaTiming.draw, now);
 }
 
@@ -138,14 +145,22 @@ function closeRound(state: AdedonhaState, now: number): AdedonhaState {
     best === 0 ? `Ninguém pontuou na rodada ${state.round}.`
       : `${names(state, leaders)} ${leaders.length > 1 ? "fizeram" : "fez"} ${best} pontos na rodada ${state.round}.`);
   if (state.round < Number(state.options.rounds)) return phase(next, "summary", adedonhaTiming.summary, now);
-  const seats = active(next), top = Math.max(...seats.map(seat => next.players[seat].score));
+  const seats = playing(next), top = Math.max(...seats.map(seat => next.players[seat].score));
   return addLog(phase({ ...next, winners: seats.filter(seat => next.players[seat].score === top) }, "over", 0, now), "Partida encerrada.");
 }
 
 function advance(state: AdedonhaState, now: number): AdedonhaState {
   switch (state.phase) {
-    case "draw": return phase(state, "answer", Number(state.options.answerSeconds) * 1_000, now);
-    case "answer": return phase(addLog(state, `Letra ${letterOf(state)}: o tempo acabou.`), "collect", adedonhaTiming.collect, now);
+    case "draw": {
+      const next = phase(state, "answer", Number(state.options.answerSeconds) * 1_000, now);
+      const bots = state.players.flatMap((player, seat) => player.bot
+        ? [planAdedonhaBot(seat, state.options.categories, letterOf(state), now, next.deadline!, state.options.botStop === true)]
+        : []);
+      if (!bots.length) return next;
+      return { ...next, botMoves: bots.flatMap(bot => bot.moves).sort((a, b) => a.at - b.at),
+        botStops: bots.flatMap(bot => bot.stop ? [bot.stop] : []).sort((a, b) => a.at - b.at) };
+    }
+    case "answer": return phase(addLog(freezeBots(state, state.deadline!), `Letra ${letterOf(state)}: o tempo acabou.`), "collect", adedonhaTiming.collect, now);
     case "collect": return openCategory(state, 0, now);
     case "rate": return closeCategory(state, now);
     case "reveal": return state.category + 1 < state.options.categories.length ? openCategory(state, state.category + 1, now) : closeRound(state, now);
@@ -177,10 +192,38 @@ export function isAdedonhaDue(state: AdedonhaState, now = Date.now()) {
   return state.deadline !== null && now >= state.deadline;
 }
 
+function fillBotMove(state: AdedonhaState, move: z.infer<typeof botMove>) {
+  const answers = [...state.answers[move.seat]];
+  answers[move.category] = move.text;
+  return write(state, move.seat, answers);
+}
+
+function freezeBots(state: AdedonhaState, at: number): AdedonhaState {
+  const filled = (state.botMoves ?? []).filter(move => move.at <= at).reduce(fillBotMove, state);
+  return { ...filled, botMoves: undefined, botStops: undefined };
+}
+
+function stopRound(state: AdedonhaState, seat: number, at: number, now = at): AdedonhaState {
+  const next = addLog(freezeBots(state, at), `Letra ${letterOf(state)}: ${state.players[seat].name} deu Stop!`);
+  return phase({ ...next, stopper: seat, done: [seat] }, "collect", adedonhaTiming.collect, now);
+}
+
+export function isAdedonhaBotDue(state: AdedonhaState, now = Date.now()) {
+  return state.phase === "answer" && Math.min(state.botMoves?.[0]?.at ?? Infinity, state.botStops?.[0]?.at ?? Infinity) <= now;
+}
+
 export function applyAdedonha(state: AdedonhaState, action: GameEngineAction, now = Date.now()): AdedonhaState {
   if (action.type === "adedonha-timeout") {
     if (!isAdedonhaDue(state, now)) throw Error("ILLEGAL_ACTION");
     return advance(state, now);
+  }
+  if (action.type === "adedonha-bot-step") {
+    if (!isAdedonhaBotDue(state, now)) throw Error("ILLEGAL_ACTION");
+    const move = state.botMoves?.[0];
+    const stop = state.botStops?.[0];
+    if (stop && (!move || stop.at < move.at)) return stopRound(state, stop.seat, stop.at, now);
+    if (!move) throw Error("ILLEGAL_ACTION");
+    return { ...fillBotMove(state, move), botMoves: state.botMoves!.slice(1) };
   }
   const move = adedonhaActionSchema.parse(action);
   if (!canPlayAdedonha(state, move, now)) throw Error("ILLEGAL_ACTION");
@@ -191,10 +234,7 @@ export function applyAdedonha(state: AdedonhaState, action: GameEngineAction, no
       const done = [...state.done, move.seat];
       return active(state).every(seat => done.includes(seat)) ? openCategory({ ...next, done }, 0, now) : { ...next, done };
     }
-    case "adedonha-stop": {
-      const next = addLog(write(state, move.seat, move.answers), `Letra ${letterOf(state)}: ${state.players[move.seat].name} deu Stop!`);
-      return phase({ ...next, stopper: move.seat, done: [move.seat] }, "collect", adedonhaTiming.collect, now);
-    }
+    case "adedonha-stop": return stopRound(write(state, move.seat, move.answers), move.seat, now);
     case "adedonha-rate": {
       // A draft keeps the marks of someone who lets the time run out before confirming.
       const ballot = { seat: move.seat, rejected: [...new Set(move.rejected)], ...(move.draft && { draft: true }) };
@@ -216,8 +256,8 @@ export function leaveAdedonha(state: AdedonhaState, seat: number, now = Date.now
     ballots: state.ballots.filter(ballot => ballot.seat !== seat), done: state.done.filter(index => index !== seat),
   }, `${state.players[seat].name} saiu da partida.`);
   const seats = active(next);
-  if (seats.length < adedonhaMinPlayers)
-    return addLog(phase({ ...next, winners: seats }, "canceled", 0, now), "Partida cancelada por falta de jogadores.");
+  if (!seats.length || playing(next).length < adedonhaMinPlayers)
+    return addLog(phase({ ...next, botMoves: undefined, botStops: undefined, winners: seats }, "canceled", 0, now), "Partida cancelada por falta de jogadores.");
   if (next.phase === "answer" || next.phase === "draw") return write(next, seat, []);
   if (next.phase === "rate" && !pendingVoters(next).length) return closeCategory(next, now);
   if (next.phase === "summary" && seats.every(index => next.done.includes(index))) return openRound(next, next.round + 1, now);
@@ -236,8 +276,8 @@ export function projectAdedonha(state: AdedonhaState, viewer: number | null, now
   return {
     game: "adedonha", phase: state.phase, round: state.round, rounds: Number(options.rounds), letter,
     categories: options.categories, category: rating || state.phase === "reveal" ? state.category : null,
-    players: state.players.map(({ name, kind, score }, seat) => ({
-      name, kind, score, roundScore: scores?.[seat] ?? null,
+    players: state.players.map(({ name, kind, bot, score }, seat) => ({
+      name, kind, ...(bot && { bot }), score, roundScore: scores?.[seat] ?? null,
       filled: writing ? state.answers[seat].filter(answer => isAdedonhaAnswer(answer, letter)).length : 0,
       // Others only learn who confirmed: an automatic "done" would reveal the author of the only word.
       done: rating ? state.ballots.some(ballot => ballot.seat === seat && !ballot.draft) ||
@@ -245,12 +285,12 @@ export function projectAdedonha(state: AdedonhaState, viewer: number | null, now
     })),
     timer: { deadline: state.deadline, duration: state.duration, serverNow: now },
     stopper: state.stopper,
-    answers: writing && viewer !== null ? state.answers[viewer] : null,
+    answers: writing && viewer !== null && state.players[viewer]?.kind === "human" ? state.answers[viewer] : null,
     words: rating ? state.words.map((word, index) => ({ text: word.text, own: viewer !== null && word.authors.includes(viewer),
       rejected: state.ballots.some(ballot => ballot.seat === viewer && ballot.rejected.includes(index)) })) : [],
     reveal: state.phase === "reveal" ? {
       words,
-      blank: active(state).filter(seat => !words.some(word => word.authors.includes(seat))),
+      blank: playing(state).filter(seat => !words.some(word => word.authors.includes(seat))),
     } : null,
     history: ended ? history : [],
     winners: state.winners, log: state.log,

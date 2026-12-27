@@ -214,11 +214,11 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const players = <GamePlayersPanel header={<h2 className="px-2 py-1.5 text-sm font-semibold">Jogadores</h2>}
     className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
     {state.players.map((player, index) => {
-      const left = player.kind !== "human";
+      const left = player.kind !== "human" && !player.bot;
       const participant = participants.find(person => person.seat === index);
       const offline = live && onlineUsers !== null && participant && !participant.localControllerId && !usernames.has(participant.username.toLowerCase());
       const completed = !left && (rating || collecting || state.phase === "summary") && player.done;
-      const detail = left ? "Saiu da partida" : offline ? "Desconectado"
+      const detail = left ? "Saiu da partida" : player.bot ? "Bot" : offline ? "Desconectado"
         : rating ? player.done ? "Confirmou" : "Avaliando"
         : collecting ? player.done ? "Entregou" : "Entregando"
         : state.phase === "summary" ? player.done ? "Pronto" : "Aguardando"

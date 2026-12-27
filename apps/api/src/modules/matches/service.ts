@@ -475,7 +475,7 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
         from game_match_players p join users u on u.id=p.user_id
         where p.match_id=$3 and p.user_id<>$2 and u.status='active'`,
         [id,actor,source.id,lobbyInvitationDurationMs]);
-      const seats = lobbySeatOptions(input.game, { casual: input.casual, development: definition.developmentOnly });
+      const seats = lobbySeatOptions(input.game, { casual: input.casual, beta, development: definition.developmentOnly });
       if (seats) {
         await client.query(`insert into game_match_players(match_id,seat,controller_id,name,kind,local_session_hash,bot_difficulty)
           select $1, row_number() over(order by seat), controller_id,name,kind,local_session_hash,bot_difficulty

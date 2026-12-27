@@ -294,7 +294,7 @@ O contrato atual atende jogos de mesa por turnos ou etapas, com 2–12 vagas e d
 
 ### Adedonha
 
-Rodadas simultâneas, avaliação entre jogadores e vagas sem bot. Regras, integração e implantação estão em [adedonha.md](adedonha.md).
+Rodadas simultâneas, avaliação entre jogadores e bots opcionais nas vagas da sala Beta. Regras, integração e implantação estão em [adedonha.md](adedonha.md).
 
 ### Skull
 
@@ -344,7 +344,7 @@ A migration [0078](../apps/api/drizzle/0078_casual_matches.sql) acrescenta a ori
 
 ### Partidas Beta
 
-O registro compartilhado define os módulos Beta. A API grava essa origem nas novas salas públicas de Dixit e Codenames, inclusive nos tabuleiros que herdam a origem da sala contínua do Codenames. A migration incremental [0074](../apps/api/drizzle/0074_beta_matches.sql) preserva as origens antigas, assegura entrada zero e impede criação de potes para Beta. O executor conserva a retomada pelo estado confirmado e o arquivo recebe somente as projeções públicas. Salas contínuas Beta permanecem abertas até encerramento explícito; cada tabuleiro encerrado tem seu próprio replay.
+O registro compartilhado define os módulos Beta. A API grava essa origem nas novas salas públicas de Dixit e Codenames, inclusive nos tabuleiros que herdam a origem da sala contínua do Codenames. A Adedonha usa a sala Beta também para testes com bots, que o host configura pelo editor de vagas. A migration incremental [0074](../apps/api/drizzle/0074_beta_matches.sql) preserva as origens antigas, assegura entrada zero e impede criação de potes para Beta. O executor conserva a retomada pelo estado confirmado e o arquivo recebe somente as projeções públicas. Salas contínuas Beta permanecem abertas até encerramento explícito; cada tabuleiro encerrado tem seu próprio replay.
 
 Em Admin → Jogos → Partidas, a origem Beta filtra seus próprios arquivos. O histórico privado da conta identifica as entradas Beta. Esses arquivos ficam fora da atividade pública, do ranking, das conquistas e da validade estatística editável. O arquivo e os frames permanecem após a remoção da sala operacional ou de uma conta.
 

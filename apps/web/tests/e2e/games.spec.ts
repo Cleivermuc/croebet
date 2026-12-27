@@ -167,7 +167,7 @@ function respond(path: string, method: string, body: Record<string, unknown> = {
   if (upcoming?.moduleId === "codenames" && path === "/api/v1/matches/lobbies") return { status: 200, data: {
     items: [], joined: [], owned: null, active: null, continuousRooms: wordRoom ? [{ room: wordRoom, boardStatus: wordBoard?.status ?? null }] : [],
   } };
-  if(upcoming?.moduleId==="coup" && path==="/api/v1/matches")return {status:200,data:{items:[]}};
+  if((upcoming?.moduleId==="coup" || upcoming?.moduleId==="adedonha") && path==="/api/v1/matches")return {status:200,data:{items:[]}};
   if((upcoming?.moduleId==="coup" || loveRoom?.game==="adedonha" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
     const lobby=loveRoom?.status==="lobby" && !loveRoom.development ? loveRoom : null;
     return {status:200,data:{items:lobby?[lobby]:[],joined:lobby?[lobby]:[],owned:lobby,active:null}};
@@ -5137,11 +5137,61 @@ test("Catálogo e painel distinguem Beta, Dev e Em breve", async ({ page }) => {
   }
 });
 
+test("Adedonha exibe as categorias configuradas para a sala no lobby", async ({ page }) => {
+  const categories = ["Nome", "Animal", "Instrumento musical", "Profissão"];
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  loveRoom = lobbySchema.parse({
+    id: matchId, code: "ABCDEF654321", game: "adedonha", rulesVersion: 1, version: 1, status: "lobby",
+    state: null, capacity: 3, hostId: id, beta: true, bots: 0, onlyBots: false,
+    participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+    options: { ...gameDefinitions.adedonha.defaults, categories },
+  });
+
+  await page.goto("/jogos/adedonha");
+  const trigger = page.getByRole("button", { name: "4 categorias" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Categorias da sala" });
+  await expect(dialog.getByRole("listitem")).toHaveText(categories);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("Adedonha oferece bots direto no lobby", async ({ page }) => {
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  sessionRole = "user";
+  const code = "ABCDEF654321";
+  createRequest = input => {
+    expect(input).toMatchObject({ game: "adedonha", entryAmount: 0 });
+    loveRoom = lobbySchema.parse({ game: input.game, options: input.options, capacity: input.capacity, beta: true,
+      id: matchId, code, rulesVersion: 1, version: 1,
+      status: "lobby", state: null, hostId: id, onlineUserIds: [id],
+      participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+    });
+    return loveRoom;
+  };
+
+  await page.goto("/jogos/adedonha");
+  await page.getByRole("button", { name: "Criar sala", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("group", { name: "Modalidade" })).toHaveCount(0);
+  await expect(dialog.getByRole("switch", { name: /bot/i })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
+  await expect(page).toHaveURL(`/jogos/adedonha?partida=${code}`);
+  await page.getByRole("button", { name: "Adicionar participante", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Local", exact: true })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Bot", exact: true }).click();
+  await expect(dialog.getByRole("textbox", { name: /Nome do bot/ })).toBeVisible();
+});
+
 test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria na avaliação", async ({ page }) => {
   const code = "ABCDEF654321";
   const options = gameDefinitions.adedonha.defaults;
   upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
-  const players = ["Ana", "Bia", "Caio"].map(name => ({ name, kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false }));
+  const players = [
+    ...["Ana", "Bia"].map(name => ({ name, kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false })),
+    { name: "Bot 1", kind: "normal" as const, bot: true as const, score: 0, roundScore: null, filled: 0, done: false },
+  ];
   const state = adedonhaViewSchema.parse({
     game: "adedonha", phase: "draw", round: 1, rounds: 3, letter: "C", categories: ["Nome", "Animal", "Lugar", "Comida"], category: null,
     players, timer: { deadline: Date.now() + 5000, duration: 5000, serverNow: Date.now() },
@@ -5167,6 +5217,13 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   await expect(name).toBeFocused();
   await expect(page.getByRole("timer")).toHaveText(/^\d{2}:\d{2}$/);
   await expect(page.getByRole("progressbar", { name: "Categorias preenchidas por Ana" })).toHaveAttribute("aria-valuenow", "0");
+  const botProgress = page.getByRole("progressbar", { name: "Categorias preenchidas por Bot 1" });
+  await expect(botProgress).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByText("Bot", { exact: true })).toBeVisible();
+  update({ phase: "answer", answers: ["", "", "", ""], players: players.map((player, index) =>
+    index === 2 ? { ...player, filled: 1 } : player),
+    timer: { deadline: Date.now() + 65000, duration: 65000, serverNow: Date.now() } });
+  await expect(botProgress).toHaveAttribute("aria-valuenow", "1");
   await expect(stop).toBeDisabled();
   await name.fill("Carlos");
   await name.press("Enter");
@@ -5189,7 +5246,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   const choices = page.getByRole("list", { name: "Palavras", exact: true });
   await expect(choices.getByText("Sua palavra")).toBeVisible();
   await expect(choices.getByText("Bia")).toHaveCount(0);
-  await expect(page.getByText("Faltam 3 jogadores confirmarem")).toBeVisible();
+  await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
   const word = choices.getByRole("button", { name: "Cugo" });
   await word.click();
   await expect(word).toHaveAttribute("aria-pressed", "true");
@@ -5201,12 +5258,12 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
   update({ phase: "rate", category: 0, words: [words[0], { ...words[1], rejected: true }],
     players: [{ ...players[0], done: true }, ...players.slice(1)] });
   await expect(page.getByText("Avaliação concluída")).toBeVisible();
-  await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
+  await expect(page.getByText("Falta 1 jogador confirmar")).toBeVisible();
   await expect(word).toBeDisabled();
 
   update({ phase: "reveal", category: 0, reveal: { blank: [], words: [
     { text: "Carlos", authors: [0, 2], favor: 1, against: 0, valid: true, special: false, points: 5 },
-    { text: "Cugo", authors: [1], favor: 1, against: 1, valid: false, special: false, points: 0 },
+    { text: "Cugo", authors: [1], favor: 0, against: 1, valid: false, special: false, points: 0 },
   ] } });
   const result = page.getByRole("list", { name: "Resultado da votação" });
   await expect(result.getByText("Repetida")).toBeVisible();

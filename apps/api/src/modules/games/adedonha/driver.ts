@@ -1,7 +1,7 @@
 import { adedonhaActionSchema, adedonhaViewSchema, type GameEngineAction, type GameView } from "@croebet/shared";
 import type { MatchDriver } from "../../matches/driver.ts";
 import {
-  adedonhaRematchHistoryLimit, adedonhaStateSchema, applyAdedonha, canPlayAdedonha, createAdedonha, isAdedonhaDue, leaveAdedonha, projectAdedonha,
+  adedonhaRematchHistoryLimit, adedonhaStateSchema, applyAdedonha, canPlayAdedonha, createAdedonha, isAdedonhaDue, isAdedonhaBotDue, leaveAdedonha, projectAdedonha,
   type AdedonhaState,
 } from "./engine.ts";
 
@@ -36,7 +36,7 @@ export const adedonhaDriver: MatchDriver<GameView, GameEngineAction> = {
     return move.success && move.data.seat === seat && canPlayAdedonha(stateOf(raw), move.data);
   },
   apply: (raw, action) => applyAdedonha(stateOf(raw), action),
-  automatic: raw => isAdedonhaDue(stateOf(raw)) ? { type: "adedonha-timeout" } : null,
+  automatic: raw => isAdedonhaDue(stateOf(raw)) ? { type: "adedonha-timeout" } : isAdedonhaBotDue(stateOf(raw)) ? { type: "adedonha-bot-step" } : null,
   // Drafts of answers and votes stay out of the replay.
   transient: action => action.type === "adedonha-answers" || (action.type === "adedonha-rate" && !!action.draft),
   decision: () => null,

@@ -219,3 +219,37 @@ test("quem não tem o que avaliar não denuncia a própria palavra", () => {
   assert.equal(projectAdedonha(state, 1).players[0].done, false);
   assert.equal(projectAdedonha(state, 0).players[0].done, true);
 });
+
+test("bots preenchem uma categoria por vez, mantêm respostas privadas e param no Stop humano", () => {
+  const initial = createAdedonha({
+    setup: [{ name: "Ana", kind: "human" }, { name: "Bot 1", kind: "normal" }, { name: "Bot 2", kind: "normal" }],
+    options: { mode: "adedonha", rounds: "1", categories: ["Nome", "Animal", "Lugar", "Instrumento musical"] },
+  }, 1_000);
+  initial.letters = ["P"];
+  let state = next(initial);
+  assert.equal(state.botMoves.length, 6);
+  assert.deepEqual(state.botStops, []);
+  assert.equal(state.botMoves.some(move => move.category === 3), false);
+  const first = state.botMoves[0];
+  assert.throws(() => applyAdedonha(state, { type: "adedonha-bot-step" }, first.at - 1), /ILLEGAL_ACTION/);
+  state = applyAdedonha(state, { type: "adedonha-bot-step" }, first.at);
+  assert.equal(projectAdedonha(state, 0).players[first.seat].filled, 1);
+  assert.equal(projectAdedonha(state, first.seat).answers, null);
+  assert.equal(JSON.stringify(projectAdedonha(state, null)).includes(first.text), false);
+  const stopped = applyAdedonha(state, { type: "adedonha-stop", round: 1, seat: 0,
+    answers: ["Pedro", "Pato", "Paris", "Piano"] }, first.at);
+  assert.equal(stopped.stopper, 0);
+  assert.equal(stopped.botMoves, undefined);
+  assert.throws(() => applyAdedonha(stopped, { type: "adedonha-bot-step" }, first.at + 60_000), /ILLEGAL_ACTION/);
+});
+
+test("Stop agendado do bot usa a etapa de entrega e preserva o rascunho humano", () => {
+  let state = write(next(start()), 0, ["Pedro"]);
+  state = { ...state, players: state.players.map((player, seat) => seat === 1 ? { ...player, kind: "normal", bot: true } : player),
+    answers: [state.answers[0], ["Paula", "Pato", "Paris", "Pão"], []], botStops: [{ seat: 1, at: now + 3_000 }] };
+  state = applyAdedonha(state, { type: "adedonha-bot-step" }, now + 3_000);
+  assert.equal(state.phase, "collect");
+  assert.equal(state.stopper, 1);
+  assert.deepEqual(state.answers[0], ["Pedro", "", "", ""]);
+  assert.equal(state.botStops, undefined);
+});

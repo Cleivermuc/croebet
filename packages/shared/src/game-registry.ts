@@ -44,6 +44,7 @@ export type GameDefinition = {
   /** Nobody takes over a seat that leaves the match. */
   leaveEmptiesSeat?: true;
   developmentLobbyBots?: boolean;
+  betaLobbyBots?: boolean;
   continuous?: boolean;
   minPlayers: number; maxPlayers: (options:unknown)=>number;
   settings: SettingField[];
@@ -135,7 +136,7 @@ export const gameDefinitions = {
   "secret-hitler": socialDefinition("secret-hitler"),
   adedonha: {
     options: adedonhaOptionsSchema, action: adedonhaActionSchema, view: adedonhaViewSchema,
-    defaults: { mode: "adedonha" }, developmentOnly: false, beta: true, croins: true, replay: true, kickDuringPlay: false, bots: false, leaveEmptiesSeat: true,
+    defaults: { mode: "adedonha" }, developmentOnly: false, beta: true, betaLobbyBots: true, croins: true, replay: true, kickDuringPlay: false, bots: false, leaveEmptiesSeat: true,
     media: { card: false, turn: false, reason: "Todos escrevem e votam ao mesmo tempo, sem cartas nem vez." },
     minPlayers: adedonhaMinPlayers, maxPlayers: () => 12,
     ideas: {
@@ -173,7 +174,7 @@ export const gameOptionsSchema=z.union([adedonhaOptionsSchema,skullOptionsSchema
 export const gameActionSchema=z.union([adedonhaActionSchema,flip7ActionSchema,loveActionSchema,soloActionSchema,socialActionSchema,codenamesActionSchema,spyfallTableActionSchema,hexislandActionSchema]);
 export type GameOptions=z.infer<typeof gameOptionsSchema>;
 export type GameAction=z.infer<typeof gameActionSchema>;
-export type GameEngineAction=GameAction|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"|"adedonha-timeout"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
+export type GameEngineAction=GameAction|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"|"adedonha-timeout"|"adedonha-bot-step"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
 export const gameViewSchema=z.union([adedonhaViewSchema,flip7ViewSchema,loveViewSchema,soloViewSchema,socialViewSchema,codenamesViewSchema,spyfallTableViewSchema,hexislandViewSchema]);
 export const gameEventActionSchema=z.union([flip7EventActionSchema,loveActionSchema,soloActionSchema]);
 export type GameView=z.infer<typeof gameViewSchema>;
@@ -181,11 +182,12 @@ export function getGameDefinition(slug:string):GameDefinition|null {
   return Object.hasOwn(gameDefinitions,slug)?gameDefinitions[slug as GameId]:null;
 }
 
-export function lobbySeatOptions(game: string, room: { casual?: boolean; development: boolean }) {
+export function lobbySeatOptions(game: string, room: { casual?: boolean; beta?: boolean; development: boolean }) {
   const definition = getGameDefinition(game);
   if (room.casual && definition?.casual)
     return { localPlayers: true, botDifficulty: definition.casual.botDifficulty };
-  if (room.development && definition?.developmentOnly && definition.developmentLobbyBots)
+  if ((room.development && definition?.developmentOnly && definition.developmentLobbyBots) ||
+      (room.beta && definition?.betaLobbyBots))
     return { localPlayers: false, botDifficulty: false };
   return undefined;
 }
@@ -229,13 +231,13 @@ export function gameOptionsForPlayers(definition:GameDefinition,options:unknown,
   if(!compatible)throw Error("Quantidade inválida de jogadores.");
   return compatible;
 }
-export function gameSettingBadges(definition:GameDefinition,options:unknown):{label:string;variant:"default"|"secondary"}[] {
+export function gameSettingBadges(definition:GameDefinition,options:unknown):{key:string;label:string;variant:"default"|"secondary"}[] {
   return visibleSettings(definition,options).flatMap(field=>{
     const value=settingValue(options,field.key) ?? definition.defaults[field.key];
-    if(field.type==="list")return Array.isArray(value)?[{label:`${value.length} ${field.label.toLowerCase()}`,variant:"secondary" as const}]:[];
+    if(field.type==="list")return Array.isArray(value)?[{key:field.key,label:`${value.length} ${field.label.toLowerCase()}`,variant:"secondary" as const}]:[];
     const label=field.type==="switch"?(value?field.badgeLabel ?? field.label:null):field.choices?.find(c=>c.value===value);
     if(!label)return [];
-    return [{label:typeof label==="string"?label:label.shortLabel ?? label.label,variant:field.badgeVariant ?? "secondary"}];
+    return [{key:field.key,label:typeof label==="string"?label:label.shortLabel ?? label.label,variant:field.badgeVariant ?? "secondary"}];
   });
 }
 export function gameSettingLabels(definition:GameDefinition,options:unknown) {

@@ -17,6 +17,7 @@ import {
 import { Bot, Clock3, Edit, Eye, Play, Plus, UserRound, UsersRound } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  adedonhaOptionsSchema,
   botDifficultyLabels,
   getGameDefinition,
   lobbySeatOptions,
@@ -41,7 +42,7 @@ import { ProfileAvatar, ProfileLink } from "@/features/profile/profile-link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatBalance } from "@/features/wallet/wallet";
 import { cn } from "@/lib/utils";
 import {
@@ -91,6 +92,40 @@ const roomCardStatuses: Record<RoomCardStatus, { label: string; className: strin
   full: { label: "", className: "text-muted" },
   active: { label: "Em andamento", className: "text-secondary bg-current/12" },
 };
+
+function LobbySettings({ gameId, options, casual }: {
+  gameId: string;
+  options: unknown;
+  casual?: boolean;
+}) {
+  const categories = gameId === "adedonha" ? adedonhaOptionsSchema.safeParse(options).data?.categories : undefined;
+
+  return (
+    <>
+      {casual && <Badge variant="secondary">Casual</Badge>}
+      {gameSettingBadges(getGameDefinition(gameId)!, options).map((badge) => (
+        badge.key === "categories" && categories ? (
+          <Dialog key={badge.key}>
+            <DialogTrigger asChild>
+              <Button variant="flat" size="sm"
+                className="rounded-full bg-quaternary px-3 text-quaternary-foreground hover:bg-quaternary/90 hover:text-quaternary-foreground">
+                {badge.label}
+              </Button>
+            </DialogTrigger>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Categorias da sala</DialogTitle>
+              <ul className="mt-4 divide-y divide-contrast/6 text-sm">
+                {categories.map((category) => <li key={category} className="py-2">{category}</li>)}
+              </ul>
+            </DialogContent>
+          </Dialog>
+        ) : (
+          <Badge key={badge.key} variant={badge.variant}>{badge.label}</Badge>
+        )
+      ))}
+    </>
+  );
+}
 
 function RoomCard({
   title,
@@ -1033,14 +1068,7 @@ export function LobbyScreen({
                     <Edit className="size-4" aria-hidden="true" />
                   </Button>
                 )}
-                settings={<>{lobby.casual && <Badge variant="secondary">Casual</Badge>}{gameSettingBadges(
-                  getGameDefinition(gameId)!,
-                  lobby.options
-                ).map((badge) => (
-                  <Badge key={badge.label} variant={badge.variant}>
-                    {badge.label}
-                  </Badge>
-                ))}</>}
+                settings={<LobbySettings gameId={gameId} options={lobby.options} casual={lobby.casual} />}
                 entryAmount={lobby.entryAmount}
                 seatsLabel={active ? "Jogadores da partida" : "Vagas do lobby"}
                 count={active ? (
@@ -1340,12 +1368,7 @@ export function LobbyScreen({
                 title={<>Sala de <ProfileLink profile={playerProfile(match.participants, host?.seat ?? -1, playerName(host))}>{playerName(host)}</ProfileLink></>}
                 titleText={`Sala de ${playerName(host)}`}
                 status="active"
-                settings={<>{match.casual && <Badge variant="secondary">Casual</Badge>}{gameSettingBadges(
-                  getGameDefinition(gameId)!,
-                  match.options
-                ).map((badge) => (
-                  <Badge key={badge.label} variant={badge.variant}>{badge.label}</Badge>
-                ))}</>}
+                settings={<LobbySettings gameId={gameId} options={match.options} casual={match.casual} />}
                 entryAmount={match.entryAmount}
                 seatsLabel="Jogadores da partida"
                 count={<><span className="sr-only">Jogadores: </span>{match.participants.length}</>}

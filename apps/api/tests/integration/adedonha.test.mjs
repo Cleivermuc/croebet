@@ -6,7 +6,7 @@ import { createDatabase } from "../../dist/db/client.js";
 import { tokenHash } from "../../dist/modules/auth/security.js";
 import { grantInitialBalance } from "../../dist/modules/economy/service.js";
 import { readWallet } from "../../dist/modules/wallet/service.js";
-import { advanceDeferredMatches, commandMatch, createMatch, getRoomSync, lobbyAction, proposeRematch } from "../../dist/modules/matches/service.js";
+import { advanceDeferredMatches, changeCasualSeat, commandMatch, createMatch, getRoomSync, lobbyAction, proposeRematch } from "../../dist/modules/matches/service.js";
 import { adedonhaDriver } from "../../dist/modules/games/adedonha/driver.js";
 import { readMatchReplay } from "../../dist/modules/admin/match-history.js";
 import { readRanking } from "../../dist/modules/rankings/service.js";
@@ -182,4 +182,30 @@ test("PostgreSQL Adedonha: revanches consultam até cinco partidas da sequência
   }
   await start(context, lobby);
   assert.equal((await read(context, lobby.code, accounts[0])).state.phase, "draw");
+});
+
+test("PostgreSQL Adedonha: sala Beta inicia com um humano e dois bots e publica um preenchimento", async t => {
+  const context = await setup(t, 1), { pool, accounts } = context;
+  let lobby = await createMatch(pool, ...accounts[0], { requestId: randomUUID(), game: "adedonha", capacity: 3,
+    options: { mode: "adedonha", rounds: "1", categories }, entryAmount: 0, bots: 0, onlyBots: false });
+  for (const name of ["Bot 1", "Bot 2"]) {
+    lobby = await changeCasualSeat(pool, ...accounts[0], lobby.code, { commandId: randomUUID(), expectedVersion: lobby.version,
+      change: { type: "add", settings: { kind: "bot", name } } });
+  }
+  await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",
+    [randomUUID(), lobby.id, accounts[0][0]]);
+  await start(context, lobby);
+  await expire(context, lobby.code);
+  const before = await read(context, lobby.code, accounts[0]);
+  assert.deepEqual(before.state.players.map(player => [player.bot, player.filled]), [[undefined, 0], [true, 0], [true, 0]]);
+  await pool.query(`update game_matches set state=jsonb_set(state,'{botMoves,0,at}',to_jsonb(1)),
+    updated_at=clock_timestamp()-interval '1 second' where id=$1`, [lobby.id]);
+  await advanceDeferredMatches(pool);
+  const after = await read(context, lobby.code, accounts[0]);
+  assert.equal(after.version, before.version + 1);
+  assert.equal(after.state.players.reduce((sum, player) => sum + player.filled, 0), 1);
+  assert.deepEqual(after.state.answers, ["", "", "", ""]);
+  await send(context, lobby.code, accounts[0], { type: "adedonha-stop", seat: 0, round: 1,
+    answers: endings.map(ending => after.state.letter + ending) }, after.version);
+  assert.equal((await read(context, lobby.code, accounts[0])).state.stopper, 0);
 });

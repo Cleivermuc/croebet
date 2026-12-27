@@ -31,6 +31,7 @@ export const adedonhaOptionsSchema = z.object({
   categories: z.array(adedonhaCategorySchema).min(adedonhaCategoryLimits.min, `Deixe pelo menos ${adedonhaCategoryLimits.min} categorias.`)
     .max(adedonhaCategoryLimits.max).refine(unique, "Cada categoria deve ser única.").default(adedonhaDefaultCategories),
   /** Categories proposed by people in the lobby. The host accepts or removes them. */
+  botStop: z.boolean().optional(),
   ideas: z.array(z.object({ name: adedonhaCategorySchema, by: z.string() }).strict()).max(adedonhaCategoryLimits.ideas).default([]),
 }).strict();
 
@@ -60,7 +61,7 @@ export const adedonhaViewSchema = z.object({
   round: integer.positive(), rounds: integer.positive(), letter: z.string().length(1).nullable(),
   categories: z.array(z.string()), category: integer.min(0).nullable(),
   players: z.array(z.object({
-    name: z.string(), kind: z.enum(["human", "normal"]), score: integer.min(0),
+    name: z.string(), kind: z.enum(["human", "normal"]), bot: z.literal(true).optional(), score: integer.min(0),
     roundScore: integer.min(0).nullable(), filled: integer.min(0), done: z.boolean(),
   }).strict()).min(1).max(12),
   timer: z.object({ deadline: integer.nullable(), duration: integer.min(0), serverNow: integer }).strict(),
