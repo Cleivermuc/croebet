@@ -101,7 +101,7 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
     (inputs[index + 1] ?? inputs.find((_, item) => !isAdedonhaAnswer(answers[item], letter)))?.focus();
   }
 
-  return <form id={formId} autoComplete="off" className="grid gap-y-8 gap-x-4 @xs:grid-cols-2 @2xl:grid-cols-3 p-8 bg-contrast/6 rounded-panel" onSubmit={event => {
+  return <form id={formId} autoComplete="off" className="grid gap-y-8 gap-x-4 @xs:grid-cols-2 @2xl:grid-cols-3 p-8 bg-contrast/6 rounded-panel w-full max-w-6xl mx-auto" onSubmit={event => {
     event.preventDefault();
     if (missing || collecting) return;
     sent.current = JSON.stringify(answers);
@@ -112,7 +112,7 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
       const filled = isAdedonhaAnswer(value, letter);
       return <div key={category} className="grid min-w-0 content-start gap-1.5">
         <Field htmlFor={`${id}-${index}`} className="flex min-w-0 items-center gap-1.5 wrap-anywhere">{category}
-          {filled && <Check className="size-3.5 shrink-0 text-foreground motion-safe:animate-adedonha-pop" aria-label="Preenchida" role="img" />}
+          {filled && <Check className="size-4 shrink-0 text-tertiary motion-safe:animate-adedonha-pop" aria-label="Preenchida" role="img" />}
         </Field>
         <Input id={`${id}-${index}`} value={value} maxLength={adedonhaAnswerLength} autoFocus={index === 0} autoCapitalize="words" spellCheck={false}
           enterKeyHint={index + 1 < state.categories.length ? "next" : "done"} disabled={collecting}
@@ -256,7 +256,7 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
         </div>
       </header>
 
-      <div className={cn("grid justify-items-center gap-2 text-center", drawing && "py-5 sm:py-9")}>
+      <div className={cn("flex items-center justify-center gap-4 text-center", drawing && "py-5 sm:py-9")}>
         {state.letter && !ended && state.phase !== "summary" && <Letter key={`${state.round}:${drawing}`} letter={state.letter}
           drawing={drawing} animate={drawing && live} />}
         {title && <h2 className="text-xl font-semibold wrap-anywhere sm:text-2xl">{title}</h2>}
@@ -265,12 +265,6 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
           <Hand className="size-5 shrink-0 text-brand" aria-hidden="true" />
           <span className="wrap-anywhere">{state.stopper !== null ? `${state.players[state.stopper].name} deu Stop!` : "O tempo acabou"}</span>
         </div>}
-        {state.category !== null && <div role="progressbar" aria-label="Avanço da avaliação" aria-valuenow={state.category + 1}
-          aria-valuemax={state.categories.length} className="flex w-full max-w-48 gap-1">
-          {state.categories.map((name, index) => <span key={name} className={cn("h-1 flex-1 rounded-full",
-            index < state.category! ? "bg-brand/45" : index === state.category ? "bg-brand" : "bg-contrast/12")} />)}
-        </div>}
-        {rating && own && !own.done && <p className="text-sm text-muted">Selecione as palavras que você considera inválidas</p>}
         {state.reveal && state.reveal.words.length === 0 && <p className="text-sm text-muted">Ninguém respondeu</p>}
         {state.reveal && state.reveal.words.length > 0 && state.reveal.blank.length > 0 && <p className="text-sm text-muted">
           Sem resposta: {list.format(state.reveal.blank.map(index => state.players[index].name))}
@@ -295,6 +289,12 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
           <RevealCard word={word} authors={list.format(word.authors.map(author => state.players[author].name))} />
         </li>)}
       </ul>}
+
+      {state.category !== null && <div role="progressbar" aria-label="Avanço da avaliação" aria-valuenow={state.category + 1}
+        aria-valuemax={state.categories.length} className="flex w-full gap-2">
+        {state.categories.map((name, index) => <span key={name} className={cn("h-1 flex-1 rounded-full",
+          index < state.category! ? "bg-brand/50" : index === state.category ? "bg-brand" : "bg-contrast/12")} />)}
+      </div>}
 
       {(state.phase === "summary" || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"} className="divide-y divide-contrast/10 rounded-panel bg-surface px-3">{standings.map(({ player, index }) => <li key={index}>
         <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}>
