@@ -1,8 +1,8 @@
-# Adedonha
+# Stop
 
-Jogo de stop (adedanha) para grupos, pensado para quem joga conversando numa ligação. A cada rodada sorteia-se uma letra, todos escrevem ao mesmo tempo uma palavra por categoria e depois julgam as respostas dos outros. Usa a [base compartilhada dos jogos](backend-architecture.md#base-compartilhada-dos-jogos).
+Jogo de palavras para grupos, pensado para quem joga conversando numa ligação. A cada rodada sorteia-se uma letra, todos escrevem ao mesmo tempo uma palavra por categoria e depois julgam as respostas dos outros. O endereço público usa `/jogos/stop`; o identificador interno do motor continua `adedonha`. Usa a [base compartilhada dos jogos](backend-architecture.md#base-compartilhada-dos-jogos).
 
-A Adedonha aparece como Beta no catálogo. Novas salas são gratuitas durante o beta. Para testar com bots, abra uma sala e use **Adicionar participante → Bot**. Com três vagas, uma pessoa pode jogar com dois bots.
+Stop está fora do Beta. Novas salas podem ser gratuitas ou usar Croins.
 
 ## Sala
 
@@ -13,7 +13,7 @@ A Adedonha aparece como Beta no catálogo. Novas salas são gratuitas durante o 
 | Tempo para responder | 30 a 180 s, de 15 em 15 | 60 s |
 | Tempo para avaliar, por categoria | 15 a 90 s, de 15 em 15 | 30 s |
 | Categorias | 4 a 12, até 24 caracteres, sem repetição | Nome, Animal, Lugar, Comida, Objeto, Filme ou série |
-| Entrada em Croins | indisponível durante o beta | 0 |
+| Entrada em Croins | configurada pelo host | 0 |
 
 Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e o host aceita ou recusa cada uma na configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
 
@@ -29,11 +29,9 @@ Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e 
 
 Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam uma única carta.
 
-## Bots de teste
+## Participantes
 
-A API sorteia respostas de um banco para as categorias padrão e as registra uma por vez, com intervalos de 3 a 6 segundos. Categorias sem respostas no banco ficam em branco. Ao encerrar a escrita, valem as respostas agendadas até aquele momento. O plano fica no estado privado da partida e a mesa vê apenas o contador até a avaliação.
-
-O Stop é humano por padrão. Em cenários de teste criados pela API com `botStop` ativo, cada bot que consegue preencher tudo antes do fim do tempo tem 25% de chance de agendar um Stop com mais 2 a 5 segundos de espera, se ainda houver tempo. Bots pontuam normalmente e não votam. Uma vaga abandonada fica vazia, e a mesa precisa de ao menos uma pessoa e três vagas ativas para continuar.
+As salas oficiais são para 3 a 12 pessoas. Vagas abandonadas ficam vazias; a mesa precisa de ao menos uma pessoa e três vagas ativas para continuar.
 
 ## Votação e pontos
 
@@ -79,7 +77,7 @@ O motor é dono dos prazos. O driver usa `deferredAutomaticMs` e `concurrentActi
 
 ## Implantação
 
-Aplique as migrations antes de subir a API e o web. A migration [0081_adedonha_rematch_history](../apps/api/drizzle/0081_adedonha_rematch_history.sql) acrescenta o vínculo opcional entre partidas, preservando os registros existentes. Em caso de rollback da API, mantenha a coluna e os vínculos gravados. O jogo é cadastrado desativado: envie a capa e ative em Admin → Jogos. Para voltar a uma release sem o módulo, encerre antes as salas e partidas de Adedonha e preserve a migration.
+Aplique as migrations antes de subir a API e o web. A migration [0081_adedonha_rematch_history](../apps/api/drizzle/0081_adedonha_rematch_history.sql) acrescenta o vínculo opcional entre partidas. A migration [0082_stop_release](../apps/api/drizzle/0082_stop_release.sql) altera o slug público para Stop e habilita o jogo no catálogo; o identificador interno do módulo permanece `adedonha`. Em caso de rollback da API, mantenha a coluna e os vínculos gravados. Para voltar a uma release sem o módulo, encerre antes as salas e partidas de Stop e preserve as migrations.
 
 ## Pendente
 

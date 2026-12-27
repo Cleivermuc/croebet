@@ -5137,17 +5137,17 @@ test("Catálogo e painel distinguem Beta, Dev e Em breve", async ({ page }) => {
   }
 });
 
-test("Adedonha exibe as categorias configuradas para a sala no lobby", async ({ page }) => {
+test("Stop exibe as categorias configuradas para a sala no lobby", async ({ page }) => {
   const categories = ["Nome", "Animal", "Instrumento musical", "Profissão"];
-  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "stop", name: "Stop" };
   loveRoom = lobbySchema.parse({
     id: matchId, code: "ABCDEF654321", game: "adedonha", rulesVersion: 1, version: 1, status: "lobby",
-    state: null, capacity: 3, hostId: id, beta: true, bots: 0, onlyBots: false,
+    state: null, capacity: 3, hostId: id, beta: false, bots: 0, onlyBots: false,
     participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
     options: { ...gameDefinitions.adedonha.defaults, categories },
   });
 
-  await page.goto("/jogos/adedonha");
+  await page.goto("/jogos/stop");
   const trigger = page.getByRole("button", { name: "4 categorias" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Categorias da sala" });
@@ -5157,13 +5157,13 @@ test("Adedonha exibe as categorias configuradas para a sala no lobby", async ({ 
   await expect(trigger).toBeFocused();
 });
 
-test("Adedonha oferece bots direto no lobby", async ({ page }) => {
-  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+test("Stop abre sala oficial com entrada em Croins", async ({ page }) => {
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "stop", name: "Stop" };
   sessionRole = "user";
   const code = "ABCDEF654321";
   createRequest = input => {
     expect(input).toMatchObject({ game: "adedonha", entryAmount: 0 });
-    loveRoom = lobbySchema.parse({ game: input.game, options: input.options, capacity: input.capacity, beta: true,
+    loveRoom = lobbySchema.parse({ game: input.game, options: input.options, capacity: input.capacity, beta: false,
       id: matchId, code, rulesVersion: 1, version: 1,
       status: "lobby", state: null, hostId: id, onlineUserIds: [id],
       participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
@@ -5171,23 +5171,21 @@ test("Adedonha oferece bots direto no lobby", async ({ page }) => {
     return loveRoom;
   };
 
-  await page.goto("/jogos/adedonha");
+  await page.goto("/jogos/stop");
   await page.getByRole("button", { name: "Criar sala", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("group", { name: "Modalidade" })).toHaveCount(0);
   await expect(dialog.getByRole("switch", { name: /bot/i })).toHaveCount(0);
+  await expect(dialog.getByRole("group", { name: "Aposta da partida" })).toBeVisible();
   await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
-  await expect(page).toHaveURL(`/jogos/adedonha?partida=${code}`);
-  await page.getByRole("button", { name: "Adicionar participante", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Local", exact: true })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Bot", exact: true }).click();
-  await expect(dialog.getByRole("textbox", { name: /Nome do bot/ })).toBeVisible();
+  await expect(page).toHaveURL(`/jogos/stop?partida=${code}`);
+  await expect(page.getByText("Beta", { exact: true })).toHaveCount(0);
 });
 
-test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria na avaliação", async ({ page }) => {
+test("Stop apresenta sorteio, Stop, confirmação e pontos sem expor autoria na avaliação", async ({ page }) => {
   const code = "ABCDEF654321";
   const options = gameDefinitions.adedonha.defaults;
-  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "stop", name: "Stop" };
   const players = [
     ...["Ana", "Bia"].map(name => ({ name, kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false })),
     { name: "Bot 1", kind: "normal" as const, bot: true as const, score: 0, roundScore: null, filled: 0, done: false },
@@ -5209,7 +5207,7 @@ test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria
     sockets.emit("room", { room: loveRoom, frames: [], reset: true });
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(`/jogos/adedonha?partida=${code}`);
+  await page.goto(`/jogos/stop?partida=${code}`);
   const rolling = page.getByRole("img", { name: "Sorteando a letra" });
   await expect(rolling).toHaveText(/^[A-BD-Z]$/);
   const preview = await rolling.textContent();

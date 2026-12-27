@@ -292,9 +292,9 @@ Para informação oculta, `snapshotOnly` recupera sempre a projeção atual por 
 
 O contrato atual atende jogos de mesa por turnos ou etapas, com 2–12 vagas e distribuição de pote entre vencedores. [Solo](solo.md), [Skull](jogos-sociais.md#skull), Dixit e Codenames oferecem Beta gratuito. Secret Hitler e Spyfall estão restritos ao Desenvolvimento. O [Love Letter](love-letter.md) aceita salas públicas gratuitas ou com Croins. O [Coup](jogos-sociais.md#coup) aceita salas públicas gratuitas ou com Croins e inclui as partidas concluídas e válidas nos rankings de vitórias e derrotas. A migration de catálogo `0055_social_catalog` vincula cadastros compatíveis para Coup, Dixit e Secret Hitler, preservando a identidade dos jogos existentes. O [Spyfall](spyfall.md) usa um cronômetro principal, votações temporizadas e registro de resultado por partida. A API restringe o acesso às cartas durante o jogo à conta participante ou à sessão responsável pela vaga local. Jogos de um jogador, em tempo real contínuo ou com financiamento e distribuição distintos ainda exigem ampliar esses contratos a partir de um caso concreto. A pontuação do resumo é específica de cada jogo. O histórico e o replay HTTP usam projeções registradas. Flip 7, Love Letter, Solo e os jogos sociais têm apresentadores no replay administrativo. Instalação de código de usuários pelo site, isolamento de módulos externos e SDK publicado permanecem pendentes.
 
-### Adedonha
+### Stop
 
-Rodadas simultâneas, avaliação entre jogadores e bots opcionais nas vagas da sala Beta. Regras, integração e implantação estão em [adedonha.md](adedonha.md).
+Rodadas simultâneas e avaliação entre jogadores. Partidas novas são oficiais e podem usar Croins. Regras, integração e implantação estão em [adedonha.md](adedonha.md).
 
 ### Skull
 
@@ -344,7 +344,7 @@ A migration [0078](../apps/api/drizzle/0078_casual_matches.sql) acrescenta a ori
 
 ### Partidas Beta
 
-O registro compartilhado define os módulos Beta. A API grava essa origem nas novas salas públicas de Dixit e Codenames, inclusive nos tabuleiros que herdam a origem da sala contínua do Codenames. A Adedonha usa a sala Beta também para testes com bots, que o host configura pelo editor de vagas. A migration incremental [0074](../apps/api/drizzle/0074_beta_matches.sql) preserva as origens antigas, assegura entrada zero e impede criação de potes para Beta. O executor conserva a retomada pelo estado confirmado e o arquivo recebe somente as projeções públicas. Salas contínuas Beta permanecem abertas até encerramento explícito; cada tabuleiro encerrado tem seu próprio replay.
+O registro compartilhado define os módulos Beta. A API grava essa origem nas novas salas públicas de Dixit e Codenames, inclusive nos tabuleiros que herdam a origem da sala contínua do Codenames. A migration incremental [0074](../apps/api/drizzle/0074_beta_matches.sql) preserva as origens antigas, assegura entrada zero e impede criação de potes para Beta. O executor conserva a retomada pelo estado confirmado e o arquivo recebe somente as projeções públicas. Salas contínuas Beta permanecem abertas até encerramento explícito; cada tabuleiro encerrado tem seu próprio replay.
 
 Em Admin → Jogos → Partidas, a origem Beta filtra seus próprios arquivos. O histórico privado da conta identifica as entradas Beta. Esses arquivos ficam fora da atividade pública, do ranking, das conquistas e da validade estatística editável. O arquivo e os frames permanecem após a remoção da sala operacional ou de uma conta.
 

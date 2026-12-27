@@ -136,7 +136,7 @@ export const gameDefinitions = {
   "secret-hitler": socialDefinition("secret-hitler"),
   adedonha: {
     options: adedonhaOptionsSchema, action: adedonhaActionSchema, view: adedonhaViewSchema,
-    defaults: { mode: "adedonha" }, developmentOnly: false, beta: true, betaLobbyBots: true, croins: true, replay: true, kickDuringPlay: false, bots: false, leaveEmptiesSeat: true,
+    defaults: { mode: "adedonha" }, developmentOnly: false, beta: false, betaLobbyBots: true, croins: true, replay: true, kickDuringPlay: false, bots: false, leaveEmptiesSeat: true,
     media: { card: false, turn: false, reason: "Todos escrevem e votam ao mesmo tempo, sem cartas nem vez." },
     minPlayers: adedonhaMinPlayers, maxPlayers: () => 12,
     ideas: {

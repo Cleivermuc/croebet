@@ -7,7 +7,7 @@ export function AdedonhaRules({ options }: { options: Lobby["options"] }) {
   const { rounds, answerSeconds, ratingSeconds, categories } = adedonhaOptionsSchema.parse(options);
   return <Dialog><DialogTrigger asChild><Button variant="secondary" className="w-full"><BookOpen className="size-4" aria-hidden="true" />Regras</Button></DialogTrigger>
     <DialogContent aria-describedby={undefined} className="max-h-[85dvh] w-[min(34rem,calc(100%-2rem))] overflow-y-auto" data-lenis-prevent>
-      <DialogTitle>Como jogar Adedonha</DialogTitle>
+      <DialogTitle>Como jogar Stop</DialogTitle>
       <ol className="mt-5 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted">
         <li>Cada rodada sorteia uma letra. Escreva uma palavra que comece com ela em cada categoria.</li>
         <li>Quem preencher tudo pode dar <strong className="text-foreground">Stop!</strong> e encerrar a rodada para todos. Vale o que cada um já escreveu.</li>
