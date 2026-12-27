@@ -5,7 +5,7 @@ import type { GameHistoryEntry } from "../game-history";
 import { playerProfile } from "../player-name";
 import { identityBackgrounds } from "./colors";
 import { identityLabels, teamLabels } from "./labels";
-import { bebasNeue } from "./typography";
+import { bebasNeue } from "../typography";
 
 export function codenamesHistory(view: CodenamesView, members: MatchParticipant[]): GameHistoryEntry[] {
   const entries: GameHistoryEntry[] = [];

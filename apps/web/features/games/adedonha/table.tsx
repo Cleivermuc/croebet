@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, Star } from "lucide-react";
+import { Check, Hand, Star } from "lucide-react";
+import gsap from "gsap";
 import {
   adedonhaAnswerLength, adedonhaViewSchema, isAdedonhaAnswer, startsWithLetter, type AdedonhaAction, type AdedonhaView,
 } from "@croebet/shared";
@@ -12,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useOnlineUsers } from "@/features/profile/online-users-provider";
 import { ProfileAvatar } from "@/features/profile/profile-link";
 import { cn } from "@/lib/utils";
-import { bebasNeue } from "../codenames/typography";
+import { bebasNeue } from "../typography";
 import { GameActionBar } from "../game-action-bar";
 import { GameControls } from "../game-controls";
 import { tableViewerSeat, type GameTableProps } from "../game-module";
@@ -91,13 +93,14 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
     return () => window.clearTimeout(pause);
   }, [answers]);
   function focusNext(event: KeyboardEvent<HTMLInputElement>, index: number) {
-    if (event.key !== "Enter" || missing === 0) return;
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (index === answers.length - 1 && missing === 0) return;
     event.preventDefault();
     const inputs = [...event.currentTarget.form!.querySelectorAll("input")];
     (inputs[index + 1] ?? inputs.find((_, item) => !isAdedonhaAnswer(answers[item], letter)))?.focus();
   }
 
-  return <form id={formId} autoComplete="off" className="grid gap-x-4 gap-y-3 @xl:grid-cols-2 @4xl:grid-cols-3" onSubmit={event => {
+  return <form id={formId} autoComplete="off" className="grid gap-x-4 gap-y-3 @xs:grid-cols-2 @2xl:grid-cols-3" onSubmit={event => {
     event.preventDefault();
     if (missing || collecting) return;
     sent.current = JSON.stringify(answers);
@@ -105,40 +108,68 @@ function AnswerForm({ state, seat, send, formId, onReady }: {
   }}>
     {state.categories.map((category, index) => {
       const value = answers[index], wrong = value.trim() !== "" && !startsWithLetter(value, letter);
-      return <div key={category} className="grid content-start gap-1">
-        <Field htmlFor={`${id}-${index}`} className="wrap-anywhere">{category}</Field>
+      const filled = isAdedonhaAnswer(value, letter);
+      return <div key={category} className="grid min-w-0 content-start gap-1.5">
+        <Field htmlFor={`${id}-${index}`} className="flex min-w-0 items-center gap-1.5 wrap-anywhere">{category}
+          {filled && <Check className="size-3.5 shrink-0 text-foreground motion-safe:animate-adedonha-pop" aria-label="Preenchida" role="img" />}
+        </Field>
         <Input id={`${id}-${index}`} value={value} maxLength={adedonhaAnswerLength} autoFocus={index === 0} autoCapitalize="words" spellCheck={false}
           enterKeyHint={index + 1 < state.categories.length ? "next" : "done"} disabled={collecting}
-          aria-invalid={wrong || undefined} aria-describedby={`${id}-${index}-error`} onBlur={save} onKeyDown={event => focusNext(event, index)}
+          aria-invalid={wrong || undefined} aria-describedby={wrong ? `${id}-${index}-error` : undefined} onBlur={save} onKeyDown={event => focusNext(event, index)}
           onChange={event => setAnswers(current => current.map((answer, item) => item === index ? event.target.value : answer))} />
-        <p id={`${id}-${index}-error`} aria-live="polite" className="min-h-5 text-xs text-destructive">{wrong && `Precisa começar com ${letter}.`}</p>
+        <span id={`${id}-${index}-error`} aria-live="polite" className="empty:hidden text-xs text-destructive">{wrong && `Comece com ${letter}.`}</span>
       </div>;
     })}
   </form>;
 }
 
-function Letter({ children, large = false }: { children: string; large?: boolean }) {
-  return <span className={cn(bebasNeue.className, "grid shrink-0 place-items-center bg-brand leading-none text-white",
-    large ? "size-48 rounded-4xl pt-4 text-[10rem] motion-safe:animate-codenames-reveal" : "size-14 rounded-2xl pt-1 text-5xl")}>{children}</span>;
+function Letter({ letter, drawing, animate }: { letter: string; drawing: boolean; animate: boolean }) {
+  const tile = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!animate || !tile.current) return;
+    const motion = gsap.matchMedia();
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.timeline().fromTo(tile.current, { rotateX: -80, scale: 0.86, opacity: 0.15 },
+        { rotateX: 0, scale: 1.08, opacity: 1, duration: 0.42, ease: "power3.out" })
+        .to(tile.current, { scale: 1, duration: 0.24, ease: "back.out(2)" });
+    });
+    return () => motion.revert();
+  }, [animate, letter]);
+  return <span className="[perspective:40rem]">
+    <span ref={tile} role="img" aria-label={`Letra ${letter}`} className={cn(bebasNeue.className,
+      "grid place-items-center rounded-panel bg-brand pt-[0.14em] leading-none text-white",
+      drawing ? "size-[clamp(6rem,24cqi,10rem)] text-[clamp(4.5rem,19cqi,7rem)]" : "size-14 text-4xl sm:size-16 sm:text-5xl")}>
+      {letter}
+    </span>
+  </span>;
 }
 
-const heading: Record<AdedonhaView["phase"], string> = {
-  draw: "Nova letra", answer: "Valendo!", collect: "Stop!", rate: "", reveal: "", summary: "Placar da rodada", over: "Fim da partida", canceled: "Partida cancelada",
-};
+function clockLabel(milliseconds: number) {
+  const seconds = Math.ceil(milliseconds / 1000);
+  return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+}
+
+function Progress({ value, max, label, className }: { value: number; max: number; label: string; className?: string }) {
+  return <div role="progressbar" aria-label={label} aria-valuenow={Math.min(value, max)} aria-valuemax={max}
+    className={cn("h-1 overflow-hidden rounded-full bg-contrast/12", className)}>
+    <div className="h-full rounded-full bg-current motion-safe:transition-[width]" style={{ width: `${Math.min(100, value / max * 100)}%` }} />
+  </div>;
+}
 
 export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play, resultControl, replayControls, audio }: GameTableProps) {
   const state = adedonhaViewSchema.parse(room.state);
   const { participants } = room;
-  const sectionRef = useRef<HTMLElement>(null);
+  const { items: onlineUsers, usernames } = useOnlineUsers();
   const formId = useId();
   const live = room.status === "playing" && !replayControls;
   const viewer = tableViewerSeat(room, viewerId);
   const seat = live && viewer !== undefined && state.players[viewer]?.kind === "human" ? viewer : undefined;
   const send = useCommandQueue(busy, play);
   const remaining = useRemaining(state.timer, live);
-  const [missing, setMissing] = useState(state.categories.length);
+  const [formProgress, setFormProgress] = useState({ round: 0, missing: state.categories.length });
+  const missing = formProgress.round === state.round ? formProgress.missing : state.categories.length;
   const voteKey = `${state.round}:${state.category}`;
-  const [vote, setVote] = useState<{ key: string; rejected: number[] }>({ key: voteKey, rejected: [] });
+  const [vote, setVote] = useState<{ key: string; rejected: number[] }>({ key: "", rejected: [] });
   const rejected = vote.key === voteKey ? vote.rejected : state.words.flatMap((word, index) => word.rejected ? [index] : []);
   const [confirmed, setConfirmed] = useState("");
 
@@ -146,7 +177,9 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
   const writing = state.phase === "answer" || state.phase === "collect";
   const rating = state.phase === "rate";
   const ended = state.phase === "over" || state.phase === "canceled";
-  const timed = state.phase === "answer" || rating || state.phase === "summary";
+  const drawing = state.phase === "draw";
+  const collecting = state.phase === "collect";
+  const timed = !ended && state.timer.deadline !== null && state.timer.duration > 0;
   const own = seat !== undefined ? state.players[seat] : undefined;
   const submitting = busy && confirmed === voteKey;
   const rate = (marks: number[], draft: boolean) => send({ type: "adedonha-rate", seat: seat!, round: state.round,
@@ -156,97 +189,114 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
     setVote({ key: voteKey, rejected: marks });
     rate(marks, true);
   }
-  const waiting = state.players.flatMap((player, index) => player.kind === "human" && !player.done ? [player.name || `Vaga ${index + 1}`] : []);
-  const waitingFor = waiting.length > 3 ? `Aguardando ${waiting.length} jogadores` : `Aguardando ${list.format(waiting)}`;
-  const title = state.category !== null ? state.categories[state.category] : heading[state.phase];
-  const subtitle = state.category !== null ? `Categoria ${state.category + 1} de ${state.categories.length}`
-    : `Rodada ${state.round} de ${state.rounds}`;
+  const pending = state.players.filter(player => player.kind === "human" && !player.done).length;
+  const category = state.category === null ? null : state.categories[state.category];
+  const title = category ?? ({
+    summary: "Placar da rodada", over: "Fim da partida", canceled: "Partida cancelada",
+  } as Partial<Record<AdedonhaView["phase"], string>>)[state.phase];
+  const finalScores = state.phase === "over";
+  const scoreOf = (player: AdedonhaView["players"][number]) => finalScores ? player.score : player.roundScore ?? 0;
   const standings = state.players.map((player, index) => ({ player, index }))
-    .sort((a, b) => (b.player.roundScore ?? 0) - (a.player.roundScore ?? 0));
-
-  const detail = (index: number) => {
-    const player = state.players[index];
-    if (player.kind !== "human") return "Saiu da partida";
-    if (writing) return `${player.filled} de ${state.categories.length}`;
-    if (rating) return player.done ? "Avaliou" : "Avaliando";
-    if (state.phase === "summary") return player.done ? "Pronto" : "Conferindo";
-    return undefined;
-  };
-  const checked = (index: number) => writing ? state.players[index].filled === state.categories.length
-    : (rating || state.phase === "summary") && state.players[index].done;
-
-  const status = (() => {
-    if (state.phase === "draw") return "Prepare-se";
-    if (state.phase === "answer") return own ? missing === 0 ? "Tudo preenchido" : missing === 1 ? "Falta 1 categoria" : `Faltam ${missing} categorias` : "A mesa está escrevendo";
-    if (state.phase === "collect") return state.stopper !== null ? `${state.players[state.stopper].name} deu Stop!` : "O tempo acabou";
-    if (rating) return own && !own.done ? "Toque nas palavras que você reprova" : waitingFor;
-    if (state.phase === "reveal") {
-      const blank = state.reveal!.blank.map(index => state.players[index].name);
-      if (!state.reveal!.words.length) return "Ninguém respondeu";
-      return blank.length ? `${list.format(blank)} ${blank.length > 1 ? "deixaram" : "deixou"} vazia` : "Autores revelados";
-    }
-    if (state.phase === "summary") return own && !own.done ? "Pronto para a próxima letra?" : waitingFor;
-    return "";
-  })();
+    .sort((a, b) => scoreOf(b.player) - scoreOf(a.player));
+  const pendingEvaluation = state.words.length > 1
+    ? pending === 1 ? "Falta 1 jogador confirmar" : `Faltam ${pending} jogadores confirmarem`
+    : "Aguardando avaliações";
+  const status = state.phase === "answer" && own
+    ? missing === 0 ? "Tudo pronto para dar Stop" : missing === 1 ? "Falta uma resposta válida" : `Faltam ${missing} respostas válidas`
+    : rating ? submitting ? "Confirmando…" : own?.done ? <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 motion-safe:animate-adedonha-pop" /> Avaliação concluída</span> : undefined
+    : state.phase === "summary" && pending > 0 && own?.done ? "Aguardando jogadores" : undefined;
 
   const identity = <><span data-game-title className="text-sm font-medium">{game.name}</span>
     {room.potTotal > 0 && <Badge className="gap-1 tabular-nums"><CroinIcon />{format.format(room.potTotal)}<span className="sr-only"> Croins no pote</span></Badge>}
-    <Badge variant="secondary">Rodada {state.round} de {state.rounds}</Badge>
     {room.development && <Badge>Dev</Badge>}</>;
   const headerControls = <GameControls audio={audio} exit={exit} developmentControls={controls} />;
 
-  const players = <GamePlayersPanel header={<h2 className="px-2 pt-2 font-semibold">Jogadores</h2>}>
-    {state.players.map((player, index) => <GamePlayerRow key={index} seat={index} compact inactive={player.kind !== "human"}
-      profile={profile(index)} detail={detail(index)}
-      avatarBadge={checked(index) && <span className="grid size-4 place-items-center rounded-full bg-tertiary text-tertiary-foreground"><Check className="size-3" aria-hidden="true" /></span>}
-      summary={<span className="shrink-0 font-semibold tabular-nums" aria-label={`${player.score} pontos`}>{format.format(player.score)}</span>} />)}
+  const players = <GamePlayersPanel header={<h2 className="px-2 py-1.5 text-sm font-semibold">Jogadores</h2>}
+    className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
+    {state.players.map((player, index) => {
+      const left = player.kind !== "human";
+      const participant = participants.find(person => person.seat === index);
+      const offline = live && onlineUsers !== null && participant && !participant.localControllerId && !usernames.has(participant.username.toLowerCase());
+      const completed = !left && (rating || collecting || state.phase === "summary") && player.done;
+      const detail = left ? "Saiu da partida" : offline ? "Desconectado"
+        : rating ? player.done ? "Confirmou" : "Avaliando"
+        : collecting ? player.done ? "Entregou" : "Entregando"
+        : state.phase === "summary" ? player.done ? "Pronto" : "Aguardando"
+        : drawing || state.phase === "reveal" ? "Aguardando" : undefined;
+      return <GamePlayerRow key={index} seat={index} compact inactive={left || offline}
+        profile={profile(index)} detail={detail}
+        footer={writing && !left && <Progress className="mx-0.5 text-tertiary" value={player.filled} max={state.categories.length}
+          label={`Categorias preenchidas por ${player.name}`} />}
+        avatarBadge={completed && <span className="grid size-4 place-items-center rounded-full bg-tertiary text-tertiary-foreground motion-safe:animate-adedonha-pop">
+          <Check className="size-3" aria-hidden="true" /></span>}
+        summary={<span className="shrink-0 text-sm font-semibold tabular-nums" aria-label={`${player.score} pontos`}>{format.format(player.score)}</span>} />;
+    })}
   </GamePlayersPanel>;
 
-  const words = "grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3";
-  return <GameTableLayout aside={players} history={state.log.toReversed().map(message => ({ message }))}>
-    <section ref={sectionRef} className="@container flex min-h-[calc(100dvh-var(--header-height)-1rem)] min-w-0 flex-col gap-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+  const words = "flex flex-wrap justify-center gap-2.5 sm:gap-3 [&>li]:min-w-0 [&>li]:basis-full @xs:[&>li]:basis-[calc(50%-0.5rem)] @2xl:[&>li]:basis-[calc(100%/3-0.75rem)]";
+  return <GameTableLayout containedActions aside={players} history={state.log.toReversed().map(message => ({ message }))}>
+    <section className="@container mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5 px-1 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-6">
       <MatchHeader identity={identity} controls={headerControls}>
         <div className="flex flex-wrap items-center gap-2">{identity}{headerControls}</div>
       </MatchHeader>
 
-      {state.phase === "draw" ? <div className="grid flex-1 place-content-center justify-items-center gap-4 text-center">
-        <p className="text-muted">{subtitle}</p>
-        <Letter large key={state.round}>{state.letter!}</Letter>
-      </div> : <>
-        <header className="flex min-w-0 items-center gap-3">
-          {!ended && <Letter>{state.letter!}</Letter>}
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold wrap-anywhere">{title}</h2>
-            <p className="text-sm text-muted">{subtitle}</p>
-          </div>
-          {timed && <p role="timer" aria-label="Tempo restante" className={cn("text-3xl font-semibold tabular-nums", remaining <= 10_000 && "text-brand")}>
-            {Math.ceil(remaining / 1000)}s</p>}
-        </header>
-        {!ended && <progress aria-hidden="true" max={state.timer.duration} value={remaining}
-          className="h-1 w-full shrink-0 appearance-none overflow-hidden rounded-full bg-contrast/6 [&::-webkit-progress-bar]:bg-contrast/10 [&::-webkit-progress-value]:bg-brand [&::-moz-progress-bar]:bg-brand" />}
-      </>}
+      <header className="grid gap-2 pt-1">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
+          <p className="text-muted">Rodada {state.round} de {state.rounds}</p>
+          {timed && <span role="timer" aria-label="Tempo restante" className={cn("text-lg font-semibold tabular-nums", remaining <= 10_000 && "text-brand")}>{clockLabel(remaining)}</span>}
+        </div>
+        {timed && <Progress value={Math.min(state.timer.duration, remaining)} max={state.timer.duration} label="Tempo da etapa"
+          className="text-brand" />}
+      </header>
+
+      <div className={cn("grid justify-items-center gap-2 text-center", drawing && "py-5 sm:py-9")}>
+        {state.letter && !ended && state.phase !== "summary" && <Letter key={`${state.round}:${drawing}`} letter={state.letter}
+          drawing={drawing} animate={drawing && live} />}
+        {title && <h2 className="text-xl font-semibold wrap-anywhere sm:text-2xl">{title}</h2>}
+        {drawing && <p className="text-sm text-muted">A rodada começa em instantes</p>}
+        {collecting && <div className="flex max-w-full items-center gap-2 rounded-panel bg-brand/10 px-3 py-2 font-semibold motion-safe:animate-adedonha-pop" role="status">
+          <Hand className="size-5 shrink-0 text-brand" aria-hidden="true" />
+          <span className="wrap-anywhere">{state.stopper !== null ? `${state.players[state.stopper].name} deu Stop!` : "O tempo acabou"}</span>
+        </div>}
+        {state.category !== null && <div role="progressbar" aria-label="Avanço da avaliação" aria-valuenow={state.category + 1}
+          aria-valuemax={state.categories.length} className="flex w-full max-w-48 gap-1">
+          {state.categories.map((name, index) => <span key={name} className={cn("h-1 flex-1 rounded-full",
+            index < state.category! ? "bg-brand/45" : index === state.category ? "bg-brand" : "bg-contrast/12")} />)}
+        </div>}
+        {rating && own && !own.done && <p className="text-sm text-muted">Selecione as palavras que você considera inválidas</p>}
+        {state.reveal && state.reveal.words.length === 0 && <p className="text-sm text-muted">Ninguém respondeu</p>}
+        {state.reveal && state.reveal.words.length > 0 && state.reveal.blank.length > 0 && <p className="text-sm text-muted">
+          Sem resposta: {list.format(state.reveal.blank.map(index => state.players[index].name))}
+        </p>}
+      </div>
 
       {writing && (seat !== undefined
-        ? <AnswerForm key={state.round} state={state} seat={seat} send={send} formId={formId} onReady={setMissing} />
-        : <ul className="flex flex-wrap gap-2" aria-label="Categorias">{state.categories.map(category => <li key={category}><Badge variant="secondary">{category}</Badge></li>)}</ul>)}
+        ? <AnswerForm key={state.round} state={state} seat={seat} send={send} formId={formId}
+          onReady={missing => setFormProgress({ round: state.round, missing })} />
+        : <p className="text-center text-sm text-muted">{list.format(state.categories)}</p>)}
 
-      {rating && <ul className={words} aria-label="Palavras">{state.words.map((word, index) => <li key={index} className="min-w-0">
-        <VoteCard text={word.text} own={word.own} rejected={rejected.includes(index)} disabled={!!own?.done || submitting}
-          onToggle={own && !own.done && !submitting ? () => toggle(index) : undefined} />
-      </li>)}</ul>}
+      {rating && <div key={voteKey} className="grid gap-3 motion-safe:animate-adedonha-enter">
+        <ul className={words} aria-label="Palavras">{state.words.map((word, index) => <li key={index}>
+          <VoteCard text={word.text} own={word.own} rejected={rejected.includes(index)} locked={!!own?.done || submitting}
+            onToggle={own ? () => toggle(index) : undefined} />
+        </li>)}</ul>
+        <p role="status" className="text-center text-sm text-muted">{pendingEvaluation}</p>
+      </div>}
 
-      {state.reveal && <ul className={words} aria-label="Resultado da votação">{state.reveal.words.map((word, index) => <li key={index} className="min-w-0">
-        <RevealCard word={word} index={index} authors={list.format(word.authors.map(author => state.players[author].name))} />
-      </li>)}</ul>}
+      {state.reveal && <ul className={cn(words, "motion-safe:animate-adedonha-enter")} aria-label="Resultado da votação">
+        {state.reveal.words.map((word, index) => <li key={index}>
+          <RevealCard word={word} authors={list.format(word.authors.map(author => state.players[author].name))} />
+        </li>)}
+      </ul>}
 
-      {state.phase === "summary" && <ol aria-label="Placar da rodada" className="grid gap-2">{standings.map(({ player, index }) => <li key={index}>
-        <Card className={cn("flex min-w-0 items-center gap-3 p-3", player.kind !== "human" && "opacity-50")}>
-          <span className="w-6 shrink-0 text-xs text-muted tabular-nums">{1 + standings.filter(item => (item.player.roundScore ?? 0) > (player.roundScore ?? 0)).length}º</span>
+      {(state.phase === "summary" || finalScores) && <ol aria-label={finalScores ? "Placar final" : "Placar da rodada"} className="divide-y divide-contrast/10 rounded-panel bg-surface px-3">{standings.map(({ player, index }) => <li key={index}>
+        <div className={cn("flex min-w-0 items-center gap-3 py-3", player.kind !== "human" && "opacity-50")}>
+          <span className="w-6 shrink-0 text-xs text-muted tabular-nums">{1 + standings.filter(item => scoreOf(item.player) > scoreOf(player)).length}º</span>
           <ProfileAvatar profile={profile(index)} size="md" className="shrink-0" />
           <span className="min-w-0 flex-1 font-medium wrap-anywhere">{player.name}</span>
-          <span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">+{format.format(player.roundScore ?? 0)}</span>
-            <span className="text-xs text-muted">{format.format(player.score)} no total</span></span>
-        </Card>
+          <span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">{!finalScores && "+"}{format.format(scoreOf(player))}</span>
+            {!finalScores && <span className="text-xs text-muted">{format.format(player.score)} no total</span>}</span>
+        </div>
       </li>)}</ol>}
 
       {ended && state.history.map((round, index) => <Card key={index} className="overflow-x-auto" data-lenis-prevent>
@@ -266,11 +316,13 @@ export function AdedonhaTable({ game, room, viewerId, busy, controls, exit, play
       </Card>)}
 
       {replayControls ? <GameActionBar contained>{replayControls}</GameActionBar>
-        : ended || room.status !== "playing" ? resultControl && <GameActionBar anchor={sectionRef}>{resultControl}</GameActionBar>
-        : <GameActionBar anchor={sectionRef} inlineStatus status={status}>
-          {state.phase === "answer" && own && <Button type="submit" form={formId} disabled={missing > 0} onPointerDown={event => event.preventDefault()}>Stop!</Button>}
+        : ended || room.status !== "playing" ? resultControl && <GameActionBar contained>{resultControl}</GameActionBar>
+        : (status || (rating || state.phase === "summary") && own && !own.done) && <GameActionBar contained inlineStatus status={status}>
+          {state.phase === "answer" && own && <Button type="submit" form={formId} disabled={missing > 0}>
+            <Hand className="size-4" aria-hidden="true" /> Stop!
+          </Button>}
           {rating && own && !own.done && <Button variant="tertiary" disabled={busy}
-            onClick={() => { setConfirmed(voteKey); rate(rejected, false); }}>Avaliar</Button>}
+            onClick={() => { setConfirmed(voteKey); rate(rejected, false); }}>Confirmar avaliação</Button>}
           {state.phase === "summary" && own && !own.done && <Button variant="tertiary" disabled={busy}
             onClick={() => send({ type: "adedonha-ready", seat: seat!, round: state.round })}>Estou pronto</Button>}
         </GameActionBar>}

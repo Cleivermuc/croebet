@@ -75,6 +75,7 @@ export function GameTableLayout({
   topContent,
   centerWidth,
   fillViewport = false,
+  containedActions = false,
   mobileAsideHeight = "clamp(5rem,25dvh,16rem)",
 }: {
   children: ReactNode;
@@ -87,6 +88,7 @@ export function GameTableLayout({
   topContent?: ReactNode;
   centerWidth?: string;
   fillViewport?: boolean;
+  containedActions?: boolean;
   mobileAsideHeight?: string;
 }) {
   const id = useId();
@@ -152,7 +154,7 @@ export function GameTableLayout({
               // Em telas estreitas o aside fica abaixo da mesa e precisa
               // reservar a área da barra inferior fixa, como o conteúdo.
               pinned
-                ? cn(topContent ? "pb-0" : "pb-60 sm:pb-64", "@3xl:sticky @3xl:top-(--header-height) @3xl:w-(--history-width) @3xl:pb-0 @3xl:max-h-[calc(100dvh-var(--header-height)-1rem)]",
+                ? cn(topContent || containedActions ? "pb-0" : "pb-60 sm:pb-64", "@3xl:sticky @3xl:top-(--header-height) @3xl:w-(--history-width) @3xl:pb-0 @3xl:max-h-[calc(100dvh-var(--header-height)-1rem)]",
                   centered ? "@3xl:justify-self-center" : "@3xl:justify-self-end")
                 : "pointer-events-none absolute top-0 right-0 z-10 max-h-[calc(100dvh-var(--header-height)-1rem)] w-full max-w-[calc(14rem+var(--page-gap))] @3xl:w-[calc(var(--history-width)+var(--page-gap))] [&>*]:pointer-events-auto",
               fixedAside,

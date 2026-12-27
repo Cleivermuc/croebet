@@ -1,7 +1,7 @@
 import { lobbyCapacity, setLobbyCapacity } from "./lobby-controls";
 import { hexislandDriver } from "../../../api/src/modules/games/hexisland/driver";
 import { parseMatch as parseHexislandMatch } from "../../../api/src/modules/games/hexisland/state";
-import { codenamesOptionsSchema, soloViewSchema } from "@croebet/shared";
+import { adedonhaViewSchema, codenamesOptionsSchema, soloViewSchema, type AdedonhaView } from "@croebet/shared";
 import { changeBoardMember, createBoard, playBoard, projectBoard, type State as WordState } from "../../../api/src/modules/games/codenames/engine";
 import { applyLove, createLove, projectLove } from "../../../api/src/modules/games/love-letter/engine";
 import { gameDriver, gameDriverForVersion } from "../../../api/src/modules/games/registry";
@@ -5137,31 +5137,86 @@ test("Catálogo e painel distinguem Beta, Dev e Em breve", async ({ page }) => {
   }
 });
 
-test("Adedonha revela palavras com os indicadores de votação do tema", async ({ page }) => {
+test("Adedonha apresenta sorteio, Stop, confirmação e pontos sem expor autoria na avaliação", async ({ page }) => {
   const code = "ABCDEF654321";
   const options = gameDefinitions.adedonha.defaults;
   upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "adedonha", name: "Adedonha" };
+  const players = ["Ana", "Bia", "Caio"].map(name => ({ name, kind: "human" as const, score: 0, roundScore: null, filled: 0, done: false }));
+  const state = adedonhaViewSchema.parse({
+    game: "adedonha", phase: "draw", round: 1, rounds: 3, letter: "C", categories: ["Nome", "Animal", "Lugar", "Comida"], category: null,
+    players, timer: { deadline: Date.now() + 5000, duration: 5000, serverNow: Date.now() },
+    stopper: null, answers: null, words: [], history: [], winners: [], log: [], reveal: null,
+  });
   loveRoom = gameRoomSchema.parse({
     id: matchId, code, game: "adedonha", rulesVersion: 1, version: 2, status: "playing",
     capacity: 3, hostId: id, options, beta: true, bots: 0, onlyBots: false,
     participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
-    state: {
-      game: "adedonha", phase: "reveal", round: 1, rounds: 3, letter: "C", categories: ["Nome"], category: 0,
-      players: ["Ana", "Bia", "Caio"].map(name => ({ name, kind: "human", score: 0, roundScore: null, filled: 1, done: true })),
-      timer: { deadline: null, duration: 5000, serverNow: Date.now() }, stopper: 0,
-      answers: null, words: [], history: [], winners: [], log: [],
-      reveal: { blank: [], words: [
-        { text: "Caio", authors: [0], favor: 2, against: 0, valid: true, special: false },
-        { text: "Cugo", authors: [1], favor: 1, against: 1, valid: false, special: false },
-      ] },
-    },
+    state,
   });
+  function update(changes: Partial<AdedonhaView>) {
+    loveRoom = gameRoomSchema.parse({ ...loveRoom, version: loveRoom!.version + 1, state: { ...state, ...changes } });
+    sockets.emit("room", { room: loveRoom, frames: [], reset: true });
+  }
   await page.goto(`/jogos/adedonha?partida=${code}`);
+  await expect(page.getByText("A rodada começa em instantes")).toBeVisible();
+  await expect.poll(() => roomWatches.length).toBeGreaterThan(0);
+  update({ phase: "answer", answers: ["", "", "", ""],
+    timer: { deadline: Date.now() + 65000, duration: 65000, serverNow: Date.now() } });
+  const name = page.getByRole("textbox", { name: "Nome" });
+  const stop = page.getByRole("button", { name: "Stop!" });
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("timer")).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(page.getByRole("progressbar", { name: "Categorias preenchidas por Ana" })).toHaveAttribute("aria-valuenow", "0");
+  await expect(stop).toBeDisabled();
+  await name.fill("Carlos");
+  await name.press("Enter");
+  const animal = page.getByRole("textbox", { name: "Animal" });
+  await expect(animal).toBeFocused();
+  await animal.fill("Cavalo");
+  await animal.press("Tab");
+  const place = page.getByRole("textbox", { name: "Lugar" });
+  await expect(place).toBeFocused();
+  await place.fill("Curitiba");
+  await page.getByRole("textbox", { name: "Comida" }).fill("Cuscuz");
+  await expect(stop).toBeEnabled();
+  await stop.click();
+  await expect.poll(() => gameCommands).toContainEqual(expect.objectContaining({ type: "adedonha-stop" }));
+
+  update({ phase: "collect", stopper: 0 });
+  await expect(page.getByText("Ana deu Stop!")).toBeVisible();
+  const words = [{ text: "Carlos", own: true, rejected: false }, { text: "Cugo", own: false, rejected: false }];
+  update({ phase: "rate", category: 0, words });
+  const choices = page.getByRole("list", { name: "Palavras", exact: true });
+  await expect(choices.getByText("Sua palavra")).toBeVisible();
+  await expect(choices.getByText("Bia")).toHaveCount(0);
+  await expect(page.getByText("Faltam 3 jogadores confirmarem")).toBeVisible();
+  const word = choices.getByRole("button", { name: "Cugo" });
+  await word.click();
+  await expect(word).toHaveAttribute("aria-pressed", "true");
+  await word.click();
+  await expect(word).toHaveAttribute("aria-pressed", "false");
+  await word.click();
+  await page.getByRole("button", { name: "Confirmar avaliação" }).click();
+  await expect.poll(() => gameCommands).toContainEqual({ type: "adedonha-rate", round: 1, category: 0, seat: 0, rejected: [1] });
+  update({ phase: "rate", category: 0, words: [words[0], { ...words[1], rejected: true }],
+    players: [{ ...players[0], done: true }, ...players.slice(1)] });
+  await expect(page.getByText("Avaliação concluída")).toBeVisible();
+  await expect(page.getByText("Faltam 2 jogadores confirmarem")).toBeVisible();
+  await expect(word).toBeDisabled();
+
+  update({ phase: "reveal", category: 0, reveal: { blank: [], words: [
+    { text: "Carlos", authors: [0, 2], favor: 1, against: 0, valid: true, special: false, points: 5 },
+    { text: "Cugo", authors: [1], favor: 1, against: 1, valid: false, special: false, points: 0 },
+  ] } });
   const result = page.getByRole("list", { name: "Resultado da votação" });
-  await expect(result.getByText("Valeu", { exact: true })).toBeVisible();
-  await expect(result.getByText("Anulada", { exact: true })).toBeVisible();
-  await expect(result.locator(".inset-ring-tertiary")).toContainText("Valeu");
-  await expect(result.locator(".inset-ring-brand")).toContainText("Anulada");
+  await expect(result.getByText("Repetida")).toBeVisible();
+  await expect(result.getByText("Reprovada")).toBeVisible();
+  await expect(result.getByText("5 pts")).toBeVisible();
+  await expect(result.getByText("0 pts")).toBeVisible();
+
+  update({ phase: "summary", players: [{ ...players[0], score: 5, roundScore: 5 }, ...players.slice(1)] });
+  await expect(page.getByRole("list", { name: "Placar da rodada" }).getByText("+5")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Estou pronto" })).toBeVisible();
 });
 
 test("Codenames abre uma sala vazia, inicia e reinicia o tabuleiro no mesmo endereço", async ({ page, isMobile }) => {

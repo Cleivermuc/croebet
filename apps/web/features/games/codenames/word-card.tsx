@@ -9,7 +9,7 @@ import { playerProfile } from "../player-name";
 import { GameCard } from "../table-2d/components";
 import { identityBackgrounds } from "./colors";
 import { identityLabels } from "./labels";
-import { bebasNeue } from "./typography";
+import { bebasNeue } from "../typography";
 import { useLeaving } from "./use-leaving";
 
 const revealedCardArt = {

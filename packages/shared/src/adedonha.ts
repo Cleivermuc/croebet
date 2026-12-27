@@ -43,7 +43,7 @@ export const adedonhaActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("adedonha-ready"), ...turn }).strict(),
 ]);
 
-/** Public outcome of a word. Points stay private until the match ends. */
+/** Public outcome of a word after the category closes. */
 export const adedonhaWordSchema = z.object({
   text: z.string(), authors: z.array(adedonhaSeatSchema).min(1),
   favor: integer.min(0), against: integer.min(0), valid: z.boolean(), special: z.boolean(),
@@ -69,7 +69,7 @@ export const adedonhaViewSchema = z.object({
   answers: z.array(z.string()).nullable(),
   words: z.array(z.object({ text: z.string(), own: z.boolean(), rejected: z.boolean() }).strict()),
   reveal: z.object({
-    words: z.array(adedonhaWordSchema.omit({ points: true })), blank: z.array(adedonhaSeatSchema),
+    words: z.array(adedonhaWordSchema.partial({ points: true })), blank: z.array(adedonhaSeatSchema),
   }).strict().nullable(),
   history: z.array(adedonhaRoundSchema),
   winners: z.array(adedonhaSeatSchema),

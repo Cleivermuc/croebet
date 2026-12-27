@@ -24,7 +24,7 @@ Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e 
 3. **Stop:** só é aceito com todas as categorias válidas. Uma resposta é válida quando começa com a letra e tem ao menos duas letras.
 4. **Entrega:** após o Stop ou o fim do tempo, a mesa espera as respostas de todos por até 5 s e avança assim que chegam. Vale o que estava escrito. Resposta inválida conta como vazia.
 5. **Avaliação, uma categoria por vez:** as palavras aparecem embaralhadas e sem autor. Todas começam como válidas e a pessoa marca as que reprova. Ninguém vota na própria palavra. A etapa fecha quando todos com algo a julgar confirmam, ou no fim do tempo.
-6. **Revelação:** autores e resultado aparecem por 2 s, sem pontos.
+6. **Revelação:** autores, resultado e pontos de cada palavra aparecem por 2 s.
 7. **Placar da rodada:** avança quando todos tocam em "Estou pronto" ou após 12 s. A última rodada vai direto ao resultado.
 
 Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam uma única carta.
@@ -44,9 +44,9 @@ Palavras iguais, sem considerar caixa, acentos, espaços e pontuação, formam u
 
 Espaços, hífens e pontuação não contam como letras. A especial ganha uma estrela discreta no canto da carta. Se faltar o voto de alguém, vale 10.
 
-Os cartões de votação e revelação usam os componentes compartilhados e os tokens `tertiary` para aprovação e `brand` para rejeição. Os rótulos identificam o resultado em cada cartão.
+A mesa centraliza a letra, as categorias e os cartões próprios do jogo. O progresso usa barras para tempo, categorias e preenchimento individual. A avaliação mantém as cartas visíveis depois da confirmação e usa destaque de rejeição com rótulo e ícone. A contagem de confirmações aparece quando há mais de uma palavra, para proteger a autoria. Sorteio, Stop, confirmações e revelação respeitam movimento reduzido. A Action Bar compartilhada fica no fluxo da mesa.
 
-O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Os pontos de cada palavra só aparecem quando a partida termina. Vence quem tiver mais pontos; empate divide o pote.
+O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Vence quem tiver mais pontos; empate divide o pote.
 
 ## Abandono e cancelamento
 
@@ -56,7 +56,7 @@ O total de cada pessoa aparece na lateral e muda ao fim de cada rodada. Os ponto
 
 ## Privacidade
 
-O servidor projeta o estado por destinatário: respostas em andamento, autoria durante a avaliação, quem reprovou o quê e pontos por palavra não são enviados a quem não pode vê-los. Rascunhos de respostas e de votos ficam fora do replay.
+O servidor projeta o estado por destinatário: respostas em andamento, autoria durante a avaliação e os votos individuais são restritos ao destinatário autorizado. Pontos por palavra só são enviados após fechar a categoria. O indicador de conexão usa o diretório online compartilhado da Croebet. Rascunhos de respostas e de votos ficam fora do replay.
 
 ## Implementação
 

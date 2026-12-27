@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import {
   adedonhaActionSchema, adedonhaKey, adedonhaLetters, adedonhaMinPlayers, adedonhaOptionsSchema, adedonhaRoundSchema,
-  adedonhaSeatSchema, adedonhaViewSchema, adedonhaWordSchema, isAdedonhaAnswer,
+  adedonhaSeatSchema, adedonhaViewSchema, isAdedonhaAnswer,
   type AdedonhaAction, type AdedonhaView, type AdedonhaWord, type GameEngineAction,
 } from "@croebet/shared";
 import type { GameSetup } from "../../matches/driver.ts";
@@ -249,7 +249,7 @@ export function projectAdedonha(state: AdedonhaState, viewer: number | null, now
     words: rating ? state.words.map((word, index) => ({ text: word.text, own: viewer !== null && word.authors.includes(viewer),
       rejected: state.ballots.some(ballot => ballot.seat === viewer && ballot.rejected.includes(index)) })) : [],
     reveal: state.phase === "reveal" ? {
-      words: words.map(word => adedonhaWordSchema.omit({ points: true }).strip().parse(word)),
+      words,
       blank: active(state).filter(seat => !words.some(word => word.authors.includes(seat))),
     } : null,
     history: ended ? history : [],

@@ -22,7 +22,7 @@ import { GameCard } from "../table-2d/components";
 import { identityBackgrounds } from "./colors";
 import { codenamesHistory } from "./history";
 import { teamLabels } from "./labels";
-import { bebasNeue } from "./typography";
+import { bebasNeue } from "../typography";
 import { useLeaving } from "./use-leaving";
 import { WordCard } from "./word-card";
 

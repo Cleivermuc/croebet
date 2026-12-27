@@ -152,7 +152,7 @@ test("projeções escondem respostas, autoria, votos e pontos até a hora certa"
   state = rate(rate(state, 1), 2);
   const view = projectAdedonha(state, null);
   assert.equal(view.phase, "reveal");
-  assert.equal(JSON.stringify(view.reveal).includes("points"), false);
+  assert.deepEqual(view.reveal.words.map(word => word.points).sort((a, b) => a - b), [0, 10, 10]);
   assert.ok(view.players.every(player => player.score === 0 && player.roundScore === null));
 });
 
