@@ -73,7 +73,6 @@ Aplique a migration antes de subir a API e o web. O jogo é cadastrado desativad
 
 ## Pendente
 
-- Confirmar a regra do empate em mesas pequenas.
 - E2E da tela.
 - Modo transmissão, para esconder as respostas de quem compartilha a tela.
 - Fora da primeira versão: dicionário e chat próprio.
