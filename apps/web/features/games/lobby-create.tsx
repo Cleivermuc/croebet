@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useSession } from "@/features/auth/session-context";
 import { LobbyListField } from "./lobby-list-field";
 
 type Choice = Partial<Lobby["options"] & { count: number }>;
@@ -19,6 +20,7 @@ type Choice = Partial<Lobby["options"] & { count: number }>;
 export function LobbyCreateDialog({
   open,
   onOpenChange,
+  gameId,
   definition,
   playerLimit,
   settings,
@@ -41,6 +43,7 @@ export function LobbyCreateDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  gameId?: string;
   definition: GameDefinition;
   playerLimit?: number;
   settings: Lobby["options"];
@@ -62,6 +65,7 @@ export function LobbyCreateDialog({
   onCreate: (name?: string) => void;
 }) {
   const fieldId = useId();
+  const { userId } = useSession();
   const limit = Math.min(maxGamePlayers(definition, settings), playerLimit ?? Infinity);
   const canCreate = limit >= definition.minPlayers && capacity <= limit;
   const showCapacity = editing || !casual || definition.casual?.chooseCapacity;
@@ -109,6 +113,7 @@ export function LobbyCreateDialog({
             };
             if (field.type === "list" && field.list) return <LobbyListField key={field.key} label={field.label} rules={field.list}
               items={Array.isArray(value) ? value : []} ideas={editing ? definition.ideas?.read(settings) ?? [] : []}
+              storage={gameId && userId ? { gameId, fieldKey: field.key, userId } : undefined}
               disabled={busy}
               onSave={(next, remainingIdeas) => {
                 const patch: Record<string, unknown> = {

@@ -1456,6 +1456,7 @@ export function LobbyScreen({
             setEditCode(null);
           }
         }}
+        gameId={gameId}
         definition={setupEditing ? editDefinition : definition}
         playerLimit={dixitLimit}
         settings={setupEditing ? editSettings : newSettings}

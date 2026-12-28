@@ -15,7 +15,7 @@ Stop está fora do Beta. Novas salas podem ser gratuitas ou usar Croins.
 | Categorias | 4 a 12, até 24 caracteres, sem repetição | Nome, Animal, Lugar, Comida, Objeto, Filme ou série |
 | Entrada em Croins | configurada pelo host | 0 |
 
-Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes; o host recebe notificação em tempo real para aceitar ou recusar cada uma, e também pode adicioná-las, removê-las, reordená-las ou revisá-las no modal de categorias da configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
+Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes; o host recebe notificação em tempo real para aceitar ou recusar cada uma, e também pode adicionar, editar, remover, reordenar ou revisar categorias no modal de categorias da configuração da sala. A última configuração usada e eventuais listas salvas ficam armazenadas localmente no navegador por conta. A configuração vale a partir do início da partida e não muda durante o jogo.
 
 ## Rodada
 

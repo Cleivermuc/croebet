@@ -5219,14 +5219,22 @@ test("Stop permite gerenciar categorias em modal e notifica o host sobre sugest�
   await categoriesDialog.getByRole("textbox", { name: "Nova categoria" }).fill("côr");
   await categoriesDialog.getByRole("button", { name: "Adicionar" }).click();
   await expect(categoriesDialog.getByText("Esse item já está na lista.")).toBeVisible();
+  await categoriesDialog.getByRole("button", { name: "Editar Cor" }).click();
+  await categoriesDialog.getByRole("textbox", { name: "Editar nome de Cor" }).fill("Cores");
+  await categoriesDialog.getByRole("button", { name: "Confirmar edição" }).click();
   await categoriesDialog.getByRole("button", { name: "Remover Objeto" }).click();
-  await categoriesDialog.getByRole("button", { name: "Mover Cor para cima" }).click();
-  await categoriesDialog.getByRole("button", { name: "Salvar" }).click();
+  await categoriesDialog.getByRole("button", { name: "Mover Cores para cima" }).click();
+  await categoriesDialog.getByRole("textbox", { name: "Nome da lista" }).fill("Favoritas");
+  await categoriesDialog.getByRole("button", { name: "Salvar lista" }).click();
+  await expect(categoriesDialog.getByText('Lista "Favoritas" salva.')).toBeVisible();
+  await categoriesDialog.getByRole("button", { name: "Remover Cores" }).click();
+  await categoriesDialog.getByRole("button", { name: "Usar lista Favoritas" }).click();
+  await categoriesDialog.getByRole("button", { name: "Salvar", exact: true }).click();
 
   await expect(categoriesDialog).toBeHidden();
   await configDialog.getByRole("button", { name: "Criar sala", exact: true }).click();
   await expect(page).toHaveURL(`/jogos/stop?partida=${code}`);
-  expect(savedCategories).toEqual(["Nome", "Animal", "Lugar", "Comida", "Cor", "Filme ou série"]);
+  expect(savedCategories).toEqual(["Nome", "Animal", "Lugar", "Comida", "Cores", "Filme ou série"]);
 
   loveRoom = lobbySchema.parse({
     ...loveRoom!,

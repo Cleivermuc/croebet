@@ -1,4 +1,4 @@
-import { getGameDefinition, gameOptionsSchema, type GameDefinition, type GameOptions } from "@croebet/shared";
+import { getGameDefinition, gameOptionsSchema, type GameDefinition, type GameOptions, type SettingField } from "@croebet/shared";
 
 export type GamePreferences = {
   count: number;
@@ -6,6 +6,78 @@ export type GamePreferences = {
   casual: boolean;
   entry: number;
 };
+
+export type SavedSettingList = {
+  id: string;
+  name: string;
+  items: string[];
+};
+
+export const savedListLimit = 20;
+export const savedListNameMax = 32;
+export const savedListKey = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function savedListsStorageKey(game: string, fieldKey: string, userId: string) {
+  return `croebet:${game}:lists:${fieldKey}:${userId}`;
+}
+
+export function readSavedLists(
+  game: string,
+  fieldKey: string,
+  userId: string,
+  rules: Pick<NonNullable<SettingField["list"]>, "item" | "min" | "max" | "key">,
+  storage?: Storage,
+): SavedSettingList[] {
+  try {
+    const source = storage ?? window.localStorage;
+    const raw = source.getItem(savedListsStorageKey(game, fieldKey, userId));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const keyOf = rules.key ?? ((value: string) => value.toLocaleLowerCase());
+    const valid: SavedSettingList[] = [];
+    const seenNames = new Set<string>();
+    for (const entry of parsed) {
+      if (valid.length >= savedListLimit) break;
+      if (!entry || typeof entry !== "object") continue;
+      const { id, name, items } = entry as Record<string, unknown>;
+      if (typeof id !== "string" || !id || typeof name !== "string") continue;
+      const trimmedName = name.trim();
+      if (!trimmedName || trimmedName.length > savedListNameMax) continue;
+      const nameKey = savedListKey(trimmedName);
+      if (seenNames.has(nameKey)) continue;
+      if (!Array.isArray(items) || items.length < rules.min || items.length > rules.max) continue;
+      const validatedItems: string[] = [];
+      const seenItems = new Set<string>();
+      let ok = true;
+      for (const item of items) {
+        const result = rules.item.safeParse(item);
+        if (!result.success) { ok = false; break; }
+        const itemKey = keyOf(result.data);
+        if (seenItems.has(itemKey)) { ok = false; break; }
+        seenItems.add(itemKey);
+        validatedItems.push(result.data);
+      }
+      if (!ok) continue;
+      seenNames.add(nameKey);
+      valid.push({ id, name: trimmedName, items: validatedItems });
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+export function saveSavedLists(
+  game: string,
+  fieldKey: string,
+  userId: string,
+  lists: SavedSettingList[],
+  storage: Storage = window.localStorage,
+) {
+  storage.setItem(savedListsStorageKey(game, fieldKey, userId), JSON.stringify(lists.slice(0, savedListLimit)));
+}
 
 export function defaultGamePreferences(definition: GameDefinition): GamePreferences {
   return {
