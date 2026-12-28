@@ -4,7 +4,7 @@ import { reconcileOnlineAchievements } from "../achievements/service.ts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Pool, PoolClient } from "pg";
-import { codenamesOptionsSchema, codenamesTeamSchema, type CodenamesTeam, lobbyPlayersSchema, lobbyInvitationDurationMs, lobbyInvitationsSchema, rematchCapacity, lobbySchema, lobbyListSchema, lobbyActionResultSchema, updateLobbySchema, gameExecutionResultSchema, matchListSchema,  type BotDifficulty, type CasualSeatCommand, type CreateMatch, type GameCommand, type GameView, type GameEngineAction, type GameId, type GameRoom, type MatchParticipant, type Room, type UpdateLobby, type KickMatch } from "@croebet/shared";
+import { codenamesOptionsSchema, codenamesTeamSchema, type CodenamesTeam, lobbyPlayersSchema, lobbyInvitationDurationMs, lobbyInvitationsSchema, rematchCapacity, lobbySchema, lobbyListSchema, lobbyActionResultSchema, reviewLobbyIdeaSchema, updateLobbySchema, gameExecutionResultSchema, matchListSchema,  type BotDifficulty, type CasualSeatCommand, type CreateMatch, type GameCommand, type GameView, type GameEngineAction, type GameId, type GameRoom, type MatchParticipant, type Room, type UpdateLobby, type KickMatch } from "@croebet/shared";
 import { gameDriver, gameDriverForVersion, gameDriverVersions } from "../games/registry.ts";
 import { publishedDixitPlayerLimit } from "../games/dixit-deck.ts";
 import { isSpyfallGuessing } from "../games/spyfall/table.ts";
@@ -306,8 +306,13 @@ export async function listPersonalMatches(pool: Pool, actor: string) {
         yourTurn=decision?.seat===row.seat;
         if(yourTurn)turnKey=decision!.key;
       }
+      const ideas = row.status === "lobby" && row.owner_id === actor ? getGameDefinition(row.game_slug)?.ideas : undefined;
+      const pendingIdeas = ideas ? ideas.read(row.options) : [];
       return { code: row.code, game: row.game_slug, gameName: row.game_name, status: row.status,
-        development: row.development, lobbyExpiresAt:row.status==="lobby" && !row.development && !getGameDefinition(row.game_slug)?.continuous && row.owner_id===actor?row.lobby_expires_at.toISOString():null, yourTurn, turnKey, participants: roster };
+        development: row.development, lobbyExpiresAt:row.status==="lobby" && !row.development && !getGameDefinition(row.game_slug)?.continuous && row.owner_id===actor?row.lobby_expires_at.toISOString():null,
+        yourTurn, turnKey,
+        ...(pendingIdeas.length > 0 ? { pendingIdeas, ...(ideas?.full?.(row.options) ? { ideasFull: true } : {}) } : {}),
+        participants: roster };
     }) });
   });
 }
@@ -561,8 +566,8 @@ export async function kickMatch(pool: Pool, actor: string, sessionHash: string, 
     return response;
   }, true);
 }
-type LobbyAction = "join"|"leave"|"close"|"start"|"update"|"suggest"|"confirm-entry"|"keep-open"|"reset-board"|"choose-team"|"choose-master"|"set-master-slots";
-type LobbyInput = { commandId: string; name?: string; expectedVersion?: number; entryAmount?: number; masterSlots?: number; guessSeconds?: number | null; team?: CodenamesTeam | null; claim?: boolean } | UpdateLobby;
+type LobbyAction = "join"|"leave"|"close"|"start"|"update"|"suggest"|"review-idea"|"confirm-entry"|"keep-open"|"reset-board"|"choose-team"|"choose-master"|"set-master-slots";
+type LobbyInput = { commandId: string; name?: string; accept?: boolean; expectedVersion?: number; entryAmount?: number; masterSlots?: number; guessSeconds?: number | null; team?: CodenamesTeam | null; claim?: boolean } | UpdateLobby;
 export async function lobbyAction(pool: Pool, actor: string, sessionHash: string, code: string, kind: LobbyAction, input: LobbyInput) {
   return matchTransaction(pool,actor,sessionHash,async(client)=>{
     const found=await client.query<Row>("select * from game_matches where code=$1 for update",[code]); const row=found.rows[0];
@@ -626,6 +631,22 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
       const suggested=ideas.add(row.options,"name" in input ? input.name ?? "" : "",member.displayName || member.username);
       if(!suggested)throw new MatchError("IDEA_UNAVAILABLE",409,"Essa sugestão já está na sala ou a lista está cheia.");
       row.options=definition.options.parse(suggested); row.version++;
+    } else if(kind==="review-idea") {
+      if(row.owner_id!==actor)throw new MatchError("HOST_ONLY",403,"Somente o host pode avaliar sugestões.");
+      const ideas=getGameDefinition(row.game_slug)?.ideas;
+      if(!ideas)throw new MatchError("ACTION_UNAVAILABLE",409,"Este jogo não recebe sugestões.");
+      const review=reviewLobbyIdeaSchema.parse(input);
+      const existing=ideas.read(row.options).find(item=>item.name===review.name);
+      if(!existing)throw new MatchError("IDEA_NOT_FOUND",409,"Esta sugestão não está mais pendente.");
+      if(review.accept) {
+        if(ideas.full?.(row.options))throw new MatchError("IDEA_UNAVAILABLE",409,"A lista de categorias está cheia.");
+        const accepted=definition.options.safeParse(ideas.accept(row.options,existing.name));
+        if(!accepted.success)throw new MatchError("IDEA_UNAVAILABLE",409,accepted.error.issues[0]?.message ?? "Não foi possível aceitar esta sugestão.");
+        row.options=accepted.data;
+      } else {
+        row.options=definition.options.parse(ideas.dismiss(row.options,existing.name));
+      }
+      row.version++;
     } else if(kind==="leave") {
       if(!member && !(row.development && row.owner_id===actor)) throw new MatchError("NOT_FOUND",404,"Você não está nesta sala.");
       await client.query("delete from game_match_players where match_id=$1 and (user_id=$2 or (kind='guest' and controller_id=$2))",[row.id,actor]);

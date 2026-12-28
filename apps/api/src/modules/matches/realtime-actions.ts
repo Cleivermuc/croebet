@@ -7,7 +7,7 @@ export function applyRealtimeRequest(pool: Pool, actor: string, session: string,
   switch (request.type) {
     case "create": return createMatch(pool, actor, session, request.input);
     case "rematch": return proposeRematch(pool, actor, session, request.code, request.input.requestId);
-    case "keep-open": case "suggest": case "confirm-entry": case "join": case "leave": case "close": case "start": case "update": return lobbyAction(pool, actor, session, request.code, request.type, request.input);
+    case "keep-open": case "suggest": case "review-idea": case "confirm-entry": case "join": case "leave": case "close": case "start": case "update": return lobbyAction(pool, actor, session, request.code, request.type, request.input);
     case "kick": return kickMatch(pool, actor, session, request.code, request.input);
     case "command": return commandMatch(pool, actor, session, request.code, request.input);
     case "abandon": return commandMatch(pool, actor, session, request.code, request.input, true);

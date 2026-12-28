@@ -326,6 +326,16 @@ test.beforeAll(async () => {
         personalMatches={items:personalMatches.items.map(item=>item.code===request.code?{...item,lobbyExpiresAt:new Date(Date.now()+32*60000).toISOString()}:item)};
         socket.emit("personal-matches",personalMatches);ack?.({ok:true,data:{id:matchId,code:request.code,game:"flip7",rulesVersion:1,version:2,status:"lobby",state:null,hostId:id,capacity:2,options:{mode:"classic",brutal:false},participants:[],lobbyExpiresAt:personalMatches.items.find(item=>item.code===request.code)?.lobbyExpiresAt}});
       }
+      else if(request.type==="review-idea" && loveRoom?.code===request.code && loveRoom.game==="adedonha"){
+        const ideas=gameDefinitions.adedonha.ideas!;
+        const options=request.input.accept?ideas.accept(loveRoom.options,request.input.name):ideas.dismiss(loveRoom.options,request.input.name);
+        loveRoom=lobbySchema.parse({...loveRoom,version:loveRoom.version+1,options});
+        const remaining=ideas.read(loveRoom.options);
+        personalMatches={items:personalMatches.items.map(item=>item.code===request.code?{...item,pendingIdeas:remaining.length?remaining:undefined}:item)};
+        socket.emit("personal-matches",personalMatches);
+        socket.emit("room",{room:loveRoom,frames:[],reset:true});
+        ack?.({ok:true,data:loveRoom});
+      }
       else if(request.type==="create" && createRequest)ack?.({ok:true,data:createRequest(request.input)});
       else if(request.type==="start" && loveRoom?.code===request.code && loveRoom.game==="coup" && loveRoom.status==="lobby" && !loveRoom.development){
         const driver=gameDriver("coup");
@@ -5180,6 +5190,65 @@ test("Stop abre sala oficial com entrada em Croins", async ({ page }) => {
   await dialog.getByRole("button", { name: "Criar sala", exact: true }).click();
   await expect(page).toHaveURL(`/jogos/stop?partida=${code}`);
   await expect(page.getByText("Beta", { exact: true })).toHaveCount(0);
+});
+
+test("Stop permite gerenciar categorias em modal e notifica o host sobre sugestões", async ({ page }) => {
+  upcoming = { ...game, id: matchId, moduleId: "adedonha", slug: "stop", name: "Stop" };
+  sessionRole = "user";
+  const code = "ABCDEF654321";
+  let savedCategories: string[] = [];
+  createRequest = input => {
+    savedCategories = (input.options as { categories: string[] }).categories;
+    loveRoom = lobbySchema.parse({ game: input.game, options: input.options, capacity: input.capacity, beta: false,
+      id: matchId, code, rulesVersion: 1, version: 1,
+      status: "lobby", state: null, hostId: id, onlineUserIds: [id],
+      participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0 }],
+    });
+    return loveRoom;
+  };
+
+  await page.goto("/jogos/stop");
+  await page.getByRole("button", { name: "Criar sala", exact: true }).click();
+  const configDialog = page.getByRole("dialog", { name: "Configurar sala" });
+  await expect(configDialog.getByPlaceholder("Nova categoria")).toHaveCount(0);
+  await configDialog.getByRole("button", { name: "Editar categorias" }).click();
+
+  const categoriesDialog = page.getByRole("dialog", { name: "Categorias" });
+  await categoriesDialog.getByRole("textbox", { name: "Nova categoria" }).fill("Cor");
+  await categoriesDialog.getByRole("button", { name: "Adicionar" }).click();
+  await categoriesDialog.getByRole("textbox", { name: "Nova categoria" }).fill("côr");
+  await categoriesDialog.getByRole("button", { name: "Adicionar" }).click();
+  await expect(categoriesDialog.getByText("Esse item já está na lista.")).toBeVisible();
+  await categoriesDialog.getByRole("button", { name: "Remover Objeto" }).click();
+  await categoriesDialog.getByRole("button", { name: "Mover Cor para cima" }).click();
+  await categoriesDialog.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(categoriesDialog).toBeHidden();
+  await configDialog.getByRole("button", { name: "Criar sala", exact: true }).click();
+  await expect(page).toHaveURL(`/jogos/stop?partida=${code}`);
+  expect(savedCategories).toEqual(["Nome", "Animal", "Lugar", "Comida", "Cor", "Filme ou série"]);
+
+  loveRoom = lobbySchema.parse({
+    ...loveRoom!,
+    version: 2,
+    options: { ...loveRoom!.options, ideas: [{ name: "Profissão", by: "Beto" }] },
+  });
+  personalMatches = {
+    items: [{
+      code, game: "adedonha", gameName: "Stop", status: "lobby", development: false,
+      yourTurn: false, turnKey: null, pendingIdeas: [{ name: "Profissão", by: "Beto" }],
+      participants: [{ userId: id, username: "Ana", displayName: "Ana", avatarUrl: null, seat: 0, bot: false }],
+    }],
+  };
+  sockets.emit("personal-matches", personalMatches);
+  sockets.emit("room", { room: loveRoom, frames: [], reset: true });
+
+  const notice = page.getByRole("alert").filter({ hasText: "Profissão" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("Beto sugeriu a categoria Profissão.");
+  await notice.getByRole("button", { name: "Aceitar Profissão" }).click();
+  await expect(notice).toHaveCount(0);
+  await expect.poll(() => (loveRoom!.options as { categories: string[] }).categories.at(-1)).toBe("Profissão");
 });
 
 test("Stop apresenta sorteio, Stop, confirmação e pontos sem expor autoria na avaliação", async ({ page }) => {

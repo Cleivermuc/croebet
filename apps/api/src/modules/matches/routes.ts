@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { lobbyIdeaSchema, casualSeatCommandSchema, spyfallLocalPlayerSchema, spyfallLocalSeatSchema, wordBankQuerySchema, wordSuggestionInputSchema, wordVoteSchema, continuousStartSchema, continuousTeamSchema, continuousMasterSchema, continuousMasterSlotsSchema, cancellationVoteSchema, gameCommandSchema, confirmEntrySchema, invitePlayerSchema, lobbyPlayersQuerySchema, createMatchSchema, proposeRematchSchema, matchHistoryQuerySchema, matchAbandonSchema, matchCodeSchema, lobbyCommandSchema, updateLobbySchema, kickMatchSchema, pushSubscriptionSchema, pushUnsubscribeSchema } from "@croebet/shared";
+import { lobbyIdeaSchema, reviewLobbyIdeaSchema, casualSeatCommandSchema, spyfallLocalPlayerSchema, spyfallLocalSeatSchema, wordBankQuerySchema, wordSuggestionInputSchema, wordVoteSchema, continuousStartSchema, continuousTeamSchema, continuousMasterSchema, continuousMasterSlotsSchema, cancellationVoteSchema, gameCommandSchema, confirmEntrySchema, invitePlayerSchema, lobbyPlayersQuerySchema, createMatchSchema, proposeRematchSchema, matchHistoryQuerySchema, matchAbandonSchema, matchCodeSchema, lobbyCommandSchema, updateLobbySchema, kickMatchSchema, pushSubscriptionSchema, pushUnsubscribeSchema } from "@croebet/shared";
 import { matchLive } from "./live.ts";
 import { tokenHash } from "../auth/security.ts";
 import { PushError, type PushService } from "../push/service.ts";
@@ -84,6 +84,7 @@ export async function matchRoutes(app: FastifyInstance, options: Options) {
   app.post<{Params:{code:string}}>("/api/v1/matches/:code/update",(req,reply)=>run(req,reply,(id,hash)=>lobbyAction(pool,id,hash,matchCodeSchema.parse(req.params.code),"update",updateLobbySchema.parse(req.body))));
   app.post<{Params:{code:string}}>("/api/v1/matches/:code/kick",(req,reply)=>run(req,reply,(id,hash)=>kickMatch(pool,id,hash,matchCodeSchema.parse(req.params.code),kickMatchSchema.parse(req.body))));
   app.post<{Params:{code:string}}>("/api/v1/matches/:code/suggest",(req,reply)=>run(req,reply,(id,hash)=>lobbyAction(pool,id,hash,matchCodeSchema.parse(req.params.code),"suggest",lobbyIdeaSchema.parse(req.body))));
+  app.post<{Params:{code:string}}>("/api/v1/matches/:code/suggest/review",(req,reply)=>run(req,reply,(id,hash)=>lobbyAction(pool,id,hash,matchCodeSchema.parse(req.params.code),"review-idea",reviewLobbyIdeaSchema.parse(req.body))));
   app.post<{Params:{code:string}}>("/api/v1/matches/:code/confirm-entry",(req,reply)=>run(req,reply,(id,hash)=>lobbyAction(pool,id,hash,matchCodeSchema.parse(req.params.code),"confirm-entry",confirmEntrySchema.parse(req.body))));
   app.post<{Params:{code:string}}>("/api/v1/matches/:code/board",(req,reply)=>run(req,reply,(id,hash)=>
     lobbyAction(pool,id,hash,matchCodeSchema.parse(req.params.code),"start",continuousStartSchema.parse(req.body))));

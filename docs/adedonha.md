@@ -15,7 +15,7 @@ Stop está fora do Beta. Novas salas podem ser gratuitas ou usar Croins.
 | Categorias | 4 a 12, até 24 caracteres, sem repetição | Nome, Animal, Lugar, Comida, Objeto, Filme ou série |
 | Entrada em Croins | configurada pelo host | 0 |
 
-Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes, e o host aceita ou recusa cada uma na configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
+Quem está na sala pode sugerir categorias. Há até 12 sugestões pendentes; o host recebe notificação em tempo real para aceitar ou recusar cada uma, e também pode adicioná-las, removê-las, reordená-las ou revisá-las no modal de categorias da configuração da sala. A configuração vale a partir do início da partida e não muda durante o jogo.
 
 ## Rodada
 
@@ -69,7 +69,7 @@ O servidor envia respostas em andamento apenas ao próprio jogador. Durante a av
 | Contratos e limites | `packages/shared/src/adedonha.ts` e `game-registry.ts` |
 | Motor e driver | `apps/api/src/modules/games/adedonha/` |
 | Tela | `apps/web/features/games/adedonha/` |
-| Categorias e sugestões na sala | `lobby-list-field.tsx` e `lobby-idea.tsx` em `apps/web/features/games/` |
+| Categorias e sugestões na sala | `lobby-list-field.tsx`, `lobby-idea.tsx` e `lobby-ideas.tsx` em `apps/web/features/games/` |
 | Catálogo | migration [0080_adedonha](../apps/api/drizzle/0080_adedonha.sql) |
 | Testes | `apps/api/tests/adedonha.test.mjs` e `tests/integration/adedonha.test.mjs` |
 

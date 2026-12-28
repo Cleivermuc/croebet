@@ -15,6 +15,7 @@ import { GameCover } from "./game-cover";
 import { useGameLinks } from "./game-links";
 import { gameUrl } from "./game-url";
 import { useLobbyExpiration } from "./lobby-expiration";
+import { useLobbyIdeas } from "./lobby-ideas";
 import { useGameAudio } from "./use-game-audio";
 import { notifyTurn } from "./game-notifications";
 
@@ -95,6 +96,7 @@ export function ActiveMatchesMenu() {
 
   const items = confirmed?.userId === userId ? confirmed.items : [];
   useLobbyExpiration(items);
+  useLobbyIdeas(items);
   if (!items.length) return null;
   const icon = <><PlayingCardsFan className="size-5" aria-hidden="true" />{items.some(item => item.yourTurn) && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-tertiary" />}</>;
   if (items.length === 1) return <Button asChild variant="default" size="icon" className="relative bg-secondary">

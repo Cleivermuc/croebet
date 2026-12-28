@@ -4,6 +4,7 @@ export const createServerMatch = (input: CreateMatch) => realtimeRequest({type:"
 export const proposeServerRematch = (code: string, requestId: string) => realtimeRequest({type:"rematch",code,input:{requestId}},lobbySchema);
 export const confirmServerEntry = (code: string, input: {commandId:string;expectedVersion:number;entryAmount:number}) => realtimeRequest({type:"confirm-entry",code,input},lobbyActionResultSchema);
 export const suggestLobbyIdea = (code: string, name: string, commandId: string) => realtimeRequest({type:"suggest",code,input:{commandId,name}},lobbyActionResultSchema);
+export const reviewLobbyIdea = (code: string, name: string, accept: boolean, commandId: string) => realtimeRequest({type:"review-idea",code,input:{commandId,name,accept}},lobbyActionResultSchema);
 export const updateServerLobby = (code: string, input: UpdateLobby) => realtimeRequest({type:"update",code,input},lobbyActionResultSchema);
 export const kickServerPlayer = (code: string, input: KickMatch) => realtimeRequest({type:"kick",code,input},gameRoomSchema);
 export const changeLobby = (code: string, action: "join"|"leave"|"start"|"close", commandId: string, expectedVersion?: number) => realtimeRequest(action==="start"||action==="close"?{type:action,code,input:{commandId,expectedVersion:expectedVersion!}}:{type:action,code,input:{commandId}},lobbyActionResultSchema);

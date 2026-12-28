@@ -69,7 +69,6 @@ export function LobbyCreateDialog({
     const options = gameOptionsForPlayers(definition, settings, count);
     onChange(options, count, entry, { ...options, count });
   };
-  const applyIdea = (next: unknown) => onChange(gameOptionsSchema.parse(definition.options.parse(next)), capacity, entry, {});
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent aria-describedby={undefined} className="w-[min(28rem,calc(100%-2rem))]">
       <DialogTitle>{editing ? "Editar partida" : "Configurar sala"}</DialogTitle>
@@ -110,9 +109,18 @@ export function LobbyCreateDialog({
             };
             if (field.type === "list" && field.list) return <LobbyListField key={field.key} label={field.label} rules={field.list}
               items={Array.isArray(value) ? value : []} ideas={editing ? definition.ideas?.read(settings) ?? [] : []}
-              onChange={next => change(next)}
-              onAccept={name => applyIdea(definition.ideas!.accept(settings, name))}
-              onDismiss={name => applyIdea(definition.ideas!.dismiss(settings, name))} />;
+              disabled={busy}
+              onSave={(next, remainingIdeas) => {
+                const patch: Record<string, unknown> = {
+                  ...settings,
+                  ...field.reset,
+                  [field.key]: next,
+                  ...(editing && definition.ideas ? { ideas: remainingIdeas } : {}),
+                };
+                const options = gameOptionsSchema.parse(definition.options.parse(patch));
+                const count = Math.min(capacity, definition.maxPlayers(options));
+                onChange(options, count, entry, { ...field.reset, [field.key]: next, count });
+              }} />;
             if (field.presentation === "segmented") {
               return <fieldset key={field.key} className="min-w-0" aria-label={field.ariaLabel}>
                 <legend className="mb-2 text-sm font-semibold">{field.label}</legend>

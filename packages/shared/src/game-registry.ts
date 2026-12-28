@@ -22,7 +22,7 @@ export type SettingField = {
   reset?: Record<string,boolean>;
   /** Values that never change the number of seats stay out of the configuration search. */
   affectsSeats?: false;
-  list?: { item: z.ZodType<string>; min: number; max: number; length: number; addLabel: string };
+  list?: { item: z.ZodType<string>; min: number; max: number; length: number; addLabel: string; key?: (value: string) => string };
 };
 export type GameMedia = {
   /** Efeito padrão de movimento de carta (compra, troca, roubo). */
@@ -35,7 +35,7 @@ export type GameMedia = {
 export type GameDefinition = {
   casual?: { only?: boolean; botDifficulty?: boolean; chooseCapacity?: boolean };
   /** People in the lobby can propose an item for a `list` setting; the host decides. */
-  ideas?: { label: string; add: (options: unknown, name: string, by: string) => unknown; accept: (options: unknown, name: string) => unknown; dismiss: (options: unknown, name: string) => unknown; read: (options: unknown) => { name: string; by: string }[] };
+  ideas?: { label: string; add: (options: unknown, name: string, by: string) => unknown; accept: (options: unknown, name: string) => unknown; dismiss: (options: unknown, name: string) => unknown; read: (options: unknown) => { name: string; by: string }[]; full?: (options: unknown) => boolean };
   options: z.ZodType; action: z.ZodType; view: z.ZodType;
   defaults: Record<string,string|boolean|string[]>;
   developmentOnly: boolean; beta?: boolean; croins: boolean; replay: boolean; kickDuringPlay:boolean; media:GameMedia;
@@ -142,6 +142,7 @@ export const gameDefinitions = {
     ideas: {
       label: "Sugerir categoria",
       read: options => adedonhaOptionsSchema.parse(options).ideas,
+      full: options => adedonhaOptionsSchema.parse(options).categories.length >= adedonhaCategoryLimits.max,
       add: (options, name, by) => {
         const current = adedonhaOptionsSchema.parse(options), idea = adedonhaCategorySchema.parse(name);
         if ([...current.categories, ...current.ideas.map(item => item.name)].some(item => adedonhaKey(item) === adedonhaKey(idea))) return null;
@@ -164,7 +165,7 @@ export const gameDefinitions = {
       { key: "ratingSeconds", label: "Tempo para avaliar", description: "Por categoria.", type: "select", affectsSeats: false,
         choices: adedonhaRatingSeconds.map(value => ({ value, label: `${value} s`, shortLabel: `Avaliação ${value} s` })) },
       { key: "categories", label: "Categorias", type: "list", affectsSeats: false,
-        list: { item: adedonhaCategorySchema, ...adedonhaCategoryLimits, addLabel: "Nova categoria" } },
+        list: { item: adedonhaCategorySchema, ...adedonhaCategoryLimits, addLabel: "Nova categoria", key: adedonhaKey } },
     ],
   },
 } satisfies Record<string,GameDefinition>;

@@ -6,7 +6,7 @@ import { createDatabase } from "../../dist/db/client.js";
 import { tokenHash } from "../../dist/modules/auth/security.js";
 import { grantInitialBalance } from "../../dist/modules/economy/service.js";
 import { readWallet } from "../../dist/modules/wallet/service.js";
-import { advanceDeferredMatches, changeCasualSeat, commandMatch, createMatch, getRoomSync, lobbyAction, proposeRematch } from "../../dist/modules/matches/service.js";
+import { advanceDeferredMatches, changeCasualSeat, commandMatch, createMatch, getRoomSync, listPersonalMatches, lobbyAction, proposeRematch } from "../../dist/modules/matches/service.js";
 import { adedonhaDriver } from "../../dist/modules/games/adedonha/driver.js";
 import { readMatchReplay } from "../../dist/modules/admin/match-history.js";
 import { readRanking } from "../../dist/modules/rankings/service.js";
@@ -79,10 +79,14 @@ test("PostgreSQL Adedonha: sugestão da sala passa pelo host e não derruba o ac
   assert.deepEqual(await lobbyAction(pool, ...accounts[1], lobby.code, "suggest", idea), suggested);
   assert.equal(suggested.options.ideas[0].name, "Profissão");
   await assert.rejects(lobbyAction(pool, ...accounts[2], lobby.code, "suggest", { commandId: randomUUID(), name: "profissao" }), { code: "IDEA_UNAVAILABLE" });
-  const options = gameDefinitions.adedonha.ideas.accept(suggested.options, "Profissão");
-  const updated = await lobbyAction(pool, ...accounts[0], lobby.code, "update",
-    { commandId: randomUUID(), expectedVersion: suggested.version, capacity: 3, options, entryAmount: 5 });
+  assert.deepEqual((await listPersonalMatches(pool, accounts[0][0])).items.find(item => item.code === lobby.code)?.pendingIdeas?.map(item => item.name), ["Profissão"]);
+  assert.equal((await listPersonalMatches(pool, accounts[1][0])).items.find(item => item.code === lobby.code)?.pendingIdeas, undefined);
+  await assert.rejects(lobbyAction(pool, ...accounts[1], lobby.code, "review-idea", { commandId: randomUUID(), name: "Profissão", accept: true }), { code: "HOST_ONLY" });
+  const updated = await lobbyAction(pool, ...accounts[0], lobby.code, "review-idea",
+    { commandId: randomUUID(), name: "Profissão", accept: true });
   assert.deepEqual([updated.options.categories.at(-1), updated.options.ideas.length, updated.confirmedUserIds.length], ["Profissão", 0, 3]);
+  assert.equal((await listPersonalMatches(pool, accounts[0][0])).items.find(item => item.code === lobby.code)?.pendingIdeas, undefined);
+  await assert.rejects(lobbyAction(pool, ...accounts[0], lobby.code, "review-idea", { commandId: randomUUID(), name: "Profissão", accept: false }), { code: "IDEA_NOT_FOUND" });
 });
 
 test("PostgreSQL Adedonha: partida paga completa, comandos simultâneos, sigilo, prêmio, ranking e replay", async t => {

@@ -58,6 +58,8 @@ test("sugestões recusam repetidas, respeitam o limite e só entram quando o hos
   assert.equal(next.categories.includes("Profissão"), false);
   const accepted = ideas.accept(next, "Profissão");
   assert.equal(accepted.categories.at(-1), "Profissão");
+  assert.equal(ideas.full(accepted), false);
+  assert.equal(ideas.full({ ...accepted, categories: Array.from({ length: 12 }, (_, index) => `Cat ${index}`) }), true);
   assert.deepEqual(accepted.ideas, []);
   assert.deepEqual(ideas.dismiss(next, "Profissão").ideas, []);
   for (let index = 0; index < 11; index++) next = ideas.add(next, `Ideia ${index}`, "Caio");

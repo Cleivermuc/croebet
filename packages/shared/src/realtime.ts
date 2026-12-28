@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { confirmEntrySchema, createMatchSchema, proposeRematchSchema, invitePlayerSchema, kickMatchSchema, lobbyCommandSchema, lobbyIdeaSchema, lobbyInvitationsSchema, matchAbandonSchema, matchCodeSchema, gameCommandSchema, updateLobbySchema } from "./matches.js";
+import { confirmEntrySchema, createMatchSchema, proposeRematchSchema, invitePlayerSchema, kickMatchSchema, lobbyCommandSchema, lobbyIdeaSchema, lobbyInvitationsSchema, matchAbandonSchema, matchCodeSchema, gameCommandSchema, reviewLobbyIdeaSchema, updateLobbySchema } from "./matches.js";
 
 const code = { code: matchCodeSchema };
 export const matchSpectatorsSchema = z.object({ ...code, names: z.array(z.string()) }).strict();
@@ -9,6 +9,7 @@ export const realtimeRequestSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rematch"), ...code, input: proposeRematchSchema }).strict(),
   ...(["join", "leave", "keep-open"] as const).map(type => z.object({ type: z.literal(type), ...code, input: lobbyCommandSchema }).strict()),
   z.object({ type: z.literal("suggest"), ...code, input: lobbyIdeaSchema }).strict(),
+  z.object({ type: z.literal("review-idea"), ...code, input: reviewLobbyIdeaSchema }).strict(),
   z.object({ type: z.literal("confirm-entry"), ...code, input: confirmEntrySchema }).strict(),
   ...(["start", "close"] as const).map(type => z.object({ type: z.literal(type), ...code, input: matchAbandonSchema }).strict()),
   z.object({ type: z.literal("update"), ...code, input: updateLobbySchema }).strict(),
