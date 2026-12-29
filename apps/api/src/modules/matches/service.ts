@@ -206,6 +206,7 @@ export async function matchTransaction<T>(pool: Pool, actor: string, sessionHash
   } catch(error) {
     await client.query("rollback");
     if(error instanceof Error && "constraint" in error && error.constraint==="match_open_lobby_owner_game")throw new MatchError("LOBBY_EXISTS",409,"Você já tem uma sala aberta.");
+    if(error instanceof Error && "constraint" in error && error.constraint==="match_active_rematch_source")throw new MatchError("REMATCH_CONFLICT",409,"Outra revanche já está ativa para esta partida. Tente novamente.");
     if(error instanceof Error && error.message==="ILLEGAL_ACTION") throw new MatchError("ILLEGAL_ACTION",409,"Esta ação não está disponível agora.");
     if(error instanceof MatchEconomyError)throw new MatchError(error.code,409,error.message);
     if(error instanceof WalletError)throw new MatchError(error.code,409,"Não foi possível movimentar os Croins. Confira o saldo e tente novamente.");
@@ -392,9 +393,9 @@ export async function getFinishedMatchReplay(pool: Pool, actor: string | null, c
   return readMatchReplay(pool, row.game_id, row.id, offset, limit);
 }
 export async function createMatch(pool: Pool, actor: string, sessionHash: string, input: CreateMatch) {
-  return createLobby(pool, actor, sessionHash, createMatchSchema.parse({
+  return lobbySchema.parse(await createLobby(pool, actor, sessionHash, createMatchSchema.parse({
     ...input, development: input.development === undefined ? false : input.development,
-  }));
+  })));
 }
 
 export function proposeRematch(pool: Pool, actor: string, sessionHash: string, code: string, requestId: string) {
@@ -408,16 +409,50 @@ function validateNewRoomOrigin(game: GameId, development: boolean | undefined) {
   return definition;
 }
 
-function createLobby(pool: Pool, actor: string, sessionHash: string, request: CreateMatch | { requestId: string; sourceCode: string }) {
+async function joinLobbySeat(client: PoolClient, row: Row, people: MatchParticipant[], actor: string, confirmEntry = true) {
+  if (row.development && row.only_bots)
+    throw new MatchError("TEST_BOTS_ONLY", 403, "Esta partida é apenas de bots.");
+  const enabled = await client.query("select 1 from games where id=$1 and enabled=true for share", [row.game_id]);
+  if (!enabled.rows[0]) throw new MatchError("NOT_FOUND", 404, "Jogo indisponível.");
+  if (!people.some(person => person.userId === actor)) {
+    const occupied = people.length + (row.bots ?? 0) + (await reservations(client, row.id)).filter(p => p.userId !== actor).length;
+    if (occupied >= row.capacity) throw new MatchError("LOBBY_FULL", 409, "Esta sala está lotada.");
+    await checkLobbyCapacity(client, row.game_slug, occupied + 1);
+    const seat = Array.from({ length: row.capacity }, (_, i) => i).find(index => !people.some(person => person.seat === index))!;
+    await client.query("insert into game_match_players(match_id,seat,user_id,controller_id,name,kind,confirmed_entry_amount,joined_at) select $1,$2,id,id,username,'user',nullif($4::bigint,0),clock_timestamp() from users where id=$3", [row.id, seat, actor, confirmEntry ? row.entry_amount : "0"]);
+    row.version++;
+  }
+  await client.query("delete from game_match_invitations where match_id=$1 and recipient_id=$2", [row.id, actor]);
+}
+
+function createLobby(pool: Pool, actor: string, sessionHash: string, request: CreateMatch | { requestId: string; sourceCode: string }): Promise<GameRoom> {
   return matchTransaction(pool,actor,sessionHash,async(client,username)=>{
+    const isRematch = "sourceCode" in request;
     const payloadHash=hash(request);
-    const previous=await client.query("select creation_hash,creation_response from game_matches where created_by=$1 and creation_request_id=$2",[actor,request.requestId]);
+    let creationRequestId = request.requestId;
+    const previous=await client.query<Row & { creation_hash: string; creation_response: Record<string, unknown>; expired: boolean }>(
+      "select *,(not development and lobby_expires_at<=clock_timestamp()) as expired from game_matches where created_by=$1 and creation_request_id=$2",
+      [actor,request.requestId],
+    );
     if(previous.rows[0]) {
-      if(previous.rows[0].creation_hash!==payloadHash) throw new MatchError("IDEMPOTENCY_CONFLICT",409,"Este pedido já foi usado com outra configuração.");
-      const lobby = lobbySchema.parse(readLobbyReceipt(previous.rows[0].creation_response));
-      if (lobby.development) await requireGameTester(client,actor);
-      const hat = await readEquippedHat(client, actor);
-      return { ...lobby, participants: lobby.participants.map(person => person.userId === actor ? { ...person, ...hat } : person) };
+      const prev=previous.rows[0];
+      if(prev.creation_hash!==payloadHash) throw new MatchError("IDEMPOTENCY_CONFLICT",409,"Este pedido já foi usado com outra configuração.");
+      if(!isRematch || (prev.status==="lobby" && !prev.expired)) {
+        const lobby = lobbySchema.parse(readLobbyReceipt(prev.creation_response));
+        if (lobby.development) await requireGameTester(client,actor);
+        const hat = await readEquippedHat(client, actor);
+        return { ...lobby, participants: lobby.participants.map(person => person.userId === actor ? { ...person, ...hat } : person) };
+      }
+      if(prev.status==="playing") {
+        await authorizeRoomAccess(client, prev, actor);
+        const existingPeople=(await participants(client,[prev.id])).get(prev.id) ?? [];
+        const existingDriver=resolveDriver(prev);
+        const member=existingPeople.find(person=>person.userId===actor);
+        const seat=member && prev.state!==null && existingDriver.human(prev.state,member.seat) ? member.seat : null;
+        return roomView(client, prev, existingPeople, seat);
+      }
+      // A previously created rematch that was cancelled, finished or expired must not block a new request.
+      creationRequestId = randomUUID();
     }
 
     let input: CreateMatch;
@@ -431,6 +466,39 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
       if (!source || continuousMatchGames.includes(source.game_slug) || source.game_slug === "spyfall")
         throw new MatchError("REMATCH_UNAVAILABLE", 409, "A revanche exige uma partida concluída.");
       await authorizeRoomAccess(client, source, actor);
+      const activeRematch = await client.query<Row & { expired: boolean }>(
+        `select *,(not development and lobby_expires_at<=clock_timestamp()) as expired
+         from game_matches
+         where rematch_source_id=$1 and status in ('lobby','playing')
+         for update`,
+        [source.id],
+      );
+      let existing: (Row & { expired: boolean }) | undefined = activeRematch.rows[0];
+      if (existing && existing.status === "lobby" && existing.expired) {
+        await client.query(
+          "update game_matches set status='abandoned',lobby_closed_reason='expired',version=version+1,updated_at=clock_timestamp() where id=$1",
+          [existing.id],
+        );
+        await clearClosedLobby(client, existing.id);
+        existing = undefined;
+      }
+      if (existing) {
+        await authorizeRoomAccess(client, existing, actor);
+        const existingPeople = (await participants(client, [existing.id])).get(existing.id) ?? [];
+        if (existing.status === "playing") {
+          const existingDriver = resolveDriver(existing);
+          const member = existingPeople.find(person => person.userId === actor);
+          const seat = member && existing.state !== null && existingDriver.human(existing.state, member.seat) ? member.seat : null;
+          return roomView(client, existing, existingPeople, seat);
+        }
+        if (!existingPeople.some(person => person.userId === actor)) {
+          await joinLobbySeat(client, existing, existingPeople, actor, BigInt(existing.entry_amount) === BigInt(source.entry_amount));
+          await client.query("update game_matches set version=$2,updated_at=clock_timestamp() where id=$1", [existing.id, existing.version]);
+          const updatedPeople = (await participants(client, [existing.id])).get(existing.id) ?? [];
+          return roomView(client, existing, updatedPeople);
+        }
+        return roomView(client, existing, existingPeople);
+      }
       const played = await client.query("select 1 from game_match_players where match_id=$1 and user_id=$2", [source.id, actor]);
       const driver = resolveDriver(source);
       const playerCount = driver.project(driver.parse(source.state)).players.length;
@@ -439,7 +507,7 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
         throw new MatchError("PLAYER_ONLY", 403, "A mesa jogou com o máximo de jogadores. Somente quem participou pode propor a revanche.");
       const supportsTestBots = getGameDefinition(source.game_slug)?.bots !== false;
       input = createMatchSchema.parse({
-        requestId: request.requestId, game: source.game_slug, capacity, options: source.options,
+        requestId: creationRequestId, game: source.game_slug, capacity, options: source.options,
         entryAmount: Number(source.entry_amount), development: source.development, ...(source.casual ? { casual: true } : {}),
         bots: supportsTestBots ? source.bots : 0,
       });
@@ -471,7 +539,7 @@ function createLobby(pool: Pool, actor: string, sessionHash: string, request: Cr
     const account=await client.query("select display_name,avatar_key from users where id=$1",[actor]);
     const host={ userId:actor,username,displayName:account.rows[0].display_name,avatarUrl:avatarUrl(account.rows[0].avatar_key),seat:0 };
     const response=lobbySchema.parse({ development:input.development,...(beta ? { beta: true } : {}),...(input.casual ? { casual: true } : {}),bots:input.bots,onlyBots:input.onlyBots, confirmedUserIds:input.entryAmount>0?[actor]:[],entryAmount:input.entryAmount ?? 0,id,code,game:input.game,rulesVersion:driver.rulesVersion,version:1,status:"lobby",state:null,hostId:actor,capacity:input.capacity,options:input.options,participants:input.onlyBots?[]:[host] });
-    await client.query(`insert into game_matches(id,code,game_id,game_slug,owner_id,created_by,rules_version,version,status,state,capacity,options,creation_request_id,creation_hash,creation_response,entry_amount,development,bots,only_bots,beta,casual,rematch_source_id) values($1,$2,$3,$4,$5,$5,$6,1,'lobby',null,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,[id,code,catalog.rows[0].id,input.game,actor,driver.rulesVersion,input.capacity,JSON.stringify(input.options),input.requestId,payloadHash,JSON.stringify(response),input.entryAmount ?? 0,input.development,input.bots,input.onlyBots,beta,!!input.casual,input.game === "adedonha" ? source?.id ?? null : null]);
+    await client.query(`insert into game_matches(id,code,game_id,game_slug,owner_id,created_by,rules_version,version,status,state,capacity,options,creation_request_id,creation_hash,creation_response,entry_amount,development,bots,only_bots,beta,casual,rematch_source_id) values($1,$2,$3,$4,$5,$5,$6,1,'lobby',null,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,[id,code,catalog.rows[0].id,input.game,actor,driver.rulesVersion,input.capacity,JSON.stringify(input.options),creationRequestId,payloadHash,JSON.stringify(response),input.entryAmount ?? 0,input.development,input.bots,input.onlyBots,beta,!!input.casual,source?.id ?? null]);
     if(input.onlyBots)await client.query("select pg_notify('croebet_matches',$1)",[JSON.stringify({kind:"account",userId:actor})]);
     if(!input.onlyBots)await client.query("insert into game_match_players(match_id,seat,user_id,controller_id,name,kind) values($1,0,$2,$2,$3,'user')",[id,actor,username]);
     if (source && !input.onlyBots) {
@@ -607,18 +675,7 @@ export async function lobbyAction(pool: Pool, actor: string, sessionHash: string
       const renewed=await client.query<{lobby_expires_at:Date}>("update game_matches set lobby_expires_at=clock_timestamp()+interval '32 minutes' where id=$1 returning lobby_expires_at",[row.id]);
       row.lobby_expires_at=renewed.rows[0].lobby_expires_at; row.version++;
     } else if(kind==="join") {
-      if(row.development && row.only_bots)throw new MatchError("TEST_BOTS_ONLY",403,"Esta partida é apenas de bots.");
-      const enabled=await client.query("select 1 from games where id=$1 and enabled=true for share",[row.game_id]);
-      if(!enabled.rows[0]) throw new MatchError("NOT_FOUND",404,"Jogo indisponível.");
-      if(!member) {
-        const occupied=people.length+(row.bots ?? 0)+(await reservations(client,row.id)).filter(p=>p.userId!==actor).length;
-        if(occupied>=row.capacity) throw new MatchError("LOBBY_FULL",409,"Esta sala está lotada.");
-        await checkLobbyCapacity(client,row.game_slug,occupied+1);
-        const seat=Array.from({length:row.capacity},(_,i)=>i).find(index=>!people.some(person=>person.seat===index))!;
-        await client.query("insert into game_match_players(match_id,seat,user_id,controller_id,name,kind,confirmed_entry_amount,joined_at) select $1,$2,id,id,username,'user',nullif($4::bigint,0),clock_timestamp() from users where id=$3",[row.id,seat,actor,row.entry_amount]);
-        row.version++;
-      }
-      await client.query("delete from game_match_invitations where match_id=$1 and recipient_id=$2",[row.id,actor]);
+      await joinLobbySeat(client,row,people,actor);
     } else if(kind==="confirm-entry") {
       if(!member)throw new MatchError("NOT_A_PARTICIPANT",403,"Entre na sala para confirmar a entrada.");
       if(row.version!==input.expectedVersion || Number(row.entry_amount)!==input.entryAmount || !input.entryAmount)throw new MatchError("VERSION_CONFLICT",409,"O valor ou a sala mudou. Confira e confirme novamente.");

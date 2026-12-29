@@ -1,7 +1,7 @@
 import { lobbySchema,lobbyActionResultSchema,gameRoomSchema,gameMatchResultSchema, type GameCommand, type CreateMatch,type UpdateLobby,type KickMatch } from "@croebet/shared";
 import { realtimeRequest } from "./realtime";
 export const createServerMatch = (input: CreateMatch) => realtimeRequest({type:"create",input},lobbySchema);
-export const proposeServerRematch = (code: string, requestId: string) => realtimeRequest({type:"rematch",code,input:{requestId}},lobbySchema);
+export const proposeServerRematch = (code: string, requestId: string) => realtimeRequest({type:"rematch",code,input:{requestId}},gameRoomSchema);
 export const confirmServerEntry = (code: string, input: {commandId:string;expectedVersion:number;entryAmount:number}) => realtimeRequest({type:"confirm-entry",code,input},lobbyActionResultSchema);
 export const suggestLobbyIdea = (code: string, name: string, commandId: string) => realtimeRequest({type:"suggest",code,input:{commandId,name}},lobbyActionResultSchema);
 export const reviewLobbyIdea = (code: string, name: string, accept: boolean, commandId: string) => realtimeRequest({type:"review-idea",code,input:{commandId,name,accept}},lobbyActionResultSchema);

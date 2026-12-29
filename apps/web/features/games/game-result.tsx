@@ -103,22 +103,21 @@ export function GameResultActions({ match, leaving, onBackToLobby, onReplay, rep
 }) {
   const router = useRouter();
   const { userId, permissions } = useSession();
-  const request = useRef<{ code: string; id: string; pending: boolean } | null>(null);
+  const pendingRef = useRef(false);
   const [rematchLoading, setRematchLoading] = useState(false);
   const played = match?.participants.some(player => player.userId === userId) ?? false;
   const full = match && rematchCapacity(match.game, match.options, match.capacity, match.state.players.length, played) === null;
   const canRematch = userId && match?.status === "finished" && !full && (!match.development || (getGameDefinition(match.game)?.developmentOnly && permissions.canTestGames));
 
   async function propose(code: string) {
-    if (request.current?.pending) return;
-    const id = request.current?.code === code ? request.current.id : randomUUID();
-    request.current = { code, id, pending: true };
+    if (pendingRef.current) return;
+    pendingRef.current = true;
     setRematchLoading(true);
     try {
-      const lobby = await proposeServerRematch(code, id);
-      router.push(gameUrl(lobby.game, { code: lobby.code }), { scroll: false });
+      const room = await proposeServerRematch(code, randomUUID());
+      router.push(gameUrl(room.game, { code: room.code }), { scroll: false });
     } catch (error) {
-      request.current.pending = false;
+      pendingRef.current = false;
       setRematchLoading(false);
       toast.error(error instanceof Error ? error.message : "Não foi possível propor a revanche.");
     }

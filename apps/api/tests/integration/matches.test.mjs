@@ -851,6 +851,7 @@ test("PostgreSQL: prêmio autoritativo, pote vazio, revanche e arquivo financeir
  assert.equal(spectatorLobby.capacity,match.capacity);
  assert.deepEqual(spectatorLobby.participants.map(player=>player.userId),[actors[2]]);
  assert.deepEqual(new Set(spectatorLobby.pendingInvitations.map(invitation=>invitation.userId)),new Set(actors.slice(0,2)));
+ assert.equal((await lobby(spectatorLobby.code,2,"close",{expectedVersion:spectatorLobby.version})).status,"closed");
  const publicReplay=await getFinishedMatchReplay(pool,null,room.code,0,2);
  assert.equal(publicReplay.match.id,room.id);
  assert.equal(publicReplay.frames.length,2);
@@ -873,7 +874,9 @@ test("PostgreSQL: prêmio autoritativo, pote vazio, revanche e arquivo financeir
  assert.deepEqual(rematch.participants.map(player=>player.userId),[actors[1]]);
  assert.deepEqual(rematch.pendingInvitations.map(invitation=>invitation.userId),[actors[0]]);
  assert.deepEqual((await getMatch(pool,actors[1],rematch.code)).pendingInvitations,rematch.pendingInvitations);
- await assert.rejects(propose(1), {code:"LOBBY_EXISTS"});
+ const reusedByHost=await propose(1);
+ assert.equal(reusedByHost.id,rematch.id);
+ assert.equal(reusedByHost.participants.length,1);
  await lobby(rematch.code,0,"join");
  assert.deepEqual((await getMatch(pool,actors[1],rematch.code)).pendingInvitations,[]);
  assert.deepEqual(await balances(),originalBalances);
@@ -882,6 +885,135 @@ test("PostgreSQL: prêmio autoritativo, pote vazio, revanche e arquivo financeir
  await pool.query("delete from game_matches where id=$1",[room.id]);
  const archived=(await readGameHistory(pool,gameId,{offset:0,limit:20,q:room.code,status:'finished'})).items[0];
  assert.equal(archived.entryAmount,5);assert.deepEqual(archived.payouts,match.payouts);
+});
+
+test("PostgreSQL: revanche compartilhada é única enquanto ativa, reutiliza sala, respeita jogo em andamento e libera após cancelamento, expiração e fim", async t => {
+ const {pool,actors,sessions,createFor,lobby}=await environment(t);
+ const finishFlip7=async(code,id)=>{
+  let match=await getMatch(pool,actors[0],code);
+  for(let step=0;match.status==="playing" && step<2000;step++){
+   const state=(await pool.query("select state from game_matches where id=$1",[id])).rows[0].state;
+   const seat=state.bonusChoice ?? state.pending?.source ?? state.turn;
+   const actorIndex=actors.indexOf(match.participants.find(p=>p.seat===seat).userId);
+   match=(await commandMatch(pool,actors[actorIndex],sessions[actorIndex],code,{commandId:randomUUID(),expectedVersion:match.version,action:botAction(state)})).match;
+  }
+  assert.equal(match.status,"finished");
+  return match;
+ };
+ const sourceA=await createFor(0,2);
+ const joinedA=await lobby(sourceA.code,1,"join");
+ await lobby(sourceA.code,0,"start",{expectedVersion:joinedA.version});
+ await finishFlip7(sourceA.code,sourceA.id);
+
+ // Simultaneous rematch requests from two participants create a single shared room.
+ const staleReqA=randomUUID();
+ const [first,second]=await Promise.all([
+  proposeRematch(pool,actors[0],sessions[0],sourceA.code,staleReqA),
+  proposeRematch(pool,actors[1],sessions[1],sourceA.code,randomUUID()),
+ ]);
+ assert.equal(first.id,second.id);
+ assert.equal(first.code,second.code);
+ assert.equal(first.status,"lobby");
+ assert.equal((await pool.query("select count(*)::int n from game_matches where rematch_source_id=$1 and status in ('lobby','playing')",[sourceA.id])).rows[0].n,1);
+
+ // Both players are in the room once; subsequent calls reuse it without duplication.
+ const current=await getMatch(pool,actors[0],first.code);
+ assert.equal(current.participants.length,2);
+ assert.deepEqual(new Set(current.participants.map(p=>p.userId)),new Set([actors[0],actors[1]]));
+ const repeat=await proposeRematch(pool,actors[0],sessions[0],sourceA.code,randomUUID());
+ assert.equal(repeat.id,first.id);
+ assert.equal(repeat.participants.length,2);
+
+ // Capacity rule is preserved when a spectator tries to join a full rematch lobby.
+ await assert.rejects(proposeRematch(pool,actors[2],sessions[2],sourceA.code,randomUUID()),{code:"LOBBY_FULL"});
+
+ // Database partial unique index blocks duplicate active rematches directly.
+ await assert.rejects(pool.query(
+  `insert into game_matches(code,game_id,game_slug,owner_id,created_by,capacity,options,rules_version,version,status,creation_request_id,creation_hash,creation_response,rematch_source_id)
+   select $2,game_id,game_slug,$3,$3,capacity,options,rules_version,1,'lobby',$4,creation_hash,creation_response,rematch_source_id
+   from game_matches where id=$1`,
+  [first.id,randomBytes(6).toString("hex").toUpperCase(),actors[2],randomUUID()],
+ ),{code:"23505",constraint:"match_active_rematch_source"});
+
+ // Different original matches have independent rematches.
+ const sourceB=await createFor(2,2);
+ const joinedB=await lobby(sourceB.code,3,"join");
+ await lobby(sourceB.code,2,"start",{expectedVersion:joinedB.version});
+ await finishFlip7(sourceB.code,sourceB.id);
+ const rematchB=await proposeRematch(pool,actors[2],sessions[2],sourceB.code,randomUUID());
+ assert.notEqual(rematchB.id,first.id);
+
+ // Cancelling a rematch allows creating a new one, even from a stale requestId or open tab.
+ const hostIndex=actors.indexOf(current.hostId);
+ const closeResult=await lobby(current.code,hostIndex,"close",{expectedVersion:current.version});
+ assert.equal(closeResult.status,"closed");
+ const [afterCancel1,afterCancel2]=await Promise.all([
+  proposeRematch(pool,actors[0],sessions[0],sourceA.code,staleReqA),
+  proposeRematch(pool,actors[1],sessions[1],sourceA.code,randomUUID()),
+ ]);
+ assert.notEqual(afterCancel1.id,first.id);
+ assert.equal(afterCancel1.id,afterCancel2.id);
+ assert.equal(afterCancel1.code,afterCancel2.code);
+ assert.equal(afterCancel1.status,"lobby");
+
+ // Expired rematch lobby is closed atomically and replaced on the next request.
+ await pool.query("update game_matches set lobby_expires_at=clock_timestamp()-interval '1 second' where id=$1",[afterCancel1.id]);
+ const afterExpire=await proposeRematch(pool,actors[1],sessions[1],sourceA.code,randomUUID());
+ assert.notEqual(afterExpire.id,afterCancel1.id);
+ assert.equal((await pool.query("select status,lobby_closed_reason from game_matches where id=$1",[afterCancel1.id])).rows[0].lobby_closed_reason,"expired");
+
+ // While a rematch is playing, proposing rematch on the original returns it without adding outsiders.
+ const expireHost=actors.indexOf(afterExpire.hostId);
+ const expireOther=expireHost===0?1:0;
+ const ready=await lobby(afterExpire.code,expireOther,"join");
+ await pool.query("insert into match_presence(id,match_id,user_id,expires_at) values($1,$2,$3,now()+interval '1 hour')",[randomUUID(),afterExpire.id,afterExpire.hostId]);
+ const started=await lobby(afterExpire.code,expireHost,"start",{expectedVersion:ready.version});
+ assert.equal(started.status,"playing");
+ const spectatorView=await proposeRematch(pool,actors[2],sessions[2],sourceA.code,randomUUID());
+ assert.equal(spectatorView.id,afterExpire.id);
+ assert.equal(spectatorView.status,"playing");
+ assert.equal(spectatorView.participants.some(p=>p.userId===actors[2]),false);
+
+ // Finishing a rematch allows creating a new rematch for the original match.
+ await finishFlip7(afterExpire.code,afterExpire.id);
+ const afterFinish=await proposeRematch(pool,actors[0],sessions[0],sourceA.code,randomUUID());
+ assert.notEqual(afterFinish.id,afterExpire.id);
+ assert.equal(afterFinish.status,"lobby");
+ assert.equal((await pool.query("select count(*)::int n from game_matches where rematch_source_id=$1",[sourceA.id])).rows[0].n,4);
+
+ // Cancelling a rematch concurrently with a rematch request leaves a single consistent state.
+ const finishHost=actors.indexOf(afterFinish.hostId);
+ const finishOther=finishHost===0?1:0;
+ const [cancelRace,proposeRace]=await Promise.allSettled([
+  lobby(afterFinish.code,finishHost,"close",{expectedVersion:afterFinish.version}),
+  proposeRematch(pool,actors[finishOther],sessions[finishOther],sourceA.code,randomUUID()),
+ ]);
+ assert.equal(proposeRace.status,"fulfilled");
+ if(cancelRace.status==="fulfilled"){
+  assert.equal(cancelRace.value.status,"closed");
+  assert.notEqual(proposeRace.value.id,afterFinish.id);
+ }else{
+  assert.equal(cancelRace.reason.code,"VERSION_CONFLICT");
+  assert.equal(proposeRace.value.id,afterFinish.id);
+ }
+ assert.equal((await pool.query("select count(*)::int n from game_matches where rematch_source_id=$1 and status in ('lobby','playing')",[sourceA.id])).rows[0].n,1);
+
+ // Close the remaining open lobby so actor 0 can open another Flip 7 match.
+ const remainingRoom=await getMatch(pool,actors[0],proposeRace.value.code);
+ const remainingHost=actors.indexOf(remainingRoom.hostId);
+ await lobby(remainingRoom.code,remainingHost,"close",{expectedVersion:remainingRoom.version});
+
+ // If the host raises the entry fee inside a rematch lobby, a new joiner must confirm manually.
+ const raisedSource=await createFor(0,2);
+ const joinedRaised=await lobby(raisedSource.code,1,"join");
+ const startedRaised=await lobby(raisedSource.code,0,"start",{expectedVersion:joinedRaised.version});
+ assert.equal(startedRaised.status,"playing");
+ await finishFlip7(raisedSource.code,raisedSource.id);
+ const paidRematch=await proposeRematch(pool,actors[0],sessions[0],raisedSource.code,randomUUID());
+ await pool.query("update game_matches set entry_amount=10 where id=$1",[paidRematch.id]);
+ const manualJoin=await proposeRematch(pool,actors[1],sessions[1],raisedSource.code,randomUUID());
+ assert.equal(manualJoin.id,paidRematch.id);
+ assert.equal(manualJoin.confirmedUserIds.includes(actors[1]),false);
 });
 
 test("PostgreSQL: falha após prêmio reverte ledger e arquivo; retry concorrente rateia sobra uma única vez",async t=>{

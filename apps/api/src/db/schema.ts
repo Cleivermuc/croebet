@@ -205,6 +205,7 @@ export const gameMatches = pgTable("game_matches", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(), updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, table => [foreignKey({ columns: [table.rematchSourceId], foreignColumns: [table.id], name: "match_rematch_source_fk" }).onDelete("set null"),
   index("match_rematch_source").on(table.rematchSourceId).where(sql`${table.rematchSourceId} is not null`),
+  uniqueIndex("match_active_rematch_source").on(table.rematchSourceId).where(sql`${table.rematchSourceId} is not null and ${table.status} in ('lobby','playing')`),
   foreignKey({ columns: [table.continuousRoomId], foreignColumns: [table.id], name: "match_continuous_room_fk" }).onDelete("cascade"),
   index("match_continuous_history").on(table.continuousRoomId, table.createdAt).where(sql`${table.continuousRoomId} is not null`),
   uniqueIndex("match_continuous_playing").on(table.continuousRoomId).where(sql`${table.continuousRoomId} is not null and ${table.status} = 'playing'`),
