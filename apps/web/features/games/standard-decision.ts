@@ -1,4 +1,4 @@
-import { socialViewSchema } from "@croebet/shared";
+import { cachetaViewSchema, socialViewSchema } from "@croebet/shared";
 import { hexislandViewSchema } from "@croebet/shared/hexisland";
 
 /** Shared decision rule for games with private, server-confirmed actions. */
@@ -14,6 +14,11 @@ type DecisionView = {
 
 export function standardDecision(state: unknown, viewerSeat?: number): { seat: number; key: string } | null {
   if (!state || typeof state !== "object") return null;
+  if ("game" in state && state.game === "cacheta") {
+    const parsed=cachetaViewSchema.safeParse(state);
+    if(!parsed.success || parsed.data.phase!=="draw" || !parsed.data.hand.length)return null;
+    return {seat:parsed.data.turn,key:String(parsed.data.step)};
+  }
   if ("game" in state && state.game === "hexisland") {
     const parsed = hexislandViewSchema.safeParse(state);
     return parsed.success ? parsed.data.decision : null;

@@ -271,7 +271,7 @@ Admin pode remover mensagens ou silenciar por 10 minutos, uma hora ou 24 horas e
 
 ## Base compartilhada dos jogos
 
-Os jogos são módulos revisados no repositório. O registro público em `packages/shared/src/game-registry.ts` declara configurações, limites e capacidades; `modules/games/registry.ts` liga cada identificador ao seu driver na API. Flip 7, Love Letter, Solo, Codenames e os jogos sociais usam o mesmo executor, autorização, recibos, locks, persistência e transporte. O catálogo administrativo não instala código: um cadastro sem módulo registrado continua em desenvolvimento.
+Os jogos são módulos revisados no repositório. O registro público em `packages/shared/src/game-registry.ts` declara configurações, limites e capacidades; `modules/games/registry.ts` liga cada identificador ao seu driver na API. Flip 7, Love Letter, Solo, [Cacheta](cacheta.md), Codenames e os jogos sociais usam o mesmo executor, autorização, recibos, locks, persistência e transporte. O catálogo administrativo não instala código: um cadastro sem módulo registrado continua em desenvolvimento.
 
 | Responsabilidade | Contrato e limites |
 | --- | --- |

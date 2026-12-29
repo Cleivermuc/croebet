@@ -4,6 +4,7 @@ import { hexislandActionSchema, hexislandOptionsSchema, hexislandViewSchema } fr
 import type { Action } from "./hexisland/actions.js";
 import { coupOptionsSchema, coupReactionSecondsSchema, socialActionSchema, socialOptionsSchema, socialSettings, socialViewSchema, type SocialId } from "./sala-social.js";
 import { flip7OptionsSchema, flip7ActionSchema, flip7EventActionSchema, flip7ViewSchema } from "./flip7.js";
+import { cachetaOptionsSchema, cachetaActionSchema, cachetaViewSchema, cachetaDefaults } from "./cacheta.js";
 import { soloOptionsSchema, soloActionSchema, soloViewSchema } from "./solo.js";
 import { loveOptionsSchema, loveActionSchema, loveViewSchema } from "./love-letter.js";
 import { adedonhaActionSchema, adedonhaCategoryLimits, adedonhaCategorySchema, adedonhaAnswerSeconds, adedonhaKey, adedonhaMinPlayers, adedonhaOptionsSchema, adedonhaRatingSeconds, adedonhaRounds, adedonhaViewSchema } from "./adedonha.js";
@@ -79,6 +80,31 @@ export const gameDefinitions = {
     defaults:{mode:"classic",brutal:false},casual:{chooseCapacity:true},developmentOnly:false,croins:true,replay:true,kickDuringPlay:false,media:{card:true,turn:true},
     minPlayers:2,maxPlayers:(options:unknown)=>loveOptionsSchema.parse(options).mode==="classic"?4:6,
     settings:[{key:"mode",label:"Modo",ariaLabel:"Modo do Love Letter",type:"select",choices:[{value:"classic",label:"Clássico"},{value:"modern",label:"Moderno"}]}],
+  },
+  cacheta: {
+    options:cachetaOptionsSchema,action:cachetaActionSchema,view:cachetaViewSchema,defaults:cachetaDefaults,
+    developmentOnly:false,beta:true,croins:false,ranked:false,replay:true,kickDuringPlay:false,
+    media:{card:true,turn:true},minPlayers:2,maxPlayers:()=>5,
+    settings:[
+      {key:"lives",label:"Vidas",type:"select",choices:["5","7","10"].map(value=>({value,label:value}))},
+      {key:"wild",label:"Curinga",type:"select",choices:[{value:"suit",label:"Mesmo naipe"},{value:"color",label:"Mesma cor"},{value:"none",label:"Sem curinga"}]},
+      {key:"ace",label:"Ás",type:"select",choices:[{value:"both",label:"Baixo e alto"},{value:"low",label:"Só baixo"},{value:"high",label:"Só alto"}]},
+      {key:"timer",label:"Tempo por ação",type:"select",choices:["30","60","90"].map(value=>({value,label:value+" s"}))},
+      {key:"announce",label:"Na boa",type:"select",choices:[{value:"free",label:"Pode blefar"},{value:"honest",label:"Sem blefe"},{value:"off",label:"Desativada"}]},
+      {key:"reset",label:"Remover na boa",type:"select",choices:[{value:"draw",label:"Na compra"},{value:"discard",label:"No descarte"},{value:"round",label:"Na nova rodada"}]},
+      {key:"claim",label:"Furar fila",type:"select",choices:[{value:"off",label:"Desativado"},{value:"announced",label:"Só na boa"},{value:"all",label:"Todos"}]},
+      {key:"seconds",label:"Janela para furar",type:"select",choices:["2","4","6"].map(value=>({value,label:value+" s"}))},
+      {key:"priority",label:"Disputa do descarte",type:"select",choices:[{value:"ten",label:"10 vence 9"},{value:"seat",label:"Ordem da mesa"},{value:"tie",label:"Empate sem perda"}]},
+      {key:"first",label:"Primeiro a jogar",type:"select",choices:[{value:"right",label:"À direita"},{value:"left",label:"À esquerda"}]},
+      {key:"direction",label:"Sentido",type:"select",choices:[{value:"cw",label:"Horário"},{value:"ccw",label:"Anti-horário"}]},
+      {key:"finish",label:"Batida",type:"select",choices:[{value:"both",label:"9 ou 10"},{value:"nine",label:"Só 9"},{value:"ten",label:"Só 10"}]},
+      {key:"ponta",label:"Exigir ponta para bater com 10",type:"switch"},
+      {key:"natural",label:"Permitir curinga como carta natural",type:"switch"},
+      {key:"fourthSuit",label:"Permitir quarto naipe na trinca",type:"switch"},
+      {key:"takeVira",label:"Comprar a vira na primeira vez",type:"switch"},
+      {key:"takeDiscard",label:"Comprar do descarte",type:"switch"},
+      {key:"recycle",label:"Reciclar o descarte",type:"switch"},
+    ],
   },
   solo: {
     options:soloOptionsSchema,action:soloActionSchema,view:soloViewSchema,
@@ -171,12 +197,12 @@ export const gameDefinitions = {
 } satisfies Record<string,GameDefinition>;
 export const gameIdSchema=z.enum(Object.keys(gameDefinitions) as [keyof typeof gameDefinitions,...(keyof typeof gameDefinitions)[]]);
 export type GameId=z.infer<typeof gameIdSchema>;
-export const gameOptionsSchema=z.union([adedonhaOptionsSchema,skullOptionsSchema,flip7OptionsSchema,loveOptionsSchema,soloOptionsSchema,socialOptionsSchema,coupOptionsSchema,codenamesOptionsSchema,spyfallTableOptionsSchema,hexislandOptionsSchema]);
-export const gameActionSchema=z.union([adedonhaActionSchema,flip7ActionSchema,loveActionSchema,soloActionSchema,socialActionSchema,codenamesActionSchema,spyfallTableActionSchema,hexislandActionSchema]);
+export const gameOptionsSchema=z.union([cachetaOptionsSchema,adedonhaOptionsSchema,skullOptionsSchema,flip7OptionsSchema,loveOptionsSchema,soloOptionsSchema,socialOptionsSchema,coupOptionsSchema,codenamesOptionsSchema,spyfallTableOptionsSchema,hexislandOptionsSchema]);
+export const gameActionSchema=z.union([cachetaActionSchema,adedonhaActionSchema,flip7ActionSchema,loveActionSchema,soloActionSchema,socialActionSchema,codenamesActionSchema,spyfallTableActionSchema,hexislandActionSchema]);
 export type GameOptions=z.infer<typeof gameOptionsSchema>;
 export type GameAction=z.infer<typeof gameActionSchema>;
-export type GameEngineAction=GameAction|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"|"adedonha-timeout"|"adedonha-bot-step"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
-export const gameViewSchema=z.union([adedonhaViewSchema,flip7ViewSchema,loveViewSchema,soloViewSchema,socialViewSchema,codenamesViewSchema,spyfallTableViewSchema,hexislandViewSchema]);
+export type GameEngineAction=GameAction|{type:"cacheta-advance"}|{type:"step"|"draw"|"stay"|"next"|"spyfall-timeout"|"adedonha-timeout"|"adedonha-bot-step"}|{ type: "word-resolved"; seat: number; action: CodenamesAction; at: number }|{ type: "word-timeout"; at: number }|{ type: "hexisland-resolved"; seat: number; move: Action };
+export const gameViewSchema=z.union([cachetaViewSchema,adedonhaViewSchema,flip7ViewSchema,loveViewSchema,soloViewSchema,socialViewSchema,codenamesViewSchema,spyfallTableViewSchema,hexislandViewSchema]);
 export const gameEventActionSchema=z.union([flip7EventActionSchema,loveActionSchema,soloActionSchema]);
 export type GameView=z.infer<typeof gameViewSchema>;
 export function getGameDefinition(slug:string):GameDefinition|null {
@@ -201,12 +227,21 @@ export function settingValue(options:unknown,key:string):unknown {
   return options && typeof options==="object"?Reflect.get(options,key):undefined;
 }
 export function visibleSettings(definition:GameDefinition,options:unknown) {
-  return definition.settings.filter(field=>!field.visibleWhen || settingValue(options,field.visibleWhen.key)===field.visibleWhen.value);
+  const fields=definition.options===cachetaOptionsSchema ? definition.settings.filter(field=>{
+    if(field.key==="seconds" || field.key==="priority")return settingValue(options,"claim")!=="off";
+    if(field.key==="reset")return settingValue(options,"announce")!=="off";
+    if(field.key==="natural")return settingValue(options,"wild")!=="none";
+    if(field.key==="ponta")return settingValue(options,"finish")!=="nine";
+    return true;
+  }) : definition.settings;
+  return fields.filter(field=>!field.visibleWhen || settingValue(options,field.visibleWhen.key)===field.visibleWhen.value);
 }
 // Keep the current configuration first; alternatives come from the game's
 // declared selectors, including their dependent resets and validation.
 function playerConfigurations(definition:GameDefinition,options:unknown):GameOptions[] {
   const configurations=[gameOptionsSchema.parse(definition.options.parse(options))];
+  // Cacheta has a fixed capacity regardless of its independent regional rules.
+  if(definition.options===cachetaOptionsSchema)return configurations;
   const seen=new Set(configurations.map(value=>JSON.stringify(value)));
   for(let index=0;index<configurations.length;index++){
     const current=configurations[index];
@@ -235,6 +270,11 @@ export function gameOptionsForPlayers(definition:GameDefinition,options:unknown,
 export function gameSettingBadges(definition:GameDefinition,options:unknown):{key:string;label:string;variant:"default"|"secondary"}[] {
   return visibleSettings(definition,options).flatMap(field=>{
     const value=settingValue(options,field.key) ?? definition.defaults[field.key];
+    if(definition.options===cachetaOptionsSchema){
+      if(field.key==="lives")return [{key:field.key,label:String(value)+" vidas",variant:"secondary" as const}];
+      if(field.key!=="wild" && value===definition.defaults[field.key])return [];
+      if(field.type==="switch" && !value)return [{key:field.key,label:"Sem "+field.label.toLowerCase(),variant:"secondary" as const}];
+    }
     if(field.type==="list")return Array.isArray(value)?[{key:field.key,label:`${value.length} ${field.label.toLowerCase()}`,variant:"secondary" as const}]:[];
     const label=field.type==="switch"?(value?field.badgeLabel ?? field.label:null):field.choices?.find(c=>c.value===value);
     if(!label)return [];

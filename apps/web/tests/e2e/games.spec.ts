@@ -2211,6 +2211,30 @@ test("exclui jogo do catálogo com confirmação e permite cancelar", async ({pa
   await expect(page.getByRole("list",{name:"Jogos",exact:true}).getByRole("listitem")).toHaveCount(1);
 });
 
+test("Cacheta mostra somente a mão local e mantém organização fora do turno",async({page})=>{
+  const driver=gameDriver("cacheta"),options=gameDefinitions.cacheta.defaults;
+  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  const state=driver.create({setup:Array.from({length:5},(_,i)=>({name:"Pessoa "+i,kind:i?"normal":"human"})),options},"Ana");
+  const view=driver.projectFor(state,0);
+  loveRoom=gameRoomSchema.parse({id:matchId,code:"ABCDEF654321",game:"cacheta",rulesVersion:1,version:2,capacity:5,
+    options,hostId:id,participants:[{userId:id,username:"Admin",displayName:"Ana",avatarUrl:null,seat:0}],
+    development:true,bots:4,onlyBots:false,status:"playing",state:{...view,turn:1}});
+  await page.goto("/jogos/cacheta?partida=ABCDEF654321&teste=1");
+  const table=page.getByTestId("cacheta-table");
+  const cards=table.locator("[data-cacheta-card]");
+  await expect(cards).toHaveCount(9);
+  await expect(table.locator("[data-table-seat]")).toHaveCount(4);
+  const first=await cards.first().getAttribute("data-cacheta-card");
+  await cards.first().press("Alt+ArrowRight");
+  await expect(cards.nth(1)).toHaveAttribute("data-cacheta-card",first!);
+  await cards.nth(1).click();
+  await expect(cards.nth(1)).toHaveAttribute("aria-pressed","true");
+  await cards.nth(1).dragTo(cards.nth(3));
+  await expect(cards.nth(3)).toHaveAttribute("data-cacheta-card",first!);
+  await expect(cards.nth(3)).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator(".ct-ghost")).toHaveCount(0);
+});
+
 function prepareSolo(){
  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"solo",slug:"solo",name:"Solo"};
  const red={id:"red5",kind:"number",number:5,color:"red"};

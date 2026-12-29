@@ -589,6 +589,13 @@
       "when": 1798505300295,
       "tag": "0083_shared_rematch_active_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798570900508,
+      "tag": "0084_cacheta",
+      "breakpoints": true
     }
   ]
 }
