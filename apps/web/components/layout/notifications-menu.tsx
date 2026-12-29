@@ -43,7 +43,7 @@ export function NotificationsMenu({ invitations }: { invitations: LobbyInvitatio
           <Image src="/dev.png" alt="" width={96} height={68} unoptimized sizes="96px" className="h-17 w-24 shrink-0 rounded-lg object-cover" />
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="mx-4 my-1" />
-        <DropdownMenuItem asChild className="items-start gap-4 rounded-xl border-0 px-3 py-3.5 whitespace-normal">
+        <DropdownMenuItem asChild className="items-start gap-4 rounded-panel border-0 px-3 py-3.5 whitespace-normal">
           <a href="https://www.youtube.com/@croezinha" target="_blank" rel="noopener noreferrer">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">Croezinha no YouTube</span>

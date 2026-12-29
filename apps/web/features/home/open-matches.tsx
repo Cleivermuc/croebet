@@ -89,7 +89,7 @@ export function OpenMatches({ initialDirectory, games }: { initialDirectory: Lob
           return <li key={room.code} className="min-w-0" aria-label={`Sala de ${game.name}`}>
             <Card className="flex h-full min-w-0 items-center gap-4 overflow-x-auto p-2">
               <div className="flex shrink-0 items-center gap-4">
-                <GameCover imageUrl={game.imageUrl} name={game.name} className="size-14 shrink-0 rounded-xl" />
+                <GameCover imageUrl={game.imageUrl} name={game.name} className="size-14 shrink-0 rounded-panel" />
                 <div className="flex shrink-0 items-center gap-2">
                   <p className="max-w-24 truncate text-base font-semibold" title={game.name}>{game.name}</p>
                   {room.beta && <Badge>Beta</Badge>}

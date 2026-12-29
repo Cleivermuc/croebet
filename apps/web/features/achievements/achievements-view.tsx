@@ -72,7 +72,7 @@ export function AchievementsView({
       </div>
 
       {items.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
           {items.map((item) => (
             <li key={item.id} className="min-w-0">
               <AchievementCard item={item} />

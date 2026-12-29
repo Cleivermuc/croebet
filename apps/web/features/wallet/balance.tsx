@@ -77,7 +77,7 @@ export function Balance({ value, showCurrency = false, size = "default" }: {
         sizes={`${iconSize}px`}
         className={size === "sm" ? "size-4" : "size-5"}
       />
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
         <BalanceValue value={value} />
         {showCurrency && <span aria-hidden="true">{value === 1 ? "Croin" : "Croins"}</span>}
       </span>

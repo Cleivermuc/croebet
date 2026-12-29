@@ -47,7 +47,7 @@ export function LocationCard({
       data-discarded={discarded || undefined}
       onClick={onToggle}
       className={cn(
-        "relative isolate flex h-full min-h-15 w-full items-end overflow-hidden rounded-xl border border-transparent bg-contrast/6 p-2 text-left",
+        "relative isolate flex h-full min-h-15 w-full items-end overflow-hidden rounded-panel border border-transparent bg-contrast/6 p-2 text-left",
         onToggle &&
           "cursor-pointer transition-shadow hover:ring-1 hover:ring-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         discarded && "border-contrast/10",

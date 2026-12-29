@@ -702,14 +702,14 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
   // deslocar a centralização do baralho.
   const deckPanel = (
     <div className="pointer-events-auto relative flex max-w-full flex-wrap items-center justify-center gap-2" aria-label="Baralho e ações pendentes">
-      <div ref={deckRef} className="relative @container z-10 h-32 w-20 overflow-hidden rounded-2xl bg-flip-card font-sans shadow-md select-none after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:[box-shadow:var(--inset-shadow-flip-card)] sm:h-36 sm:w-24" aria-label={`${game.deckCount} cartas no baralho`}>
+      <div ref={deckRef} className="relative @container z-10 h-32 w-20 overflow-hidden rounded-panel bg-flip-card font-sans shadow-md select-none after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:[box-shadow:var(--inset-shadow-flip-card)] sm:h-36 sm:w-24" aria-label={`${game.deckCount} cartas no baralho`}>
         <div className="absolute inset-x-[12cqi] top-[12cqi] flex items-start justify-between gap-[6cqi]">
           <span className="text-[16cqi] leading-tight font-medium">Cartas</span>
         </div>
         <svg className="absolute inset-0 size-full font-normal normal-nums" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true">
           <text x="50" y="155" textAnchor="middle" fill="currentColor" fontSize={game.deckCount > 9 ? 80 : 126} letterSpacing="-0.05em">{game.deckCount}</text>
         </svg>
-        <Button variant="flat" disabled={!canDraw} aria-label="Comprar carta do baralho" aria-keyshortcuts={canDraw ? drawShortcut : undefined} title={canDraw ? (drawShortcut ? `Comprar carta (${shortcutLabel(drawShortcut)})` : "Comprar carta") : "Aguarde sua vez de comprar"} onClick={draw} className="absolute inset-0 z-30 size-full rounded-2xl p-0 hover:bg-contrast/10 disabled:opacity-100 focus-visible:border-foreground">
+        <Button variant="flat" disabled={!canDraw} aria-label="Comprar carta do baralho" aria-keyshortcuts={canDraw ? drawShortcut : undefined} title={canDraw ? (drawShortcut ? `Comprar carta (${shortcutLabel(drawShortcut)})` : "Comprar carta") : "Aguarde sua vez de comprar"} onClick={draw} className="absolute inset-0 z-30 size-full rounded-panel p-0 hover:bg-contrast/10 disabled:opacity-100 focus-visible:border-foreground">
           <span className="sr-only">Comprar carta do baralho</span>
         </Button>
       </div>
@@ -898,7 +898,7 @@ function Flip7Table({ initial, gameId, replay, testControls, exitControl, onAban
                   )} style={{ animationDelay: card.type === "number" && (card.value === 7 || (sixNine && card.value === 9)) ? "-1.2s" : undefined }}>
                     <PlayingCard card={card} flipped={flipped && card.id !== resolvingCard?.card.id && (game.mode !== "vengeance" || player.bustedCards?.includes(card.id) !== false)} sideways={sideways && (card.id === numeric[0]?.id || card.id === modifiers[0]?.id)} fluid />
                   </div>
-                  {canChoose && <Button variant="flat" aria-label={`Selecionar ${cardLabel(card)} de ${player.name}`} aria-pressed={selectedCards.includes(card.id)} className={cn("absolute inset-0 size-full rounded-2xl border-0 hover:bg-transparent", handCardFocus)} onClick={() => {
+                  {canChoose && <Button variant="flat" aria-label={`Selecionar ${cardLabel(card)} de ${player.name}`} aria-pressed={selectedCards.includes(card.id)} className={cn("absolute inset-0 size-full rounded-panel border-0 hover:bg-transparent", handCardFocus)} onClick={() => {
                     if (game.pending?.card.type === "swap") {
                       if (swapPreview) animateSwapPreview(swapPreview, true);
                       else if (selectedCards.includes(card.id)) setSelectedCards([]);

@@ -250,7 +250,7 @@ export function InvitePlayers({
             <div
               role="group"
               aria-label="Tipo de participante"
-              className="flex gap-1 rounded-2xl bg-contrast/6 p-1 mb-4"
+              className="flex gap-1 rounded-panel bg-contrast/6 p-1 mb-4"
             >
               {availableKinds.map(({ value, label, icon: Icon }) => (
                 <Button
@@ -392,7 +392,7 @@ export function InvitePlayers({
                                   return (
                                     <li
                                       key={person.userId}
-                                      className="flex min-w-0 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-contrast/5"
+                                      className="flex min-w-0 items-center gap-3 rounded-panel px-2 py-2 transition-colors hover:bg-contrast/5"
                                     >
                                       <ProfileLink
                                         profile={profile}

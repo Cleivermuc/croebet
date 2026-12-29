@@ -200,7 +200,7 @@ function ChatPanel({ page = false }: { page?: boolean }) {
         {chat.mutedUntil && <p className="mb-3 text-sm text-muted" role="status">Você está silenciado até {new Date(chat.mutedUntil).toLocaleString("pt-BR")}.</p>}
         <form onSubmit={event=>{event.preventDefault();void submit();}} className="flex items-end gap-2">
           <label htmlFor="general-chat-message" className="sr-only">Mensagem</label>
-          <Textarea ref={input} id="general-chat-message" placeholder="Mensagem…" enterKeyHint="send" maxLength={500} rows={1} className="min-h-11 max-h-32 resize-none rounded-2xl text-sm" value={text} disabled={sending || !!chat.mutedUntil} onChange={event=>setText(event.target.value)} onKeyDown={event=>{if(event.key==="Enter" && !event.shiftKey && !event.nativeEvent.isComposing){event.preventDefault();void submit();}}}/>
+          <Textarea ref={input} id="general-chat-message" placeholder="Mensagem…" enterKeyHint="send" maxLength={500} rows={1} className="min-h-11 max-h-32 resize-none rounded-panel text-sm" value={text} disabled={sending || !!chat.mutedUntil} onChange={event=>setText(event.target.value)} onKeyDown={event=>{if(event.key==="Enter" && !event.shiftKey && !event.nativeEvent.isComposing){event.preventDefault();void submit();}}}/>
         </form>
         {mutationError && <p className="mt-2 text-sm text-muted" role="alert">{mutationError}</p>}
         {!chat.connected && !chat.error && <p className="mt-2 text-sm text-muted" role="status">Reconectando…</p>}
@@ -219,7 +219,7 @@ function Message({message,grouped,admin,own,refresh,close}:{message:ChatMessage;
     <div className={cn("flex min-w-0 max-w-full flex-col items-start", own && "items-end")}>
       {!grouped && <div className="mb-2 truncate px-2 text-sm font-medium text-muted"><ProfileLink profile={message} onNavigate={close}>{message.name}</ProfileLink></div>}
       <div className={cn("flex min-w-0 items-center gap-2", own && "flex-row-reverse")}>
-        <p className={cn("min-w-0 rounded-2xl px-3 py-2 whitespace-pre-wrap wrap-anywhere", own ? "bg-brand text-white" : "bg-contrast/6", message.deleted && "italic opacity-70")}>{message.deleted?"Mensagem removida":message.text}</p>
+        <p className={cn("min-w-0 rounded-panel px-3 py-2 whitespace-pre-wrap wrap-anywhere", own ? "bg-brand text-white" : "bg-contrast/6", message.deleted && "italic opacity-70")}>{message.deleted?"Mensagem removida":message.text}</p>
         <time className="shrink-0 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 group-focus/message:opacity-100 group-focus-within/message:opacity-100 motion-reduce:transition-none" dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString("pt-BR")}>{time(message.createdAt)}</time>
       </div>
     </div>

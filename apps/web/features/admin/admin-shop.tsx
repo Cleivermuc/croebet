@@ -92,7 +92,7 @@ export function AdminShop({ items }: { items: AdminShopItem[] }) {
         {visible.length ? <ul aria-label="Itens da loja" className="divide-y divide-contrast/6">
           {visible.map(item => <li key={item.id}>
             <Link href={`/admin/loja/${item.id}`} className="flex flex-wrap items-center gap-3 p-4 hover:bg-contrast/4">
-              <div className="bg-contrast/3 size-14 rounded-xl flex justify-center items-center">
+              <div className="bg-contrast/3 size-14 rounded-panel flex justify-center items-center">
                 <Image src={item.imageUrl} width={40} height={40} unoptimized alt="" className="size-10 shrink-0 object-contain" />
               </div>
               <div className="grid min-w-0 flex-1 grid-cols-3 items-center gap-4">
@@ -200,7 +200,7 @@ export function ShopItemEditor({ initial, purchaseCount = 0, children }: { initi
               </Select></Field>
               <Field>{promotionType === "percent" ? "Porcentagem de desconto" : "Preço final em Croins"}<Input type="number" min={1} max={promotionType === "percent" ? 99 : Math.max(1, base - 1)} step={1} required value={promotionValue} onChange={event => setPromotionValue(event.target.value)} disabled={saving} /></Field>
             </div>
-            <div className="grid gap-1 rounded-xl bg-contrast/4 p-3">
+            <div className="grid gap-1 rounded-panel bg-contrast/4 p-3">
               <p className="text-xs text-muted">Preço promocional</p>
               {preview !== null ? <div className="flex items-center gap-2"><span className="text-tertiary"><Balance value={preview} showCurrency /></span><span className="text-sm text-muted line-through">{formatBalance.format(base)}</span><Badge variant="secondary" size="sm">{formatShopDiscountPercent(base, preview, promotionType === "percent" ? amount : undefined)}</Badge></div>
                 : <p className="text-sm text-muted">Informe um desconto válido.</p>}

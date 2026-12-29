@@ -91,7 +91,7 @@ export function LobbyCreateDialog({
                 { value: true, label: "Casual", description: "Jogue sem compromisso", icon: Gamepad2 },
                 { value: false, label: "Competitivo", description: "Dispute o ranking", icon: Trophy },
               ].map(({ value, label, description, icon: Icon }) => (
-                <Card asChild key={label} className="relative grid cursor-pointer gap-2 rounded-xl border border-field-border bg-contrast/6 p-3 text-sm transition-colors hover:bg-contrast/12 has-checked:border-tertiary has-checked:bg-tertiary/12 has-focus-visible:ring-2 has-focus-visible:ring-foreground">
+                <Card asChild key={label} className="relative grid cursor-pointer gap-2 rounded-panel border border-field-border bg-contrast/6 p-3 text-sm transition-colors hover:bg-contrast/12 has-checked:border-tertiary has-checked:bg-tertiary/12 has-focus-visible:ring-2 has-focus-visible:ring-foreground">
                   <label>
                     <Radio name={`${fieldId}-modality`}
                       checked={casual === value} onChange={() => onCasualChange(value)} aria-label={label} aria-describedby={`${fieldId}-${label}`} />
@@ -129,7 +129,7 @@ export function LobbyCreateDialog({
             if (field.presentation === "segmented") {
               return <fieldset key={field.key} className="min-w-0" aria-label={field.ariaLabel}>
                 <legend className="mb-2 text-sm font-semibold">{field.label}</legend>
-                <div className="inline-grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-contrast/6 p-1">
+                <div className="inline-grid auto-cols-fr grid-flow-col gap-1 rounded-panel bg-contrast/6 p-1">
                   {field.choices?.map(choice => <label key={choice.value} className="relative cursor-pointer rounded-lg px-3 py-1.5 text-center text-sm font-semibold text-muted hover:text-foreground has-checked:bg-contrast/12 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-foreground">
                     <Radio name={`${fieldId}-${field.key}`}
                       checked={value === choice.value} onChange={() => change(choice.value)} />
@@ -152,13 +152,13 @@ export function LobbyCreateDialog({
               <p className="font-semibold">Vagas na sala</p>
               {limit >= definition.minPlayers && <p className="mt-1 text-muted">Até {limit} jogadores</p>}
             </div>
-            <div className="flex shrink-0 items-center rounded-xl bg-contrast/6">
+            <div className="flex shrink-0 items-center rounded-panel bg-contrast/6">
               <Button variant="flat" size="icon" aria-label="Diminuir número de jogadores" disabled={limit < definition.minPlayers || capacity <= definition.minPlayers} onClick={() => changeCapacity(Math.min(capacity - 1, limit))}><Minus className="size-4" aria-hidden="true" /></Button>
               <output className="min-w-6 text-center text-sm font-semibold tabular-nums" aria-label="Número de jogadores">{capacity}</output>
               <Button variant="flat" size="icon" aria-label="Aumentar número de jogadores" disabled={capacity >= limit} onClick={() => changeCapacity(capacity + 1)}><Plus className="size-4" aria-hidden="true" /></Button>
             </div>
           </div>}
-          {!development && !casual && !definition.beta && definition.croins && <div className="min-w-0 space-y-4 rounded-xl bg-contrast/6 p-4" role="group" aria-label="Aposta da partida">
+          {!development && !casual && !definition.beta && definition.croins && <div className="min-w-0 space-y-4 rounded-panel bg-contrast/6 p-4" role="group" aria-label="Aposta da partida">
             <Field className="grid-cols-[1fr_auto] items-center gap-3">Jogar apostando<Switch aria-label="Jogar apostando" checked={entry > 0} disabled={!economy && !entry} onCheckedChange={enabled => { if (!enabled || economy) onChange(settings, capacity, enabled ? economy!.defaultBet : 0, {}); }} /></Field>
             {entry > 0 && <BetInput label="Entrada por jogador" value={entry} presets={economy?.suggestedBets ?? []} disabled={busy} onValueChange={amount => onChange(settings, capacity, amount, {})} />}
           </div>}

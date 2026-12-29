@@ -105,7 +105,7 @@ function ResultDetails({ state, reveal, participants }: {
         const points = scores?.[seat];
         const progress = Math.max(0, Math.min(1, (elapsed - index * 25) / 420));
         return <li key={seat} data-winner={won || undefined}
-          className={cn("flex min-w-0 items-center gap-2.5 rounded-xl border border-transparent bg-contrast/4 px-2.5 py-2 motion-safe:animate-dialog-overlay-in",
+          className={cn("flex min-w-0 items-center gap-2.5 rounded-panel border border-transparent bg-contrast/4 px-2.5 py-2 motion-safe:animate-dialog-overlay-in",
             won && (role === null ? "border-brand/35 bg-brand/8" : "border-secondary/35 bg-secondary/10"))}
           style={{ animationDelay: `${index * 25}ms` }}>
           <ProfileAvatar profile={profile} size="sm" className="shrink-0" />

@@ -238,7 +238,7 @@ export function CasualSeatForm({
             Dificuldade
           </legend>
 
-          <div className="flex gap-1 rounded-xl bg-contrast/5 p-1">
+          <div className="flex gap-1 rounded-panel bg-contrast/5 p-1">
             {botDifficultySchema.options.map((option) => (
               <Button
                 key={option}

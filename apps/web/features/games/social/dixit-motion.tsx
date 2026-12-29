@@ -41,7 +41,7 @@ function abovePile(pose: Pose, index: number): Pose {
 
 function flightFace(art: HTMLImageElement) {
   const face = art.cloneNode() as HTMLImageElement;
-  face.classList.add("absolute", "inset-0", "rounded-xl");
+  face.classList.add("absolute", "inset-0", "rounded-panel");
   face.classList.remove("rounded-[inherit]");
   face.loading = "eager";
   return face;

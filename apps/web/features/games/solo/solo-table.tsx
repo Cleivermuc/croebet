@@ -266,7 +266,7 @@ export function SoloTable({ state: view, busy, play, viewerSeat, participants, h
           <div role="group" aria-label="Indicadores do Solo"
             className="pointer-events-none absolute inset-y-0 right-full mr-4 flex flex-col items-center justify-center gap-4">
             {view.activeColor && <span role="img" aria-label={`Cor ativa: ${soloColorNames[view.activeColor]}`}
-              className={cn("size-10 rounded-xl border-4 border-white", soloCardColors[view.activeColor])} />}
+              className={cn("size-10 rounded-panel border-4 border-white", soloCardColors[view.activeColor])} />}
             <DirectionIcon role="img" aria-label={view.direction === 1 ? "Sentido horário" : "Sentido anti-horário"}
               className="size-8 text-foreground" />
             {view.penalty > 0 && <Badge variant="secondary" size="sm" className="tabular-nums">+{view.penalty}</Badge>}
