@@ -18,7 +18,7 @@ PostgreSQL 18 em Docker, com Drizzle ORM. Sessões ficam no banco; senhas usam A
 ## Requisitos
 
 - Node.js **22.18.0 ou superior**, conforme `engines` do projeto.
-- **pnpm 12.21.0**, versão fixada em `packageManager` na raiz.
+- **pnpm 12.26.0**, versão fixada em `packageManager` na raiz.
 - Docker com Docker Compose disponível e iniciado; no Mac, Docker Desktop.
 - Google Chrome para os testes de navegador.
 
