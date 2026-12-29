@@ -38,6 +38,7 @@
     "prod:backup": "node scripts/production.mjs backup",
     "prod:rollback": "node scripts/production.mjs rollback",
     "prod:prune": "node scripts/production.mjs prune",
+    "deploy:vps": "node scripts/deploy-vps.mjs",
     "test:ops": "node --test scripts/tests/*.test.mjs",
     "test:ops:integration": "node --test --test-concurrency=1 scripts/tests/*.integration.mjs"
   }

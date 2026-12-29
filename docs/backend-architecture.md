@@ -62,6 +62,31 @@ A API aceita somente origens exatas configuradas, com CSRF obrigatório; produç
 
 Se o celular não alcançar o site, verifique se o firewall permite conexões ao Node, se o Wi-Fi isola clientes e se a VPN permite tráfego local. Não exponha a API nem desative CSRF para contornar problemas de rede.
 
+### Fluxo de desenvolvimento (Mac) e publicação (VPS)
+
+O desenvolvimento, a edição, os testes e o versionamento Git acontecem exclusivamente no Mac (`~/Desktop/croebet`). Produção roda exclusivamente no VPS (`marco@croebet-ssh.cinecro.com.br`, SSH porta `52222`), com fonte sincronizada em `~/croebet` e instalação operacional em `~/croebet-production`. O deploy não é disparado por commit ou push: Git permanece independente da publicação.
+
+| Etapa | Onde | Comando |
+| --- | --- | --- |
+| Desenvolver | Mac | `pnpm dev` (ou `dev:start` / `dev:stop` / `dev:status`) |
+| Validar antes de publicar | Mac | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
+| Simular sincronização | Mac | `pnpm deploy:vps --dry-run` |
+| Sincronizar e publicar | Mac | `pnpm deploy:vps` |
+| Consultar status / logs | VPS (`~/croebet`) | `pnpm prod:status` / `pnpm prod:logs` |
+| Backup / limpeza de releases | VPS (`~/croebet`) | `pnpm prod:backup` / `pnpm prod:prune --dry-run` |
+| Voltar release anterior | VPS (`~/croebet`) | `pnpm prod:rollback` ou `pnpm prod:rollback 2` |
+
+O comando `pnpm deploy:vps` é implementado em [`scripts/deploy-vps.mjs`](../scripts/deploy-vps.mjs) e executa quatro etapas sequenciais, interrompendo imediatamente em qualquer falha antes da publicação:
+
+1. **Validação local:** confirma que está na raiz do monorepo `croebet`, rejeita execução a partir de `croebet-production`, valida destino/porta/pasta remota e verifica `ssh` e `rsync`.
+2. **Verificação SSH (somente leitura):** conecta ao VPS e confirma a existência de `~/croebet`, `package.json`, `.git` (exigido por `prod:deploy`), `node` e `pnpm` no `PATH` remoto.
+3. **Sincronização (`rsync`):** usa `-rlptz --checksum --delete --itemize-changes` (compatível com `openrsync` do macOS), **sem** `--delete-excluded`. Sincroniza código e arquivos `.env.example`, remove apenas arquivos de código apagados no Mac e exclui/protege no destino `.git/`, `.production-home`, `croebet-production/`, `/shared/`, `/backups/`, `tunnel-token`, `.env`, `.env.*`, `node_modules/`, `.pnpm-store/`, `.next/`, `.next-*/`, `out/`, `dist/`, `.data/`, `test-results/`, `playwright-report/`, `generated_images/`, `*.tsbuildinfo`, `next-env.d.ts` e `.DS_Store`. Nunca acessa nem sincroniza `~/croebet-production`.
+4. **Publicação remota:** somente após o sucesso da sincronização, executa `cd "$HOME/croebet" && pnpm prod:deploy` no VPS usando o mecanismo oficial descrito abaixo.
+
+Sobrescritas opcionais de destino estão disponíveis via `CROEBET_VPS_TARGET`, `CROEBET_VPS_PORT` e `CROEBET_VPS_DIR` (sempre relativas ao `$HOME` remoto; destinos contendo `croebet-production` são recusados). Como `.git/` é preservado no VPS e não sincronizado, `release.json` na release remota registra o `HEAD` do repositório do servidor e lista os arquivos sincronizados em `workingTree`. Não armazene arquivos exclusivos do servidor dentro de `~/croebet`; configurações, tokens, imagens e backups pertencem a `~/croebet-production/shared/` e `~/croebet-production/backups/`.
+
+Para recuperar uma versão anterior, conecte via SSH (`ssh -p 52222 marco@croebet-ssh.cinecro.com.br`), entre em `~/croebet`, verifique `pnpm prod:status` e use `pnpm prod:rollback` (ou `pnpm prod:rollback 2`) quando o schema atual for compatível. Se precisar restaurar dados, siga o procedimento manual de restauração isolada descrito na seção abaixo.
+
 ### Produção independente no Mac
 
 Desenvolvimento fica na pasta de trabalho atual, com hot reload em `3000` (web) e `3001` (API). Produção fica em `/Users/marco/Desktop/croebet-production`, com build estável em `127.0.0.1:6767` (web), `127.0.0.1:6768` (API) e PostgreSQL em `127.0.0.1:5433`. As portas 6767/6768 substituem 4000/4001 porque o aplicativo Local já utiliza 4000. A implementação operacional está em [`scripts/production.mjs`](../scripts/production.mjs), [`scripts/runtime.mjs`](../scripts/runtime.mjs) e [`ops/compose.production.yaml`](../ops/compose.production.yaml).

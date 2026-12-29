@@ -160,7 +160,7 @@ Integração exige banco separado com marcador `test`, migrations/seed aplicados
 
 ## Implantação
 
-Os comandos de publicação, backup e recuperação estão documentados em [Produção independente no Mac](docs/backend-architecture.md#produção-independente-no-mac). Revise os requisitos e a configuração do ambiente antes de utilizá-los.
+O desenvolvimento e o Git acontecem no Mac; produção roda no VPS com publicação explícita via `pnpm deploy:vps` (e simulação prévia com `pnpm deploy:vps --dry-run`). O fluxo completo — sincronização, exclusões protegidas, status, logs, rollback e recuperação — está em [Fluxo de desenvolvimento (Mac) e publicação (VPS)](docs/backend-architecture.md#fluxo-de-desenvolvimento-mac-e-publicação-vps). Os comandos operacionais executados no servidor estão em [Produção independente no Mac](docs/backend-architecture.md#produção-independente-no-mac).
 
 ## Problemas comuns
 
