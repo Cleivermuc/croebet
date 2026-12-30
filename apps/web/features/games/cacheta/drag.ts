@@ -67,7 +67,8 @@ export function useCachetaDrag(board:RefObject<HTMLElement|null>,release:RefObje
         suppress=true;
         const piece=document.createElement("div");
         piece.setAttribute("aria-hidden","true");
-        piece.className="ct-ghost";
+        piece.dataset.ctGhost="";
+        piece.className="fixed top-0 left-0 z-[65] pointer-events-none origin-[50%_60%] rounded-[16%/10.66%] will-change-transform shadow-[0_14px_28px_#0006]";
         piece.append(art.cloneNode(true));
         piece.style.width=d.bounds.width+"px";
         piece.style.height=d.bounds.height+"px";
@@ -87,7 +88,7 @@ export function useCachetaDrag(board:RefObject<HTMLElement|null>,release:RefObje
         d.hit=near(pile.getBoundingClientRect(),x,y,22);
         if(host)host.dataset.ctAim=d.hit?"hit":"ready";
       }
-      const hand=host?.querySelector(".ct-row");
+      const hand=host?.querySelector("[data-ct-row]");
       const items=slots();
       let index=-1, shortest=Infinity;
       if(hand && near(hand.getBoundingClientRect(),x,y,24)){
@@ -132,7 +133,7 @@ export function useCachetaDrag(board:RefObject<HTMLElement|null>,release:RefObje
       if(id!==null && d.target>=0 && target!==d.source){
         const origin=ghost.getBoundingClientRect();
         ghost.remove();
-        host.querySelector(".ct-row")?.dispatchEvent(new CustomEvent("cacheta-sort",{detail:{id,index:d.target,origin}}));
+        host.querySelector("[data-ct-row]")?.dispatchEvent(new CustomEvent("cacheta-sort",{detail:{id,index:d.target,origin}}));
         return;
       }
       ghost.remove();

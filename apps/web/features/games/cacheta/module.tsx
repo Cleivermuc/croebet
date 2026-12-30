@@ -21,7 +21,6 @@ import { cachetaHistory } from "./history";
 import { relativeRect } from "../table-2d/motion";
 import { useCachetaMotion } from "./motion";
 import { useCachetaDrag } from "./drag";
-import "./cacheta.css";
 
 function Clock({deadline}:{deadline:number}){
   const [left,setLeft]=useState<number|null>(null);
@@ -139,13 +138,13 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
       </div>}
     </div>
   </div>;
-  const center=<div className="ct-center pointer-events-auto flex flex-col items-center gap-3 @[47rem]/table-oval:-translate-y-12 max-sm:[--table-card-width:clamp(2rem,10.5cqi,2.75rem)]">
-    {winDisplay || <div className="ct-piles [&>div]:grid [&>div]:justify-items-center [&>div]:gap-1 [&>div]:text-xs [&>div]:text-muted">
+  const center=<div className="pointer-events-auto flex flex-col items-center gap-3 @[47rem]/table-oval:-translate-y-12 max-sm:[--table-card-width:clamp(2rem,10.5cqi,2.75rem)] max-sm:[@media(max-height:745px)]:gap-[5px]">
+    {winDisplay || <div className="flex items-center gap-[clamp(10px,1.25vw,18px)] max-sm:gap-[6px] [&>div]:grid [&>div]:justify-items-center [&>div]:gap-1 [&>div]:text-xs [&>div]:text-muted [&_[data-ct-pile]]:relative [&_[data-ct-pile]]:touch-none [&_[data-ct-pile]]:select-none [&_[data-ct-pile]_button:not(:disabled)]:cursor-grab [&_[data-ct-pile]_button:not(:disabled)]:transition-[translate,box-shadow] [&_[data-ct-pile]_button:not(:disabled)]:duration-[160ms] [&_[data-ct-pile]_button:not(:disabled)]:ease-out motion-reduce:[&_[data-ct-pile]_button]:transition-none [&_[data-ct-pile]_button:not(:disabled):hover]:-translate-y-1">
       <div><div data-ct-pile="vira"><GameCard className={cn(shape,s.tookVira && "opacity-60")} disabled={busy} label={"Vira "+cachetaLabel(s.vira)}
         onChoose={draw && s.firstDraw && s.options.takeVira?buy("vira"):undefined}><Face id={s.vira}/></GameCard></div>{s.tookVira?"Usada":"Vira"}</div>
       <div><div data-ct-pile="stock"><CardDeck className={cn(shape,"shadow-[0_3px_var(--color-flip-card-back),0_5px_var(--color-flip-card)]",draw && "ring-2 ring-brand")}
         count={s.stockCount} label={"Comprar do monte, "+s.stockCount+" cartas"} disabled={busy} onChoose={draw?buy("stock"):undefined}><Face/></CardDeck></div>Monte</div>
-      <div><div data-ct-pile="discard"><GameCard key={s.top??"empty"} className={cn(shape,"bg-contrast/6",s.top===null?"border border-dashed border-contrast/20":"")}
+      <div><div data-ct-pile="discard" className="after:pointer-events-none after:absolute after:-inset-[5px] after:scale-[0.92] after:rounded-[18%/12%] after:border-2 after:border-dashed after:border-brand after:opacity-0 after:transition-[opacity,scale] after:duration-[130ms] after:content-[''] in-data-[ct-aim]:after:scale-100 in-data-[ct-aim]:after:opacity-80 in-data-[ct-aim=hit]:after:scale-[1.14] in-data-[ct-aim=hit]:after:border-solid in-data-[ct-aim=hit]:after:bg-[#ff2c6724] in-data-[ct-aim=hit]:after:opacity-100 in-data-[ct-aim=hit]:after:shadow-[0_0_20px_#ff2c6760]"><GameCard key={s.top??"empty"} className={cn(shape,"bg-contrast/6",s.top===null?"border border-dashed border-contrast/20":"")}
         disabled={busy} label={s.top===null?"Descarte vazio":"Descarte "+cachetaLabel(s.top)}
         onChoose={draw && s.top!==null && s.options.takeDiscard?buy("discard"):undefined}>{s.top!==null?<Face id={s.top} wild={wilds.includes(s.top%52)}/>:null}</GameCard></div>Lixo</div>
     </div>}
@@ -191,6 +190,7 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     {playing && s.canClaim && <Button disabled={busy} title="Se não bater, você fica queimado nesta rodada." onClick={()=>play({...base,type:"cacheta-claim"})}>Furar fila</Button>}
   </div>;
   const table=<CardTable board={board} header={header} isReplay={replay} data-testid="cacheta-table" data-ct-live={playing || undefined} aria-label="Mesa de Cacheta"
+    className="[&_[data-table-deck-count]]:text-[#f9f9f9] [&_[data-table-deck-count]]:text-[calc(var(--table-card-width)*0.54)] [&_[data-table-deck-count]]:tracking-[-0.05em] [&_[data-table-deck-count]]:font-[550] [&_[data-table-surface]]:[--table-card-width:clamp(3.5rem,min(8cqi,10.8dvh),5.5rem)] max-sm:data-[ct-live]:[&_[data-table-surface]]:top-[5.5rem] max-sm:data-[ct-live]:[&_[data-table-surface]]:bottom-[min(34dvh,18rem)] max-sm:data-[ct-live]:[&_[data-table-surface]]:[--table-card-width:clamp(2.15rem,11.25vw,3.4rem)] max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:pt-3 max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:pb-[calc(min(35dvh,18rem)-1.5rem)] max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:gap-y-2"
     hand={hand} actionBar={{wide:replay,inlineStatus:true,status,children:controls??actions}}
     table={{count:s.players.length,localSeat:playing?seat:undefined,center,centerSpace:<span className="h-48"/>,seat:opponent}}/>;
   const history=useMemo(()=>cachetaHistory(s,participants),[s,participants]);

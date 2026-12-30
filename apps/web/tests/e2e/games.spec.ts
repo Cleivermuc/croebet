@@ -2232,7 +2232,7 @@ test("Cacheta mostra somente a mão local e mantém organização fora do turno"
   await cards.nth(1).dragTo(cards.nth(3));
   await expect(cards.nth(3)).toHaveAttribute("data-cacheta-card",first!);
   await expect(cards.nth(3)).toHaveAttribute("aria-pressed","true");
-  await expect(page.locator(".ct-ghost")).toHaveCount(0);
+  await expect(page.locator("[data-ct-ghost]")).toHaveCount(0);
 });
 
 function prepareSolo(){
