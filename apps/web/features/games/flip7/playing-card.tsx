@@ -32,7 +32,7 @@ export function PlayingCard({ card, flipped = false, compact = false, fluid = fa
       <div className={cn("relative size-full transition-transform duration-700 [transform-style:preserve-3d] motion-reduce:transition-none", flipped && "[transform:rotateY(180deg)]")}>
         <div aria-hidden={flipped} style={{ "--card-color": !compact && card.type === "chance" ? "var(--color-brand)" : `var(--color-flip-${color})` } as CSSProperties}
           className={cn("absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-flip-card shadow-md [backface-visibility:hidden] after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:[box-shadow:var(--inset-shadow-flip-card)]",
-            compact ? "rounded-panel" : "rounded-[18cqi] text-(--card-color)",
+            compact ? "rounded-lg" : "rounded-[18cqi] text-(--card-color)",
             !compact && !numeric && "bg-(--card-color) text-white",
             compact && (numeric ? "text-(--card-color)" : "bg-(--card-color) text-white"),
             compact && card.type === "chance" && "bg-brand text-white",

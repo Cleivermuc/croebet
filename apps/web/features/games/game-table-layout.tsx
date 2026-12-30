@@ -175,7 +175,7 @@ export function GameTableLayout({
                 role="complementary"
                 aria-label="Histórico da partida"
                 className={cn(
-                  "min-h-0 w-full overflow-y-auto overscroll-contain",
+                  "min-h-0 w-full overflow-y-auto overscroll-contain text-sm text-muted leading-relaxed",
                   "max-h-[calc(100dvh-var(--header-height)-1rem)]",
                   "@3xl:max-h-none",
                   !pinned && panelInteraction,

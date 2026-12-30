@@ -16,6 +16,7 @@ import { CardTable } from "../table-2d/card-table";
 import { CardDeck, GameCard, LocalPlayerSeat, PlayerSeat, type TableHeader } from "../table-2d/components";
 import { Face } from "./card";
 import { Hand,type Insertion } from "./hand";
+import { cachetaHistory } from "./history";
 import { relativeRect } from "../table-2d/motion";
 import { useCachetaMotion } from "./motion";
 import { useCachetaDrag } from "./drag";
@@ -173,7 +174,8 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
   const table=<CardTable board={board} header={header} isReplay={replay} data-testid="cacheta-table" data-ct-live={playing || undefined} aria-label="Mesa de Cacheta"
     hand={hand} actionBar={{wide:replay,inlineStatus:true,status,children:controls??actions}}
     table={{count:s.players.length,localSeat:playing?seat:undefined,center,centerSpace:<span className="h-48"/>,seat:opponent}}/>;
-  return header?<GameTableLayout aside={aside} history={s.log.map(message=>({message}))}>{notice}{table}</GameTableLayout>:table;
+  const history=useMemo(()=>cachetaHistory(s,participants),[s,participants]);
+  return header?<GameTableLayout aside={aside} history={history}>{notice}{table}</GameTableLayout>:table;
 }
 
 function Table({room,game,busy,play,viewerId,controls,exit,resultControl,replayControls,audio,tableMotion,onAnimating,replayDelay}:GameTableProps){
