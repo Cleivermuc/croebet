@@ -166,5 +166,5 @@ export function useCachetaDrag(board:RefObject<HTMLElement|null>,release:RefObje
       window.removeEventListener("blur",cancel);
       window.removeEventListener("keydown",escape);
     };
-  },[board,release,options.step]);
+  },[board,release]);
 }
