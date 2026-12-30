@@ -92,7 +92,7 @@ function cloneCardArt(art: HTMLElement) {
 }
 
 export function floatingCard(board: HTMLElement, art: HTMLElement, rect: Rect) {
-  return floatingPiece(board, cloneCardArt(art), rect, "invisible overflow-hidden rounded-lg [perspective:700px]");
+  return floatingPiece(board, cloneCardArt(art), rect, "invisible overflow-hidden rounded-panel [perspective:700px]");
 }
 
 /** Use artwork already authorized for the current viewer. */

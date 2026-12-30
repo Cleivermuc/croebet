@@ -313,7 +313,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                         <Button
                           variant="tertiary"
                           size="icon-sm"
-                          className="rounded-lg"
+                          className="rounded-panel"
                           aria-label="Confirmar edição"
                           onClick={confirmEdit}
                         >
@@ -322,7 +322,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="rounded-lg"
+                          className="rounded-panel"
                           aria-label="Cancelar edição"
                           onClick={cancelEdit}
                         >
@@ -339,7 +339,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Editar ${item}`}
                         onClick={() => startEdit(index)}
                       >
@@ -348,7 +348,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Mover ${item} para cima`}
                         disabled={index === 0 || editingIndex !== null}
                         onClick={() => move(index, index - 1)}
@@ -358,7 +358,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Mover ${item} para baixo`}
                         disabled={index === draft.length - 1 || editingIndex !== null}
                         onClick={() => move(index, index + 1)}
@@ -368,7 +368,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Remover ${item}`}
                         disabled={atMin}
                         onClick={() => remove(index)}
@@ -427,7 +427,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button variant="secondary" size="sm" aria-label={`Usar lista ${list.name}`} onClick={() => applyPreset(list)}>
                         Usar
                       </Button>
-                      <Button variant="ghost" size="icon-sm" className="rounded-lg" aria-label={`Excluir lista ${list.name}`} onClick={() => deletePreset(list)}>
+                      <Button variant="ghost" size="icon-sm" className="rounded-panel" aria-label={`Excluir lista ${list.name}`} onClick={() => deletePreset(list)}>
                         <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     </li>

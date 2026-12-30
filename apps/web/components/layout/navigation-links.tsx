@@ -63,7 +63,7 @@ export function MenuLinks({
           pathname={pathname}
           onNavigate={onNavigate}
           className={cn(
-            "flex min-h-10 items-center gap-4 rounded-panel border-(length:--border-width-hairline) border-transparent px-3 text-left text-sm text-muted outline-none hover:bg-contrast/10 focus-visible:border-foreground aria-[current]:bg-contrast/6 aria-[current]:text-foreground",
+            "flex min-h-10 items-center gap-4 rounded-panel border-(length:--border-width-hairline) border-transparent px-4 text-left text-sm text-muted outline-none hover:bg-contrast/10 focus-visible:border-foreground aria-[current]:bg-contrast/6 aria-[current]:text-foreground",
             sidebar &&
               "@max-[8rem]/sidebar:justify-center @max-[8rem]/sidebar:px-0",
           )}

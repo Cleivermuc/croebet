@@ -68,7 +68,7 @@ export function ActivityHistoryPanel({ endpoint, title, emptyMessage = "Nenhuma 
           </span>}
         </>;
         return <li key={entry.id}>{linkMatches && entry.kind === "game" && entry.matchCode && entry.gameSlug
-          ? <Link href={`/jogos/${encodeURIComponent(entry.gameSlug)}?partida=${entry.matchCode}`} prefetch={false} onClick={onNavigate} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-contrast/6 focus-visible:outline-foreground">{content}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></Link>
+          ? <Link href={`/jogos/${encodeURIComponent(entry.gameSlug)}?partida=${entry.matchCode}`} prefetch={false} onClick={onNavigate} className="-mx-2 flex items-center gap-4 rounded-panel px-2 py-4 transition-colors hover:bg-contrast/6 focus-visible:outline-foreground">{content}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></Link>
           : <div className="flex items-center gap-4 py-4">{content}</div>}</li>;
       })}
     </ul> : <EmptyState title={emptyMessage} icon={<History className="size-6" />} />)}

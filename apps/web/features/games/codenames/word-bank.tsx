@@ -133,7 +133,7 @@ export function WordBank({ admin = false }: { admin?: boolean }) {
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!data && !error && <p role="status" className="text-sm text-muted">Carregando palavras…</p>}
     {data && tab === "words" && <ul aria-label="Palavras do banco" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {data.words.map(item => <li key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-contrast/8 bg-surface px-3 py-1">
+      {data.words.map(item => <li key={item.id} className="flex min-w-0 items-center gap-2 rounded-panel border border-contrast/8 bg-surface px-3 py-1">
         {admin && editing === item.id ? <form className="min-w-0 flex-1" onSubmit={event => {
             event.preventDefault();
             const word = String(new FormData(event.currentTarget).get("word"));

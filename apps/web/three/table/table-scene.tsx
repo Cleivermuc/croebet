@@ -118,7 +118,7 @@ function SceneContents({ palette, pileManipulation, artwork, presentation, setti
         const window = adaptiveHandWindow(count, hands[place], opponentFocus[seat.seat] ?? 0, false);
         if (count <= window.length) return null;
         const name = presentation?.seats[seat.seat].name ?? `Jogador ${seat.seat + 1}`;
-        return <div className="mt-1 flex items-center justify-center gap-1 rounded-lg bg-background/95 text-xs tabular-nums" aria-label={`Cartas de ${name}`}>
+        return <div className="mt-1 flex items-center justify-center gap-1 rounded-panel bg-background/95 text-xs tabular-nums" aria-label={`Cartas de ${name}`}>
           <Button size="icon-sm" variant="ghost" aria-label={`Cartas anteriores de ${name}`} disabled={window.start === 0} onClick={() => setOpponentFocus(current => ({ ...current, [seat.seat]: Math.max(0, window.start - window.length / 2) }))}>←</Button>
           <span>{window.start + 1}–{window.start + window.length}/{count}</span>
           <Button size="icon-sm" variant="ghost" aria-label={`Próximas cartas de ${name}`} disabled={window.start + window.length >= count} onClick={() => setOpponentFocus(current => ({ ...current, [seat.seat]: window.start + window.length * 1.5 }))}>→</Button>

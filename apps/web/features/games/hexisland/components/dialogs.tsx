@@ -27,7 +27,7 @@ export function DiscardDialog({ view, need, busy, onSubmit }: { view: GameView; 
           <h3 className="mb-2 text-xs font-semibold">Sua mão antes do descarte</h3>
           <ul className="grid grid-cols-5 gap-1">
             {RESOURCES.map(resource => (
-              <li key={resource} className="flex min-w-0 flex-col items-center rounded-lg bg-surface py-1.5">
+              <li key={resource} className="flex min-w-0 flex-col items-center rounded-panel bg-surface py-1.5">
                 <ResourceIcon resource={resource} size={22} />
                 <span className="text-muted text-[10px]">{skin.resources[resource].label}</span>
                 <span className="font-semibold tabular-nums">{hand[resource]}</span>

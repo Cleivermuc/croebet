@@ -176,6 +176,10 @@
   --radius-panel: 1.5rem;
 }
 
+@utility corner-squircle {
+  corner-shape: squircle;
+}
+
 :root {
   color-scheme: dark;
   --border-width-hairline: 0.0625rem;

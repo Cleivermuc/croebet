@@ -274,7 +274,7 @@ export function SoloTable({ state: view, busy, play, viewerSeat, participants, h
           <CardDeck count={view.deckCount} label={deckLabel} className={cardShape} onChoose={draw && (() => submit(draw))}>
             <SoloCardFaces />
           </CardDeck>
-          <CardDiscard aria-label="Descarte" className={cn("rounded-lg bg-contrast/6", cardShape)}>
+          <CardDiscard aria-label="Descarte" className={cn("rounded-panel bg-contrast/6", cardShape)}>
             {/* The last discard remains on the table while the new card is in flight. */}
             {underneath && view.move?.kind !== "deal" && <GameCard key={underneath.id} aria-hidden="true" className="absolute inset-0"><SoloCardFaces card={underneath.card} reverseDirection={underneathDirection} /></GameCard>}
             {top && <GameCard key={top.id} label={soloTableCardLabel(top.card)} data-table-card={top.id} className="absolute inset-0"><SoloCardFaces card={top.card} reverseDirection={view.direction} /></GameCard>}

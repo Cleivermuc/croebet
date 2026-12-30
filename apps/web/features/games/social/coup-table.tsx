@@ -233,7 +233,7 @@ export function formatCoupHistory(message: string, player?: string, variantCards
   };
 }
 
-const cardShape = "relative aspect-[586/888] w-(--table-card-width) shrink-0 flex flex-col justify-between items-center pt-4 overflow-hidden rounded-lg [perspective:700px]";
+const cardShape = "relative aspect-[586/888] w-(--table-card-width) shrink-0 flex flex-col justify-between items-center pt-4 overflow-hidden rounded-panel [perspective:700px]";
 const ownCardButtonShape = cn(cardShape, "p-0 disabled:opacity-100");
 const influenceBorder = "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-contrast/15";
 const cardBack = "/games/coup/card.webp";

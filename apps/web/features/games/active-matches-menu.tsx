@@ -105,7 +105,7 @@ export function ActiveMatchesMenu() {
   return <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
     <DropdownMenuTrigger asChild><Button variant="default" size="icon" className="relative bg-secondary" aria-label={`Minhas partidas (${items.length})`}>{icon}</Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-80 space-y-1 p-2 max-h-[min(32rem,70dvh)] overflow-y-auto">
-      {items.map(item => <div key={item.code} className="rounded-lg bg-contrast/4 p-2">
+      {items.map(item => <div key={item.code} className="rounded-panel bg-contrast/4 p-2">
       <DropdownMenuItem asChild>
         <Link href={destination(item)} prefetch={false} aria-current={currentCode === item.code ? "page" : undefined} className="gap-3">
           <GameCover

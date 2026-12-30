@@ -33,7 +33,7 @@ type CardProps = Pick<ComponentProps<"span">, "children" | "className" | "title"
 export function GameCard({ label, className, onChoose, disabled, selected, inHand, stableHitbox, children, ...props }: CardProps) {
   const liftFace = inHand && stableHitbox;
   const liftCard = inHand && !liftFace;
-  const shape = cn("relative isolate block shrink-0 overflow-hidden rounded-lg select-none [perspective:700px]",
+  const shape = cn("relative isolate block shrink-0 overflow-hidden rounded-panel select-none [perspective:700px]",
     liftCard && handCardMotion, liftCard && selected && raisedHandCard, className,
     liftCard && !disabled && cn("overflow-visible", hoveredHandCard, handCardHoverHitbox),
     liftFace && "group/hand-card overflow-visible disabled:opacity-100");

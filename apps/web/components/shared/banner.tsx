@@ -19,7 +19,7 @@ export function Banner({
     <div
       data-slot="banner"
       className={cn(
-        "relative isolate flex min-h-74 min-w-0 flex-col items-start justify-between gap-4 overflow-hidden rounded-4xl bg-surface inset-shadow-[0_0_4rem_0] inset-shadow-white/50 p-6",
+        "relative isolate flex min-h-74 min-w-0 flex-col items-start justify-between gap-4 overflow-hidden rounded-[3rem] corner-squircle bg-surface inset-shadow-[0_0_4rem_0] inset-shadow-white/50 p-6",
         className,
       )}
       {...props}

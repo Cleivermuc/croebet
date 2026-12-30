@@ -64,7 +64,7 @@ export function GameResult({ result, match }: { result: GameResultSummary; match
     </dl>
     {match?.activeDurationSeconds != null && <p className="mt-2 text-center text-xs text-muted">Em reprodução: {resultDuration(match.activeDurationSeconds)} · pausas descontadas</p>}
     {result.teams ? <ul className="grid gap-2">{result.teams.map(team => <li key={team.name}
-      className={cn("flex items-center justify-between rounded-lg px-3 py-2.5 text-sm", team.winner ? "bg-tertiary" : "bg-contrast/6")}>
+      className={cn("flex items-center justify-between rounded-panel px-3 py-2.5 text-sm", team.winner ? "bg-tertiary" : "bg-contrast/6")}>
         <span className="font-medium">{team.name}</span><span className="text-muted tabular-nums">{team.remaining} restantes</span>
       </li>)}</ul> : <ol aria-label="Classificação final" className="grid bg-contrast/6 rounded-panel overflow-hidden">
       {standings.map(player => {

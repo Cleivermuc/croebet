@@ -25,7 +25,7 @@ export function PasswordInput({
       <Button
         variant="ghost"
         size="icon-sm"
-        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg"
+        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-panel"
         aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
         aria-controls={props.id}
         disabled={disabled}

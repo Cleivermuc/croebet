@@ -52,7 +52,7 @@ export function BlockNoteEditor({ initialValue, onChange, label }: RichTextEdito
     editor={editor}
     theme="dark"
     style={theme}
-    className="rounded-lg border-(length:--border-width-hairline) border-transparent transition-colors focus-within:border-brand motion-reduce:transition-none [&_.bn-editor]:min-h-[32rem] [&_.bn-editor]:rounded-lg [&_.bn-editor]:px-10 [&_.bn-editor]:outline-none [&_.bn-editor_a]:text-inherit! [&_.bn-editor_a]:no-underline! [&_.bn-editor_a]:decoration-brand! [&_.bn-editor_a]:underline-offset-4 [&_.bn-editor_a:is(:hover,:focus-visible)]:underline!"
+    className="rounded-panel border-(length:--border-width-hairline) border-transparent transition-colors focus-within:border-brand motion-reduce:transition-none [&_.bn-editor]:min-h-[32rem] [&_.bn-editor]:rounded-panel [&_.bn-editor]:px-10 [&_.bn-editor]:outline-none [&_.bn-editor_a]:text-inherit! [&_.bn-editor_a]:no-underline! [&_.bn-editor_a]:decoration-brand! [&_.bn-editor_a]:underline-offset-4 [&_.bn-editor_a:is(:hover,:focus-visible)]:underline!"
     data-lenis-prevent
     formattingToolbar={false}
     onChange={() => onChange(fromEditorBlocks(editor.document))}

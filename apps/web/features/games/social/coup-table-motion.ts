@@ -93,7 +93,7 @@ export function useCoupTableMotion(boardRef: RefObject<HTMLElement | null>, cour
           const returned = previous.exchangeHand?.at(local ? court.returnSlot ?? -1 : -1);
           if (!returned) break;
           const { art, rect } = returned;
-          const card = floatingPiece(board, art, rect, "invisible overflow-hidden rounded-lg [perspective:700px]");
+          const card = floatingPiece(board, art, rect, "invisible overflow-hidden rounded-panel [perspective:700px]");
           if (!card) break;
           card.dataset.coupReturning = "";
           timeline.set(card, { visibility: "visible" }, at);

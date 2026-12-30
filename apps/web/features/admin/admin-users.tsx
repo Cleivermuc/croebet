@@ -43,7 +43,7 @@ export function AdminUsers({ initial, query }: { initial: ReturnType<typeof admi
           <ProfileAvatar profile={{ ...user, name: user.displayName, username: user.status === "active" ? user.username : null }} size="md" />
           <span className="min-w-0"><span data-profile-name className="block w-fit max-w-full truncate text-sm font-semibold">{user.displayName}</span><span data-profile-name className="block w-fit max-w-full truncate text-xs text-muted">@{user.username}</span></span>
         </ProfileLink>
-        <Link href={`/admin/usuarios/${user.id}`} aria-label={`Ver usuário ${user.username}`} className="col-start-2 row-start-1 justify-self-end rounded-lg p-2 text-muted hover:bg-contrast/10 xl:col-start-5">
+        <Link href={`/admin/usuarios/${user.id}`} aria-label={`Ver usuário ${user.username}`} className="col-start-2 row-start-1 justify-self-end rounded-panel p-2 text-muted hover:bg-contrast/10 xl:col-start-5">
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </Link>
         <span className="text-sm text-muted xl:col-start-2 xl:row-start-1">{roleLabel[user.role]}</span><Status user={user} /><span className="col-span-2 text-sm font-medium tabular-nums xl:col-span-1 xl:col-start-4 xl:row-start-1">{formatBalance.format(user.balance)} <span className="text-xs text-muted">Croins</span></span>

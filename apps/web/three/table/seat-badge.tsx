@@ -36,7 +36,7 @@ export function TableSeatBadge({ name, username, avatarUrl, equippedHatUrl, acti
   if (!username) return action;
   return <div className="flex items-center gap-1">
     <ProfileHover profile={profile}>{action}</ProfileHover>
-    <ProfileLink profile={profile} aria-label={`Ver perfil de ${name}`} className="grid size-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-contrast/10">
+    <ProfileLink profile={profile} aria-label={`Ver perfil de ${name}`} className="grid size-7 shrink-0 place-items-center rounded-panel text-muted hover:bg-contrast/10">
       <UserRound className="size-3.5" aria-hidden="true" />
     </ProfileLink>
   </div>;

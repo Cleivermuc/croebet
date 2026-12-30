@@ -130,7 +130,7 @@ export function LobbyCreateDialog({
               return <fieldset key={field.key} className="min-w-0" aria-label={field.ariaLabel}>
                 <legend className="mb-2 text-sm font-semibold">{field.label}</legend>
                 <div className="inline-grid auto-cols-fr grid-flow-col gap-1 rounded-panel bg-contrast/6 p-1">
-                  {field.choices?.map(choice => <label key={choice.value} className="relative cursor-pointer rounded-lg px-3 py-1.5 text-center text-sm font-semibold text-muted hover:text-foreground has-checked:bg-contrast/12 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-foreground">
+                  {field.choices?.map(choice => <label key={choice.value} className="relative cursor-pointer rounded-panel px-3 py-1.5 text-center text-sm font-semibold text-muted hover:text-foreground has-checked:bg-contrast/12 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-foreground">
                     <Radio name={`${fieldId}-${field.key}`}
                       checked={value === choice.value} onChange={() => change(choice.value)} />
                     {choice.shortLabel ?? choice.label}
