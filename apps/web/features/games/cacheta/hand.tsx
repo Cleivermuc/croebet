@@ -1,7 +1,7 @@
 "use client";
 
 import {useLayoutEffect,useRef} from "react";
-import {cachetaLabel,wildFaces,type CachetaView,type solveCacheta} from "@croebet/shared";
+import {cachetaLabel,cachetaPair,wildFaces,type CachetaView,type solveCacheta} from "@croebet/shared";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import {Face} from "./card";
@@ -17,6 +17,7 @@ export function Hand({state,cards,arrange,plan,selected,choose}:Props){
   const row=useRef<HTMLDivElement>(null);
   const positions=useRef(new Map<number,{x:number;y:number}>());
   const wilds=wildFaces(state.vira,state.options);
+  const ungrouped=[...plan.pairs.flat(),...plan.loose];
   const layout=cards.join(",");
   // The slot stays in the flow while its face eases into the new position.
   useLayoutEffect(()=>{
@@ -64,7 +65,8 @@ export function Hand({state,cards,arrange,plan,selected,choose}:Props){
     <div ref={row} role="group" aria-label="Sua mão. Arraste para organizar ou use Alt e as setas." data-ct-row=""
       className="flex items-center justify-center gap-[clamp(3px,0.64cqi,6px)] pb-[11px] @max-[35rem]:grid @max-[35rem]:grid-cols-[repeat(5,min(17.7cqi,9.1dvh))] @max-[35rem]:gap-x-[5px] @max-[35rem]:gap-y-[10px] max-sm:[@media(max-height:745px)]:grid-cols-[repeat(5,min(17.7cqi,8.45dvh))]">
       {cards.map((id,i)=>{
-        const group=plan.groups.findIndex(g=>g.includes(id)), pair=plan.pairs.some(g=>g.includes(id));
+        const group=plan.groups.findIndex(g=>g.includes(id));
+        const pair=group<0 && ungrouped.some(other=>other!==id && cachetaPair(id,other,state.options));
         const wild=wilds.includes(id%52), active=selected===id;
         const label=cachetaLabel(id)+(wild?", curinga":"")+(group>=0?", jogo "+(group+1):pair?", par possível":"");
         const markerColor=group===0?"bg-[#51c997]":group===1?"bg-[#60bdef]":group===2?"bg-[#c38df5]":

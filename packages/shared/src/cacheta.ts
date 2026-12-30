@@ -106,6 +106,15 @@ export function validCachetaWin(hand:number[],win:CachetaWin,vira:number,rules:C
     && allowed(win.groups,win.discard===null,rules) && win.groups.every(group=>cachetaGroup(group,vira,rules)!==null);
 }
 
+export function cachetaPair(a:number,b:number,rules:CachetaOptions){
+  if(a%52===b%52)return false;
+  const d=Math.abs(rankOf(a)-rankOf(b));
+  if(!d)return true;
+  if(suitOf(a)!==suitOf(b))return false;
+  if(rankOf(a) && rankOf(b))return d<=2;
+  return (rules.ace!=="high" && d<=2) || (rules.ace!=="low" && d>=11);
+}
+
 // Enumerate only subsets sharing a suit or rank, then combine disjoint masks.
 // A mask represents physical positions, never just printed ranks.
 export function solveCacheta(hand:number[],vira:number,rules:CachetaOptions){
@@ -140,18 +149,26 @@ export function solveCacheta(hand:number[],vira:number,rules:CachetaOptions){
     }
   }
   wins.sort((a,b)=>Number(a.discard!==null)-Number(b.discard!==null));
-  const loose=free(best), pairs:number[][]=[];
-  for(let i=0;i<loose.length;i++){
-    const a=loose[i];
-    const j=loose.findIndex((b,k)=>{
-      if(k<=i || a%52===b%52)return false;
-      const d=Math.abs(rankOf(a)-rankOf(b));
-      if(!d)return true;
-      if(suitOf(a)!==suitOf(b))return false;
-      if(rankOf(a) && rankOf(b))return d<=2;
-      return (rules.ace!=="high" && d<=2) || (rules.ace!=="low" && d>=11);
-    });
-    if(j>i){pairs.push([a,loose[j]]);loose.splice(j,1);loose.splice(i--,1);}
+  const ungrouped=free(best), n=ungrouped.length;
+  const full=(1<<n)-1;
+  const bestCount=new Int16Array(full+1);
+  const pick=new Int8Array(full+1).fill(-1);
+  for(let mask=1;mask<=full;mask++){
+    const i=31-Math.clz32(mask&-mask);
+    const rest=mask^(1<<i);
+    bestCount[mask]=bestCount[rest];
+    for(let j=i+1;j<n;j++){
+      if(!(rest&(1<<j)) || !cachetaPair(ungrouped[i],ungrouped[j],rules))continue;
+      const count=1+bestCount[rest^(1<<j)];
+      if(count>bestCount[mask]){bestCount[mask]=count;pick[mask]=j;}
+    }
+  }
+  const pairs:number[][]=[], loose:number[]=[];
+  for(let mask=full;mask;){
+    const i=31-Math.clz32(mask&-mask);
+    const j=pick[mask];
+    if(j>=0){pairs.push([ungrouped[i],ungrouped[j]]);mask^=(1<<i)|(1<<j);}
+    else{loose.push(ungrouped[i]);mask^=1<<i;}
   }
   return {groups:layouts.get(best)!,pairs,loose,coverage,wins};
 }

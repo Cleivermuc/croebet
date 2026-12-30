@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  cachetaGroup, cachetaDefaults, cachetaActionSchema, cachetaOptionsSchema,
+  cachetaGroup, cachetaPair, cachetaDefaults, cachetaActionSchema, cachetaOptionsSchema,
   solveCacheta, validCachetaWin, wildFaces, gameDefinitions, lobbySeatOptions, maxGamePlayers, gameOptionsForPlayers,
 } from "../dist/index.js";
 
@@ -65,4 +65,20 @@ test("Cacheta: contrato do lobby e rejeição de comandos internos do cliente",(
   }
   assert.ok(!cachetaActionSchema.safeParse({type:"cacheta-advance"}).success);
   assert.ok(!cachetaActionSchema.safeParse({type:"cacheta-draw",step:1,seat:0,source:"stock",card:12}).success);
+});
+test("Cacheta: pares potenciais entre cartas soltas",()=>{
+  // 2♠ (14), 3♠ (15), 3♦ (28): o par guloso é [2♠, 3♠], mas 3♦ também forma par potencial com 3♠.
+  assert.ok(cachetaPair(14,15,rules));
+  assert.ok(cachetaPair(15,28,rules));
+  assert.ok(!cachetaPair(14,28,rules));
+  assert.ok(!cachetaPair(15,67,rules));
+  const {pairs,loose}=solveCacheta([14,15,28],51,rules);
+  assert.deepEqual(pairs,[[15,28]]);
+  assert.deepEqual(loose,[14]);
+  const ungrouped=[...pairs.flat(),...loose];
+  assert.ok(ungrouped.every(id=>ungrouped.some(other=>other!==id && cachetaPair(id,other,rules))));
+  // 2♠ (14), 3♠ (15), 3♦ (28), 2♣ (1): emparelhamento máximo forma [2♠, 2♣] e [3♠, 3♦] sem deixar soltas.
+  const opt=solveCacheta([14,15,28,1],51,rules);
+  assert.deepEqual(opt.pairs,[[14,1],[15,28]]);
+  assert.deepEqual(opt.loose,[]);
 });
