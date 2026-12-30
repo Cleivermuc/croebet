@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   cachetaGroup, cachetaDefaults, cachetaActionSchema, cachetaOptionsSchema,
-  solveCacheta, validCachetaWin, wildFaces, gameDefinitions, maxGamePlayers, gameOptionsForPlayers,
+  solveCacheta, validCachetaWin, wildFaces, gameDefinitions, lobbySeatOptions, maxGamePlayers, gameOptionsForPlayers,
 } from "../dist/index.js";
 
 const rules={...cachetaDefaults,wild:"none"};
@@ -56,6 +56,8 @@ test("Cacheta: contrato do lobby e rejeição de comandos internos do cliente",(
   assert.equal(maxGamePlayers(def,rules),5);
   assert.throws(()=>gameOptionsForPlayers(def,rules,6));
   assert.equal(def.croins,false);
+  assert.deepEqual(lobbySeatOptions("cacheta",{beta:true,development:false}),{localPlayers:false,botDifficulty:false});
+  assert.equal(lobbySeatOptions("cacheta",{beta:false,development:false}),undefined);
   for(const field of def.settings){
     for(const value of field.choices?.map(c=>c.value)??[true,false]){
       assert.ok(cachetaOptionsSchema.safeParse({...cachetaDefaults,[field.key]:value}).success);

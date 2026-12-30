@@ -1,6 +1,6 @@
 # Cacheta
 
-O módulo `cacheta` usa as salas gratuitas em Beta, os controles de desenvolvimento com bots e o histórico do Croebet. Não aceita entrada em Croins, reentrada ou participação tardia. O resultado não entra nos rankings oficiais. Cachetão e Pif-Paf ficam fora deste módulo.
+O módulo `cacheta` usa as salas gratuitas em Beta, permite adicionar bots pelo lobby (nível único, sem jogadores locais), mantém os controles de desenvolvimento com bots e o histórico do Croebet. Não aceita entrada em Croins, reentrada ou participação tardia. O resultado não entra nos rankings oficiais. Cachetão e Pif-Paf ficam fora deste módulo.
 
 ## Mesa
 
