@@ -153,8 +153,8 @@ export function SoloTable({ state: view, busy, play, viewerSeat, participants, h
     : <>Vez de {playerLabel(view.turn)}</>;
 
   const actionBarSettings = useGameActionBar("solo", [
-    { id: "draw", label: "Comprar", defaultKey: "Enter", run: !replayControls && draw ? () => submit(draw) : undefined },
-    { id: "pass", label: "Passar", run: !replayControls && pass ? () => submit(pass) : undefined },
+    { id: "draw", label: "Comprar", defaultKey: "Enter", group: "turn", run: !replayControls && draw ? () => submit(draw) : undefined },
+    { id: "pass", label: "Passar", defaultKey: "Enter", group: "turn", run: !replayControls && pass ? () => submit(pass) : undefined },
     ...soloColors.map((color, index) => {
       const action = colorActions.find(option => option.color === color);
       return { id: `color-${color}`, label: `Escolher ${soloColorNames[color].toLowerCase()}`, defaultKey: String(index + 1),
@@ -197,10 +197,11 @@ export function SoloTable({ state: view, busy, play, viewerSeat, participants, h
       summary={<SoloPlayerSummary mode={view.mode} player={player} className="ml-2 text-sm" />}>
       <Hand data-table-anchor={`hand:${seat}`} data-table-live-hand={local && !isReplay ? "" : undefined}
         onKeyDownCapture={event => {
-          if (!local || replayControls || !draw || drawShortcut !== "Enter" || event.key !== "Enter"
+          const action = draw && drawShortcut === "Enter" ? draw : pass && passShortcut === "Enter" ? pass : undefined;
+          if (!local || replayControls || !action || event.key !== "Enter"
             || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
           event.preventDefault();
-          if (!event.repeat) submit(draw);
+          if (!event.repeat) submit(action);
         }}
         data-lenis-prevent={local || revealedOpponent || undefined} tabIndex={revealedOpponent ? 0 : undefined}
         aria-label={local ? "Sua mão" : `Cartas de ${player.name}`} crowded={local} stacked={!local} count={visible.length}

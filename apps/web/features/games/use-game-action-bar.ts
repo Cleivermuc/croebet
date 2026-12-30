@@ -8,7 +8,7 @@ const storedShortcut = /^(?:(?:Control|Alt|Shift|Meta)\+)*[^+\s]+$/u;
 const changeEvent = "croebet:game-action-bar";
 const volatilePreferences = new Map<string, string>();
 
-type GameShortcut = { id: string; label: string; defaultKey?: string; run?: () => void };
+type GameShortcut = { id: string; label: string; defaultKey?: string; group?: string; run?: () => void };
 
 function subscribe(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -66,13 +66,15 @@ export function useGameActionBar(game: string, actions: readonly GameShortcut[])
   const shortcutsKey = `croebet:game-action-bar:shortcuts:${game}`;
   const storedShortcuts = useSyncExternalStore(subscribe, () => read(shortcutsKey), () => null);
   const preferences = parseShortcuts(storedShortcuts);
-  const assigned = new Set<string>();
+  const assigned = new Map<string, string | undefined>();
   const shortcuts = actions.map(action => {
     const override = preferences[action.id];
     const preferred = override === "" || (typeof override === "string" && storedShortcut.test(override))
       ? override : action.defaultKey;
-    const key = preferred && !assigned.has(preferred) ? preferred : undefined;
-    if (key) assigned.add(key);
+    const owner = preferred ? assigned.get(preferred) : undefined;
+    const taken = !!preferred && assigned.has(preferred) && (!action.group || owner !== action.group);
+    const key = preferred && !taken ? preferred : undefined;
+    if (key && !assigned.has(key)) assigned.set(key, action.group);
     return { ...action, key };
   });
 
@@ -83,7 +85,7 @@ export function useGameActionBar(game: string, actions: readonly GameShortcut[])
       if (event.defaultPrevented || event.repeat || document.visibilityState === "hidden") return;
       const key = readShortcut(event);
       if (!key || (event.key === "Escape" && document.fullscreenElement)) return;
-      const run = active.current.find(shortcut => shortcut.key === key)?.run;
+      const run = active.current.find(shortcut => shortcut.key === key && shortcut.run)?.run;
       if (!run) return;
       const target = event.target;
       if (target instanceof Element) {
@@ -101,7 +103,8 @@ export function useGameActionBar(game: string, actions: readonly GameShortcut[])
   return {
     shortcuts,
     setShortcut: (id: string, key: string) => {
-      if (key && shortcuts.some(shortcut => shortcut.id !== id && shortcut.key === key)) return false;
+      const target = shortcuts.find(shortcut => shortcut.id === id);
+      if (key && shortcuts.some(shortcut => shortcut.id !== id && shortcut.key === key && (!target?.group || shortcut.group !== target.group))) return false;
       save(shortcutsKey, JSON.stringify({ ...preferences, [id]: key }));
       return true;
     },

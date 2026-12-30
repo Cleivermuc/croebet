@@ -2472,9 +2472,13 @@ for (const purchase of ["number", "wild", "invalid"] as const) {
   await page.goto(`/jogos/solo?partida=${loveRoom.code}`);
   const actions = page.getByTestId("solo-table-scene").locator("[data-game-actions]");
   const play = actions.getByRole("button", { name: "Jogar carta", exact: true });
-  await expect(actions.getByRole("button", { name: "Passar", exact: true })).toBeVisible();
+  const pass = actions.getByRole("button", { name: "Passar", exact: true });
+  await expect(pass).toBeVisible();
+  await expect(pass).toHaveAttribute("aria-keyshortcuts", "Enter");
   if (purchase === "invalid") {
    await expect(play).toHaveCount(0);
+   await page.keyboard.press("Enter");
+   await expect.poll(() => gameCommands[0]).toEqual({ type: "solo-pass", seat: 0 });
    return;
   }
   await play.click();
