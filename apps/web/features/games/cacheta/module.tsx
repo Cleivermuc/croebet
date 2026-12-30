@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bot, Check, Clock3, Heart, Trophy, WandSparkles } from "lucide-react";
+import { Bot, Check, Clock3, Heart, WandSparkles } from "lucide-react";
 import { cachetaLabel, cachetaViewSchema, rankOf, solveCacheta, suitOf, wildFaces, type CachetaAction, type CachetaView, type MatchParticipant } from "@croebet/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { CancellationNotice } from "../match-cancellation";
 import { GameTableLayout } from "../game-table-layout";
 import { GamePlayerRow, GamePlayersPanel } from "../game-players-panel";
 import { playerProfile } from "../player-name";
+import { ProfileAvatar } from "@/features/profile/profile-link";
 import { CardTable } from "../table-2d/card-table";
 import { CardDeck, GameCard, LocalPlayerSeat, PlayerSeat, type TableHeader } from "../table-2d/components";
 import { Face } from "./card";
@@ -118,8 +119,28 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
       </div>}
     </PlayerSeat>;
   };
+  const result=s.result;
+  const winDisplay=result?.win && result.winner!==null && <div className="flex max-w-full flex-col items-center gap-2.5 rounded-panel bg-surface/90 p-3 shadow-lg ring-1 ring-contrast/10">
+    <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
+      <ProfileAvatar profile={profile(result.winner)} size="sm"/>
+      <span>{s.players[result.winner].name} bateu com {result.win.discard===null?10:9}</span>
+    </div>
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      {result.win.groups.map((g,i)=><div key={i} className="flex gap-1" aria-label={g.map(cachetaLabel).join(" ")}>
+        {g.map(id=><span key={id} data-ct-win-card={id} className="relative block h-14 w-9 shrink-0 shadow-sm sm:h-[4.75rem] sm:w-[3.15rem]">
+          <Face id={id} wild={wilds.includes(id%52)}/>
+        </span>)}
+      </div>)}
+      {result.win.discard!==null && <div className="flex flex-col items-center gap-0.5 pl-1 opacity-75">
+        <span data-ct-win-card={result.win.discard} className="relative block h-14 w-9 shrink-0 shadow-sm sm:h-[4.75rem] sm:w-[3.15rem]">
+          <Face id={result.win.discard} wild={wilds.includes(result.win.discard%52)}/>
+        </span>
+        <span className="text-[10px] leading-none text-muted">Saiu</span>
+      </div>}
+    </div>
+  </div>;
   const center=<div className="ct-center pointer-events-auto flex flex-col items-center gap-3 @[47rem]/table-oval:-translate-y-12 max-sm:[--table-card-width:clamp(2rem,10.5cqi,2.75rem)]">
-    <div className="ct-piles [&>div]:grid [&>div]:justify-items-center [&>div]:gap-1 [&>div]:text-xs [&>div]:text-muted">
+    {winDisplay || <div className="ct-piles [&>div]:grid [&>div]:justify-items-center [&>div]:gap-1 [&>div]:text-xs [&>div]:text-muted">
       <div><div data-ct-pile="vira"><GameCard className={cn(shape,s.tookVira && "opacity-60")} disabled={busy} label={"Vira "+cachetaLabel(s.vira)}
         onChoose={draw && s.firstDraw && s.options.takeVira?buy("vira"):undefined}><Face id={s.vira}/></GameCard></div>{s.tookVira?"Usada":"Vira"}</div>
       <div><div data-ct-pile="stock"><CardDeck className={cn(shape,"shadow-[0_3px_var(--color-flip-card-back),0_5px_var(--color-flip-card)]",draw && "ring-2 ring-brand")}
@@ -127,16 +148,15 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
       <div><div data-ct-pile="discard"><GameCard key={s.top??"empty"} className={cn(shape,"bg-contrast/6",s.top===null?"border border-dashed border-contrast/20":"")}
         disabled={busy} label={s.top===null?"Descarte vazio":"Descarte "+cachetaLabel(s.top)}
         onChoose={draw && s.top!==null && s.options.takeDiscard?buy("discard"):undefined}>{s.top!==null?<Face id={s.top} wild={wilds.includes(s.top%52)}/>:null}</GameCard></div>Lixo</div>
-    </div>
+    </div>}
     {/* {wilds.length>0 && <span className="flex items-center gap-1.5 rounded-full bg-contrast/6 px-2.5 py-1 text-xs font-medium"><Star className="size-3 fill-flip-yellow text-flip-yellow"/>Curinga {wilds.map(cachetaLabel).join(" · ")}</span>} */}
   </div>;
   const win10=plan.wins.find(w=>w.discard===null);
   const win9=plan.wins.find(w=>w.discard!==null && selected===w.discard) ?? plan.wins.find(w=>w.discard!==null);
-  const result=s.result;
   const title=result?(result.winner!==null?s.players[result.winner].name+" bateu com "+(result.win?.discard===null?10:9):result.reason==="tie"?"Empate sem perda":"Monte esgotado"):
     s.phase==="claim"?"Disputa pelo descarte":draw?"Sua vez de comprar":drop?(selected===null?"Escolha uma carta":cachetaLabel(selected)+" selecionado"): "Vez de "+s.players[s.turn].name;
   const status=<span className="inline-flex flex-wrap items-center justify-center gap-2">
-    {result?.win && <Trophy className="size-4 text-flip-yellow"/>}{title}
+    {result?.win && result.winner!==null && <ProfileAvatar profile={profile(result.winner)} size="xs"/>}{title}
     {!replay && !controls && s.deadline>0 && <Clock deadline={s.deadline}/>}
   </span>;
   const sortToolbar=<div className="flex flex-wrap items-center justify-end gap-1 text-xs">
@@ -156,7 +176,6 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     <Hand state={s} cards={cards} arrange={arrange} selected={selected} choose={pick} plan={plan}/>
   </LocalPlayerSeat>;
   const actions=<div className="flex flex-wrap items-center justify-center gap-2">
-    {result?.win?.groups.map((g,i)=><span className="rounded-lg bg-contrast/6 px-2 py-1 text-sm" key={i}>{g.map(cachetaLabel).join(" ")}</span>)}
     {draw && <>
       <Button disabled={busy} onClick={buy("stock")}>Monte</Button>
       {s.top!==null && s.options.takeDiscard && <Button variant="secondary" disabled={busy} onClick={buy("discard")}>Lixo</Button>}

@@ -2,6 +2,10 @@ import { cachetaActionSchema, cachetaViewSchema, type GameEngineAction, type Gam
 import type { MatchDriver } from "../../matches/driver.ts";
 import { applyCacheta, createCacheta, legalCacheta, parseCacheta, projectCacheta } from "./engine.ts";
 
+const botDrawDelayMs=1100;
+const botDropDelayMs=900;
+const deadlineCheckMs=500;
+
 export const cachetaDriver: MatchDriver<GameView,GameEngineAction>={
   rulesVersion:1, snapshotOnly:true,
   create:input=>createCacheta(input), parse:parseCacheta,
@@ -14,7 +18,15 @@ export const cachetaDriver: MatchDriver<GameView,GameEngineAction>={
     return a.success && a.data.seat===seat && legalCacheta(parseCacheta(state),a.data);
   },
   // Absolute deadlines survive reconnection, announcements and concurrent claims.
-  deferredAutomaticMs:500,
+  deferredAutomaticMs:{
+    minimumMs:deadlineCheckMs,
+    forState:state=>{
+      const s=parseCacheta(state);
+      if(s.phase==="draw")return botDrawDelayMs;
+      if(s.phase==="drop")return botDropDelayMs;
+      return deadlineCheckMs;
+    },
+  },
   automatic:state=>{
     const s=parseCacheta(state);
     if(s.phase==="over")return null;

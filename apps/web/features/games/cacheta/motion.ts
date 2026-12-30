@@ -12,7 +12,20 @@ function capture(board:HTMLElement){
     id:Number(el.dataset.slotCard),element:el,rect:relativeRect(el,bounds),
   }));
   const discard=snapshot(pile(board,"discard"));
-  return {stock:snapshot(pile(board,"stock")),discard,topArt:discard?cardFace(discard.element):null,vira:snapshot(pile(board,"vira")),cards,
+  const stock=snapshot(pile(board,"stock"));
+  const back=stock?cardFace(stock.element):null;
+  const opponents=new Map<number,{element:HTMLElement;rect:Rect}>();
+  for(const el of board.querySelectorAll<HTMLElement>("[data-ct-bot]")){
+    opponents.set(Number(el.dataset.ctBot),{element:el,rect:relativeRect(el,bounds)});
+  }
+  const seats=new Map<number,Rect>();
+  for(const el of board.querySelectorAll<HTMLElement>("[data-table-seat]")){
+    seats.set(Number(el.dataset.tableSeat),relativeRect(el,bounds));
+  }
+  const winCards=Array.from(board.querySelectorAll<HTMLElement>("[data-ct-win-card]"),el=>({
+    id:Number(el.dataset.ctWinCard),element:el,rect:relativeRect(el,bounds),
+  }));
+  return {stock,back,discard,topArt:discard?cardFace(discard.element):null,vira:snapshot(pile(board,"vira")),cards,opponents,seats,winCards,
     opponent:(seat:number)=>snapshot(board.querySelector<HTMLElement>(`[data-ct-bot="${seat}"]`))};
 }
 
@@ -57,9 +70,31 @@ export function useCachetaMotion(board:RefObject<HTMLElement|null>,s:CachetaView
   useTableTimeline(board,s.step,`${motion.scope??""}:${seat}:${s.round}`,motion,
     root=>({...capture(root),state:s}),
     (root,tl,prev,view)=>{
+      if(s.result?.win && s.result.winner!==null){
+        const winnerSeat=s.result.winner;
+        const winnerEl=root.querySelector<HTMLElement>(`[data-table-seat="${winnerSeat}"]`);
+        if(winnerEl)tl.fromTo(winnerEl,{y:0},{y:-8,duration:.2,repeat:1,yoyo:true,ease:"power2.out"},0);
+        if(!replay && prev && view.winCards.length>0){
+          const localWin=winnerSeat===seat && prev.cards.length>0;
+          const seatRect=prev.opponents.get(winnerSeat)?.rect ?? prev.seats.get(winnerSeat) ?? prev.discard?.rect ?? prev.stock?.rect;
+          const backArt=prev.back ?? view.back;
+          view.winCards.forEach((item,i)=>{
+            const face=cardFace(item.element);
+            if(!face)return;
+            const origin=localWin
+              ? prev.cards.find(c=>c.id===item.id)?.rect ?? seatRect
+              : seatRect;
+            if(!origin)return;
+            const at=i*.045;
+            flight(root,tl,origin,item.rect,face,localWin?null:backArt,at,.36,0);
+            reveal(tl,item.element,at+.36);
+          });
+        }
+        return;
+      }
       const stock=view.stock,discard=view.discard;
       if(!stock || !discard)return;
-      const back=cardFace(stock.element);
+      const back=view.back ?? prev?.back;
       if(!back)return;
       if(!prev){
         if(s.move!=="deal" || replay)return;
@@ -77,7 +112,7 @@ export function useCachetaMotion(board:RefObject<HTMLElement|null>,s:CachetaView
       release.current=null;
       const actor=before.turn;
       const local=actor===seat && before.hand.length>0;
-      const other=view.opponent(actor);
+      const other=view.opponent(actor) ?? prev.opponents.get(actor) ?? null;
       if(s.move==="draw" && before.phase==="draw"){
         const source=s.tookVira!==before.tookVira?view.vira:s.stockCount===before.stockCount?discard:stock;
         const target=local?view.cards.find(c=>!before.hand.includes(c.id)):other;
@@ -104,10 +139,6 @@ export function useCachetaMotion(board:RefObject<HTMLElement|null>,s:CachetaView
         }
         flight(root,tl,source,discard.rect,face,local?null:back,0,duration,gesture?.angle??0);
         reveal(tl,discard.element,duration);
-      }
-      if(s.result?.win){
-        const winner=root.querySelector<HTMLElement>(`[data-table-seat="${s.result.winner}"]`);
-        if(winner)tl.fromTo(winner,{y:0},{y:-8,duration:.2,repeat:1,yoyo:true,ease:"power2.out"});
       }
     },onAnimating,true,!replay);
   return release;

@@ -1,4 +1,5 @@
 import { cachetaLabel, wildFaces, type CachetaView } from "@croebet/shared";
+import { ProfileLink } from "@/features/profile/profile-link";
 import type { GameHistoryEntry } from "../game-history";
 import { playerProfile } from "../player-name";
 import { Face } from "./card";
@@ -67,6 +68,33 @@ export function cachetaHistory(
 
     if (rest === " comprou a vira." && roundVira !== undefined) {
       return { message: `${player.name} comprou a vira`, player, card: renderCard(roundVira) };
+    }
+
+    const win = rest.match(/^ bateu com (9|10) · (.+)$/);
+    if (win) {
+      const rawGroups = win[2].split(" / ").map(group => group.split(" ").map(label => cardsByLabel.get(label)));
+      if (rawGroups.every(group => group.length > 0 && group.every(id => id !== undefined))) {
+        const groups = rawGroups as number[][];
+        return {
+          player,
+          message: (
+            <div className="grid gap-1.5">
+              <div><ProfileLink profile={player}>{player.name}</ProfileLink> bateu com {win[1]}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {groups.map((group, groupIndex) => (
+                  <div key={groupIndex} className="flex gap-0.5" aria-label={group.map(id => cachetaLabel(id)).join(" ")}>
+                    {group.map((id, cardIndex) => (
+                      <span key={`${groupIndex}-${cardIndex}-${id}`} className="relative block h-8 w-5 shrink-0 overflow-hidden rounded-sm">
+                        <Face id={id} wild={wilds.includes(id)} />
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ),
+        };
+      }
     }
 
     return { message: displayMessage, player };
