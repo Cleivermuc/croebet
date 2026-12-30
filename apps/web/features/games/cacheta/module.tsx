@@ -102,6 +102,9 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     {s.players.map((p,i)=><GamePlayerRow key={i} seat={i} profile={profile(i)} current={active(i)} inactive={!p.lives} bot={p.kind==="normal"}
       detail={flag(i)??(p.count+" cartas")} summary={lives(i)}/>)}
   </GamePlayersPanel>;
+  const result=s.result;
+  const showedWin=(i:number)=>!!result?.win && result.winner===i;
+  const showHand=!!current?.lives && !!s.hand.length && !replay && seat!==undefined && !showedWin(seat);
   const opponent=(i:number)=>{
     const p=s.players[i];
     return <PlayerSeat profile={profile(i)} seat={i} current={active(i)} turnHighlight="seat" inactive={!p.lives} summary={lives(i)}
@@ -111,7 +114,7 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
         {flag(i) && <Badge size="sm" variant="secondary" className="shrink-0 whitespace-nowrap">{flag(i)}</Badge>}
       </>}
       className={cn("max-w-full max-sm:[&_p]:text-xs",opponentCardWidth)}>
-      {p.lives>0 && <div className="flex items-center justify-center gap-2" aria-label={`${p.count} ${p.count===1?"carta":"cartas"}`}>
+      {p.lives>0 && p.count>0 && !showedWin(i) && <div className="flex items-center justify-center gap-2" aria-label={`${p.count} ${p.count===1?"carta":"cartas"}`}>
         <div aria-hidden className="flex shrink-0 [&>*+*]:-ml-[calc(var(--table-card-width)*0.65)]">
           {[0,1,2].map(k=><span data-ct-bot={k===1?i:undefined} className={cn("relative block shadow-sm",shape)} key={k}><Face/></span>)}
         </div>
@@ -119,7 +122,6 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
       </div>}
     </PlayerSeat>;
   };
-  const result=s.result;
   const winDisplay=result?.win && result.winner!==null && <div className="flex max-w-full flex-col items-center gap-2.5 rounded-panel bg-surface/90 p-3 shadow-lg ring-1 ring-contrast/10">
     <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
       <ProfileAvatar profile={profile(result.winner)} size="sm"/>
@@ -168,14 +170,14 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     <Button size="sm" variant="flat" className="px-2" onClick={()=>arrange([...cards].sort((a,b)=>rankOf(a)-rankOf(b)||suitOf(a)-suitOf(b)))}>Valor</Button>
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted" title="Cartas em jogos completos"><Check className="size-3.5 text-flip-green"/>{plan.coverage} de {cards.length}</span>
   </div>;
-  const hand=seat!==undefined && playing && <LocalPlayerSeat label="Cartas da sua vaga" regionClassName="min-w-0 max-w-full"
+  const hand=seat!==undefined && <LocalPlayerSeat label="Cartas da sua vaga" regionClassName="min-w-0 max-w-full"
     profile={profile(seat)} seat={seat} current={active(seat)} turnHighlight="seat" inactive={!current?.lives}
     identityClassName="flex-wrap justify-between gap-2 [&>div]:max-w-full px-2"
     identityBadge={<>{lives(seat)}{flag(seat) && <Badge size="sm" variant="secondary" className="shrink-0 whitespace-nowrap">{flag(seat)}</Badge>}</>}
-    summary={sortToolbar}
+    summary={playing?sortToolbar:undefined}
     className="mx-auto w-fit max-w-full max-sm:p-1.5">
-    <Hand state={s} cards={cards} arrange={arrange} selected={selected} choose={pick} plan={plan}
-      onDiscard={drop && !busy?(id)=>{captureSelection(id);discard(id);}:undefined}/>
+    {showHand?<Hand state={s} cards={cards} arrange={arrange} selected={playing?selected:null} choose={playing?pick:()=>{}} plan={plan}
+      onDiscard={drop && !busy?(id)=>{captureSelection(id);discard(id);}:undefined}/>:null}
   </LocalPlayerSeat>;
   const actions=<div className="flex flex-wrap items-center justify-center gap-2">
     {draw && <>
@@ -192,10 +194,10 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     {playing && current?.ready && s.phase!=="claim" && <Button variant="secondary" disabled={busy} onClick={()=>play({...base,type:"cacheta-withdraw"})}>Retirar aviso</Button>}
     {playing && s.canClaim && <Button disabled={busy} title="Se não bater, você fica queimado nesta rodada." onClick={()=>play({...base,type:"cacheta-claim"})}>Furar fila</Button>}
   </div>;
-  const table=<CardTable board={board} header={header} isReplay={replay} data-testid="cacheta-table" data-ct-live={playing || undefined} aria-label="Mesa de Cacheta"
+  const table=<CardTable board={board} header={header} isReplay={replay} data-testid="cacheta-table" data-ct-live={showHand || undefined} aria-label="Mesa de Cacheta"
     className="[&_[data-table-deck-count]]:text-[#f9f9f9] [&_[data-table-deck-count]]:text-[calc(var(--table-card-width)*0.54)] [&_[data-table-deck-count]]:tracking-[-0.05em] [&_[data-table-deck-count]]:font-[550] [&_[data-table-surface]]:[--table-card-width:clamp(3.5rem,min(8cqi,10.8dvh),5.5rem)] max-sm:data-[ct-live]:[&_[data-table-surface]]:top-[5.5rem] max-sm:data-[ct-live]:[&_[data-table-surface]]:bottom-[min(34dvh,18rem)] max-sm:data-[ct-live]:[&_[data-table-surface]]:[--table-card-width:clamp(2.15rem,11.25vw,3.4rem)] max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:pt-3 max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:pb-[calc(min(35dvh,18rem)-1.5rem)] max-sm:data-[ct-live]:[&_[data-table-playfield]>div]:gap-y-2"
     hand={hand} actionBar={{wide:replay,inlineStatus:true,status,children:controls??actions}}
-    table={{count:s.players.length,localSeat:playing?seat:undefined,center,centerSpace:<span className="h-48"/>,seat:opponent}}/>;
+    table={{count:s.players.length,localSeat:seat,center,centerSpace:<span className="h-48"/>,seat:opponent}}/>;
   const history=useMemo(()=>cachetaHistory(s,participants),[s,participants]);
   return header?<GameTableLayout aside={aside} history={history}>{notice}{table}</GameTableLayout>:table;
 }
