@@ -11,9 +11,10 @@ type Props={
   state:CachetaView; cards:number[]; arrange:(next:number[])=>void;
   plan:ReturnType<typeof solveCacheta>;
   selected:number|null; choose:(id:number|null)=>void;
+  onDiscard?:(id:number)=>void;
 };
 
-export function Hand({state,cards,arrange,plan,selected,choose}:Props){
+export function Hand({state,cards,arrange,plan,selected,choose,onDiscard}:Props){
   const row=useRef<HTMLDivElement>(null);
   const positions=useRef(new Map<number,{x:number;y:number}>());
   const wilds=wildFaces(state.vira,state.options);
@@ -79,7 +80,8 @@ export function Hand({state,cards,arrange,plan,selected,choose}:Props){
               if(!event.altKey || !["ArrowLeft","ArrowRight"].includes(event.key))return;
               event.preventDefault();move(id,i+(event.key==="ArrowLeft"?-1:1));
             }}
-            onClick={()=>choose(active?null:id)}>
+            onClick={()=>choose(active?null:id)}
+            onDoubleClick={()=>onDiscard?.(id)}>
             <Face id={id} wild={wild}/>
           </Button>
           {(group>=0 || pair) && <span className={cn("pointer-events-none absolute top-[calc(100%+5px)] right-[16%] left-[16%] h-[3px] rounded-[3px] @max-[35rem]:top-[calc(100%+3px)] @max-[35rem]:h-[2.5px]",markerColor)} data-group={group} aria-hidden/>}

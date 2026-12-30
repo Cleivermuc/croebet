@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { tableViewerSeat, type GamePresentation, type GameTableProps } from "../game-module";
 import { GameControls } from "../game-controls";
+import { GameActionPlayer } from "../game-action-bar";
 import { CancellationNotice } from "../match-cancellation";
 import { GameTableLayout } from "../game-table-layout";
 import { GamePlayerRow, GamePlayersPanel } from "../game-players-panel";
@@ -152,10 +153,11 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
   </div>;
   const win10=plan.wins.find(w=>w.discard===null);
   const win9=plan.wins.find(w=>w.discard!==null && selected===w.discard) ?? plan.wins.find(w=>w.discard!==null);
-  const title=result?(result.winner!==null?s.players[result.winner].name+" bateu com "+(result.win?.discard===null?10:9):result.reason==="tie"?"Empate sem perda":"Monte esgotado"):
-    s.phase==="claim"?"Disputa pelo descarte":draw?"Sua vez de comprar":drop?(selected===null?"Escolha uma carta":cachetaLabel(selected)+" selecionado"): "Vez de "+s.players[s.turn].name;
+  const playerLabel=(i:number)=><GameActionPlayer profile={profile(i)}/>;
+  const title=result?(result.winner!==null?<>{playerLabel(result.winner)} bateu com {result.win?.discard===null?10:9}</>:result.reason==="tie"?"Empate sem perda":"Monte esgotado"):
+    s.phase==="claim"?"Disputa pelo descarte":draw?"Sua vez de comprar":drop?(selected===null?"Escolha uma carta":cachetaLabel(selected)+" selecionado"): <>Vez de {playerLabel(s.turn)}</>;
   const status=<span className="inline-flex flex-wrap items-center justify-center gap-2">
-    {result?.win && result.winner!==null && <ProfileAvatar profile={profile(result.winner)} size="xs"/>}{title}
+    {title}
     {!replay && !controls && s.deadline>0 && <Clock deadline={s.deadline}/>}
   </span>;
   const sortToolbar=<div className="flex flex-wrap items-center justify-end gap-1 text-xs">
@@ -172,7 +174,8 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     identityBadge={<>{lives(seat)}{flag(seat) && <Badge size="sm" variant="secondary" className="shrink-0 whitespace-nowrap">{flag(seat)}</Badge>}</>}
     summary={sortToolbar}
     className="mx-auto w-fit max-w-full max-sm:p-1.5">
-    <Hand state={s} cards={cards} arrange={arrange} selected={selected} choose={pick} plan={plan}/>
+    <Hand state={s} cards={cards} arrange={arrange} selected={selected} choose={pick} plan={plan}
+      onDiscard={drop && !busy?(id)=>{captureSelection(id);discard(id);}:undefined}/>
   </LocalPlayerSeat>;
   const actions=<div className="flex flex-wrap items-center justify-center gap-2">
     {draw && <>
