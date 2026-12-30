@@ -146,12 +146,12 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     <Button size="sm" variant="flat" className="px-2" onClick={()=>arrange([...cards].sort((a,b)=>rankOf(a)-rankOf(b)||suitOf(a)-suitOf(b)))}>Valor</Button>
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted" title="Cartas em jogos completos"><Check className="size-3.5 text-flip-green"/>{plan.coverage} de {cards.length}</span>
   </div>;
-  const hand=seat!==undefined && playing && <LocalPlayerSeat label="Cartas da sua vaga" regionClassName="w-full min-w-0"
+  const hand=seat!==undefined && playing && <LocalPlayerSeat label="Cartas da sua vaga" regionClassName="min-w-0 max-w-full"
     profile={profile(seat)} seat={seat} current={active(seat)} turnHighlight="seat" inactive={!current?.lives}
-    identityClassName="flex-wrap justify-between gap-2 [&>div]:max-w-full"
+    identityClassName="flex-wrap justify-between gap-2 [&>div]:max-w-full px-2"
     identityBadge={<>{lives(seat)}{flag(seat) && <Badge size="sm" variant="secondary" className="shrink-0 whitespace-nowrap">{flag(seat)}</Badge>}</>}
     summary={sortToolbar}
-    className="mx-auto w-full max-w-full max-sm:p-1.5">
+    className="mx-auto w-fit max-w-full max-sm:p-1.5">
     <Hand state={s} cards={cards} arrange={arrange} selected={selected} choose={pick} plan={plan}/>
   </LocalPlayerSeat>;
   const actions=<div className="flex flex-wrap items-center justify-center gap-2">

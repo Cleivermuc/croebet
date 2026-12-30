@@ -31,7 +31,7 @@
 }
 .ct-row {display:flex;align-items:center;justify-content:center;gap:clamp(3px,.64cqi,6px);padding-bottom:11px}
 .ct-slot {
-  position:relative; width:min(9.3cqi,12dvh,5.45rem); aspect-ratio:2/3; flex:none;
+  position:relative; width:min(8.6cqi,12dvh,5.1rem); aspect-ratio:2/3; flex:none;
   border-radius:16% / 10.66%;touch-action:none;
 }
 .ct-slot .ct-card {

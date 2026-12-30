@@ -59,7 +59,7 @@ export function Hand({state,cards,arrange,plan,selected,choose}:Props){
     return ()=>host.removeEventListener("cacheta-sort",reorder);
   });
 
-  return <div className="@container w-full min-w-0 select-none pt-2">
+  return <div className="min-w-0 select-none pt-2">
     <div ref={row} role="group" aria-label="Sua mão. Arraste para organizar ou use Alt e as setas." className="ct-row">
       {cards.map((id,i)=>{
         const group=plan.groups.findIndex(g=>g.includes(id)), pair=plan.pairs.some(g=>g.includes(id));
