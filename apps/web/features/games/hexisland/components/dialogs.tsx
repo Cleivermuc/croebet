@@ -23,11 +23,11 @@ export function DiscardDialog({ view, need, busy, onSubmit }: { view: GameView; 
           <DialogTitle>Descartar {need} cartas</DialogTitle>
           <DialogDescription>Saiu um 7 e você tem mais de 7 cartas. Escolha as {need} que vão para o banco.</DialogDescription>
         </div>
-        {hand && <section aria-label="Recursos disponíveis" className="mb-4 rounded-xl bg-contrast/5 p-2">
+        {hand && <section aria-label="Recursos disponíveis" className="mb-4 rounded-panel bg-contrast/5 p-2">
           <h3 className="mb-2 text-xs font-semibold">Sua mão antes do descarte</h3>
           <ul className="grid grid-cols-5 gap-1">
             {RESOURCES.map(resource => (
-              <li key={resource} className="flex min-w-0 flex-col items-center rounded-lg bg-surface py-1.5">
+              <li key={resource} className="flex min-w-0 flex-col items-center rounded-panel bg-surface py-1.5">
                 <ResourceIcon resource={resource} size={22} />
                 <span className="text-muted text-[10px]">{skin.resources[resource].label}</span>
                 <span className="font-semibold tabular-nums">{hand[resource]}</span>

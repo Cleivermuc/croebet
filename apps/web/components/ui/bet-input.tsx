@@ -31,8 +31,8 @@ export function BetInput({ value, onValueChange, presets, label = "Valor da apos
   };
   return <div ref={root} className={cn("min-w-0 space-y-2", className)}>
     <Field htmlFor={id}>{label}</Field>
-    <div className="flex min-w-0 items-center rounded-lg border border-transparent bg-contrast/6 focus-within:border-field-border">
-      <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Diminuir aposta" disabled={disabled || current <= min} onClick={() => commit(Math.max(min, current - 1))}><Minus className="size-4" aria-hidden="true" /></Button>
+    <div className="flex min-w-0 items-center rounded-panel border border-transparent bg-contrast/6 focus-within:border-field-border">
+      <Button variant="ghost" size="icon" className="rounded-panel" aria-label="Diminuir aposta" disabled={disabled || current <= min} onClick={() => commit(Math.max(min, current - 1))}><Minus className="size-4" aria-hidden="true" /></Button>
       <Input id={id} type="number" inputMode="numeric" min={min} max={max} step={1} disabled={disabled}
         className="rounded-none border-0 bg-transparent px-1 text-center font-semibold tabular-nums focus-visible:border-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         value={draft ?? String(value)} aria-invalid={draft !== null && (draft.trim() === "" || !valid(Number(draft))) || undefined}
@@ -46,10 +46,10 @@ export function BetInput({ value, onValueChange, presets, label = "Valor da apos
           if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
           if (event.key === "Escape") { event.preventDefault(); setDraft(null); }
         }} />
-      <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Aumentar aposta" disabled={disabled || current >= max} onClick={() => commit(Math.min(max, current + 1))}><Plus className="size-4" aria-hidden="true" /></Button>
+      <Button variant="ghost" size="icon" className="rounded-panel" aria-label="Aumentar aposta" disabled={disabled || current >= max} onClick={() => commit(Math.min(max, current + 1))}><Plus className="size-4" aria-hidden="true" /></Button>
     </div>
     <div className="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-2" role="group" aria-label="Valores de aposta sugeridos">
-      {[...new Set(presets)].filter(valid).map(amount => <Button key={amount} variant={amount === value ? "default" : "secondary"} className="min-h-11 rounded-lg px-1 py-2 tabular-nums" disabled={disabled} aria-label={`Apostar ${amount} Croins`} aria-pressed={amount === value} onClick={() => commit(amount)}>{amount}</Button>)}
+      {[...new Set(presets)].filter(valid).map(amount => <Button key={amount} variant={amount === value ? "default" : "secondary"} className="min-h-11 rounded-panel px-1 py-2 tabular-nums" disabled={disabled} aria-label={`Apostar ${amount} Croins`} aria-pressed={amount === value} onClick={() => commit(amount)}>{amount}</Button>)}
     </div>
   </div>;
 }

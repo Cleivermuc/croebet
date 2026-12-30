@@ -173,7 +173,11 @@
   );
   --text-shadow-cover: 0 0.125rem 0.5rem var(--cover);
 
-  --radius-panel: 1rem;
+  --radius-panel: 1.5rem;
+}
+
+@utility corner-squircle {
+  corner-shape: squircle;
 }
 
 :root {

@@ -57,16 +57,16 @@ export function GameResult({ result, match }: { result: GameResultSummary; match
       {!result.teams && <div className="flex flex-wrap justify-center gap-3">{winners.map(player => <div className="relative" key={player.seat}><ProfileLink profile={identity(player)} className="block" aria-label={player.name}><ProfileAvatar profile={identity(player)} size="lg" /></ProfileLink><span className="pointer-events-none absolute -bottom-1 -left-1 grid size-6 place-items-center rounded-full bg-brand text-white"><Trophy className="size-3.5" aria-hidden="true" /></span></div>)}</div>}
       <DialogDescription className="text-lg text-foreground">{result.message ? result.message : result.teams ? <strong>{result.teamWinner ? `${result.teamWinner} venceu a partida!` : "Partida encerrada."}</strong> : <><span className="font-semibold">{winners.map((player, index) => <span key={player.seat}>{index > 0 && " e "}<ProfileLink profile={identity(player)}>{player.name}</ProfileLink></span>)}</span> {winners.length > 1 ? "venceram a partida!" : "venceu a partida!"}</>}</DialogDescription>
     </div>
-    <dl className={cn("grid grid-cols-2 divide-x divide-contrast/12 bg-contrast/6 rounded-2xl p-4 mb-4", !!match?.entryAmount && "grid-cols-3")}>
+    <dl className={cn("grid grid-cols-2 divide-x divide-contrast/12 bg-contrast/6 rounded-panel p-4 mb-4", !!match?.entryAmount && "grid-cols-3")}>
       <div className="grid content-start justify-items-center gap-1 px-2 text-center"><dt className="flex items-center gap-2 text-sm text-muted">Duração</dt><dd className="font-semibold tabular-nums">{resultDuration(match?.durationSeconds)}</dd></div>
       <div className="grid content-start justify-items-center gap-1 px-2 text-center"><dt className="flex items-center gap-2 text-sm text-muted">Rodadas</dt><dd className="font-semibold tabular-nums">{result.round}</dd></div>
       {!!match?.entryAmount && <div className="grid content-start justify-items-center gap-1 px-2 text-center"><dt className="text-sm text-muted">Prêmio</dt><dd className="flex items-center gap-2 font-semibold tabular-nums">{match.potTotal.toLocaleString("pt-BR")} <CroinIcon /></dd></div>}
     </dl>
     {match?.activeDurationSeconds != null && <p className="mt-2 text-center text-xs text-muted">Em reprodução: {resultDuration(match.activeDurationSeconds)} · pausas descontadas</p>}
     {result.teams ? <ul className="grid gap-2">{result.teams.map(team => <li key={team.name}
-      className={cn("flex items-center justify-between rounded-lg px-3 py-2.5 text-sm", team.winner ? "bg-tertiary" : "bg-contrast/6")}>
+      className={cn("flex items-center justify-between rounded-panel px-3 py-2.5 text-sm", team.winner ? "bg-tertiary" : "bg-contrast/6")}>
         <span className="font-medium">{team.name}</span><span className="text-muted tabular-nums">{team.remaining} restantes</span>
-      </li>)}</ul> : <ol aria-label="Classificação final" className="grid bg-contrast/6 rounded-xl overflow-hidden">
+      </li>)}</ul> : <ol aria-label="Classificação final" className="grid bg-contrast/6 rounded-panel overflow-hidden">
       {standings.map(player => {
         const payout = match?.payouts.find(item => item.seat === player.seat);
         const received = payout && !payout.house ? payout.amount : 0;

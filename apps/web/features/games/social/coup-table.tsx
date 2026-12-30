@@ -233,7 +233,7 @@ export function formatCoupHistory(message: string, player?: string, variantCards
   };
 }
 
-const cardShape = "relative aspect-[586/888] w-(--table-card-width) shrink-0 flex flex-col justify-between items-center pt-4 overflow-hidden rounded-lg [perspective:700px]";
+const cardShape = "relative aspect-[586/888] w-(--table-card-width) shrink-0 flex flex-col justify-between items-center pt-4 overflow-hidden rounded-panel [perspective:700px]";
 const ownCardButtonShape = cn(cardShape, "p-0 disabled:opacity-100");
 const influenceBorder = "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-contrast/15";
 const cardBack = "/games/coup/card.webp";
@@ -553,7 +553,7 @@ export function CoupTable({ state, court, name, participants, ownSeat, playing, 
                         aria-labelledby={labelId} aria-describedby={`${labelId}-description`}
                         aria-pressed={targeted ? selected : undefined} onClick={run && (() => run())}
                         className={cn(
-                          "grid h-auto min-h-11 w-full grid-cols-[3rem_minmax(0,1fr)] items-start justify-start gap-2 overflow-hidden rounded-xl p-2 text-left text-foreground disabled:opacity-100",
+                          "grid h-auto min-h-11 w-full grid-cols-[3rem_minmax(0,1fr)] items-start justify-start gap-2 overflow-hidden rounded-panel p-2 text-left text-foreground disabled:opacity-100",
                           "@[47rem]/coup:grid-cols-[3rem_calc(var(--coup-guide-width)-4.5rem-2*var(--border-width-hairline))]",
                           "transition-[width,background-color,border-color] duration-300 ease-in-out motion-reduce:transition-none",
                           "enabled:cursor-pointer enabled:hover:border-contrast focus-visible:border-secondary",

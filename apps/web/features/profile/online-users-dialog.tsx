@@ -106,7 +106,7 @@ export function OnlineUsersAvatars({
         <Button
           variant="flat"
           size="sm"
-          className="min-h-9 rounded-lg px-1.5"
+          className="min-h-9 rounded-panel px-1.5"
           aria-label={
             count === null
               ? "Usuários online"
@@ -214,7 +214,7 @@ function OnlineUsersList({
                 <ProfileLink
                   profile={profile}
                   onNavigate={close}
-                  className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 hover:bg-contrast/6"
+                  className="flex min-w-0 items-center gap-3 rounded-panel px-2 py-2 hover:bg-contrast/6"
                 >
                   <ProfileAvatar
                     profile={profile}

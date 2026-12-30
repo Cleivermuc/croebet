@@ -149,7 +149,7 @@ export function AviadorGame({ initial }: { initial: AviadorState }) {
     <Card className="grid gap-3">
       <Heading className="text-lg">Seus voos</Heading>
       {!history.length ? <p className="text-sm text-muted">Nenhum voo ainda. A casa está esperando.</p>
-        : <ul className="grid max-h-[32rem] gap-2 overflow-y-auto" data-lenis-prevent>{history.map(round => <li key={round.id} className="grid grid-cols-3 items-center rounded-lg bg-contrast/6 px-3 py-2 text-sm tabular-nums">
+        : <ul className="grid max-h-[32rem] gap-2 overflow-y-auto" data-lenis-prevent>{history.map(round => <li key={round.id} className="grid grid-cols-3 items-center rounded-panel bg-contrast/6 px-3 py-2 text-sm tabular-nums">
           <span className="flex items-center gap-1.5"><CroinIcon />{formatBalance.format(round.stake)}</span>
           <span className="text-center text-muted">{round.status === "cashed" ? formatMultiplier(round.cashout) : "Caiu"}</span>
           <span className={cn("text-right font-semibold", net(round) < 0 ? "text-brand" : "text-tertiary")}>{signed(net(round))}</span>

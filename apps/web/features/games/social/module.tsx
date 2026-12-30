@@ -128,7 +128,7 @@ function TableChoices({ state, seat, busy, play }: { state: SocialView; seat: nu
       maxLength={180} onChange={event => setMessage(event.target.value)} />}
     {cards.length > 0 && <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]">
       {cards.map(choice => <Button variant="flat" key={choice.key}
-        className="grid w-full gap-0 rounded-lg p-0 text-foreground hover:ring-2 hover:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary disabled:opacity-60"
+        className="grid w-full gap-0 rounded-panel p-0 text-foreground hover:ring-2 hover:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary disabled:opacity-60"
         onClick={() => submit(choice)} disabled={busy || (!!choice.input && !message.trim())}>
         <DixitCard index={choice.art!} />
         <span className="block px-1 py-1.5 text-center text-xs">{choice.label}</span>
@@ -139,7 +139,7 @@ function TableChoices({ state, seat, busy, play }: { state: SocialView; seat: nu
         const vote = state.choices.find(choice => choice.art === image);
         return <li key={image}>
           <Button variant="flat" onClick={() => { if (vote) submit(vote); }} disabled={busy || !vote}
-            className="grid w-full gap-0 rounded-lg p-0 text-foreground enabled:hover:ring-2 enabled:hover:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary">
+            className="grid w-full gap-0 rounded-panel p-0 text-foreground enabled:hover:ring-2 enabled:hover:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary">
             <DixitCard index={image} />
             <span className="block px-1 py-1.5 text-center text-xs">{vote?.label ?? `Sua imagem ${index + 1}`}</span>
           </Button>
@@ -234,7 +234,7 @@ export function SocialBoard({ state, name, participants, ownSeat, playing = fals
             <DixitCard index={image} /><span className="block text-center text-xs text-muted">{index + 1}</span>
           </li>)}
         </ol>}
-        {ownSeat !== undefined && state.notes.length > 0 && <div aria-label="Informações privadas" className="grid gap-1 rounded-lg bg-contrast/6 p-3 text-sm">
+        {ownSeat !== undefined && state.notes.length > 0 && <div aria-label="Informações privadas" className="grid gap-1 rounded-panel bg-contrast/6 p-3 text-sm">
           {state.notes.map((note, index) => <p className="wrap-anywhere" key={index}>{note}</p>)}
         </div>}
         {ownSeat !== undefined && state.hand.length > 0 && !(hasChoices && state.choices.some(choice => choice.key.startsWith("card:"))) && <details className="text-sm">

@@ -30,7 +30,7 @@ export function TradeOffer({ view, busy, onRespond, onConfirm, onCancel }: {
   const canAccept = !!have && RESOURCES.every((r) => have[r] >= t.want[r]);
   const mineResp = view.viewer === null ? undefined : t.responses[view.viewer];
   return (
-    <section aria-label="Troca em aberto" className="rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
+    <section aria-label="Troca em aberto" className="rounded-panel border border-amber-400/60 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
       <div className="mb-2 font-semibold">{mine ? "Sua proposta" : `${name(t.from)} propõe`}</div>
       <div className="flex flex-wrap items-center gap-2">
         <Bundle r={t.give} /><ArrowRight className="size-4" /><Bundle r={t.want} />

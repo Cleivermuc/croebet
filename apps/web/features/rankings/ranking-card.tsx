@@ -67,7 +67,7 @@ export function RankingCard({ data: initialData, category, retry, period, monthH
     observer.observe(sentinel.current);
     return () => observer.disconnect();
   });
-  return <Card asChild className="@container flex h-[calc(100dvh-var(--header-height)-1rem)] min-h-0 flex-col overflow-hidden p-0 pb-4 rounded-xl"><section aria-labelledby={`ranking-${category}`}>
+  return <Card asChild className="@container flex h-[calc(100dvh-var(--header-height)-1rem)] min-h-0 flex-col overflow-hidden p-0 pb-4 rounded-panel"><section aria-labelledby={`ranking-${category}`}>
     <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 p-6">
       <Heading id={`ranking-${category}`} className="text-2xl font-medium leading-none @min-[26rem]:text-ranking-title">{title.split(" ").map(word => <span key={word} className="block">{word}</span>)}</Heading>
       {category !== "richest" && <nav aria-label={`Período de ${title}`} className="flex shrink-0 gap-2">{([['month','Este mês',monthHref],['all','Geral',allHref]] as const).map(([key,label,href]) => <Button key={key} asChild variant={key===period ? "secondary" : "ghost"} size="sm" className="min-h-9 px-2 text-sm font-medium @min-[26rem]:px-3"><Link href={href} aria-current={key===period ? "page" : undefined}>{label}</Link></Button>)}</nav>}
@@ -85,12 +85,12 @@ export function RankingCard({ data: initialData, category, retry, period, monthH
                   <span data-profile-name className="mx-auto block w-fit max-w-full truncate font-medium" title={item.displayName}>{item.displayName}{item.userId===data.own?.userId && <span className="ml-1 text-xs text-brand">Você</span>}</span>
                   <span id={`ranking-value-${category}-${item.userId}`} className="mt-2 block text-muted tabular-nums"><Amount item={item} category={category} /></span>
                 </div>
-                <span aria-hidden="true" className={cn("grid w-full place-items-center-top p-4 font-medium leading-none text-4xl text-white bg-linear-to-b from-contrast/12 to-contrast/0 rounded-t-lg",index === 0 ? "h-36" : index === 1 ? "h-28" : "h-22")}>{item.position}</span>
+                <span aria-hidden="true" className={cn("grid w-full place-items-center-top p-4 font-medium leading-none text-4xl text-white bg-linear-to-b from-contrast/12 to-contrast/0 rounded-t-panel",index === 0 ? "h-36" : index === 1 ? "h-28" : "h-22")}>{item.position}</span>
               </ProfileLink>
             </li>)}
           </ol>}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-contrast/6">
-          <div ref={scrollArea} role="region" aria-label={`Posições de ${title}`} tabIndex={0} data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-contrast/6">
+          <div ref={scrollArea} role="region" aria-label={`Posições de ${title}`} tabIndex={0} data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-panel">
           {listItems.length > 0 && <ol role="list" aria-label={`Classificação de ${title}`} start={4} className="divide-y divide-contrast/6">
             {listItems.map(item => <li key={item.userId} value={item.position} className="flex items-center gap-4 px-4 py-2 @min-[26rem]:gap-4">
               <span className="min-w-2.5 shrink-0 text-center text-sm font-medium text-muted tabular-nums" aria-hidden="true">{item.position}</span>

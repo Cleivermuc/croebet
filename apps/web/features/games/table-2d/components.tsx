@@ -33,7 +33,7 @@ type CardProps = Pick<ComponentProps<"span">, "children" | "className" | "title"
 export function GameCard({ label, className, onChoose, disabled, selected, inHand, stableHitbox, children, ...props }: CardProps) {
   const liftFace = inHand && stableHitbox;
   const liftCard = inHand && !liftFace;
-  const shape = cn("relative isolate block shrink-0 overflow-hidden rounded-lg select-none [perspective:700px]",
+  const shape = cn("relative isolate block shrink-0 overflow-hidden rounded-panel select-none [perspective:700px]",
     liftCard && handCardMotion, liftCard && selected && raisedHandCard, className,
     liftCard && !disabled && cn("overflow-visible", hoveredHandCard, handCardHoverHitbox),
     liftFace && "group/hand-card overflow-visible disabled:opacity-100");
@@ -116,7 +116,7 @@ export function SeatSpeech({ compact, side = "top", children, contentClassName }
     side === "right" && "inset-y-0 left-full w-max max-w-32 items-center",
   )}>
     {children && <div className={cn(
-      "relative grid min-w-0 w-max max-w-full rounded-xl bg-contrast/12 text-foreground backdrop-blur-xl motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0",
+      "relative grid min-w-0 w-max max-w-full rounded-panel bg-contrast/12 text-foreground backdrop-blur-xl motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0",
       compact ? "gap-1 p-2" : "gap-2 p-3",
       side === "top" && (compact ? "mb-1" : "mb-2"),
       side === "bottom" && (compact ? "mt-1" : "mt-2"),

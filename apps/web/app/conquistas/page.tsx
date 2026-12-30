@@ -35,7 +35,7 @@ export default async function Conquistas() {
         <section
           id="colecao"
           aria-labelledby="collection-title"
-          className="grid min-w-0 scroll-mt-(--header-height) gap-3"
+          className="grid min-w-0 scroll-mt-(--header-height) gap-4"
         >
           <div className="flex items-center justify-between">
             <h2 id="collection-title" className="font-semibold">
@@ -58,7 +58,7 @@ export default async function Conquistas() {
 
         <section
           aria-labelledby="achievement-progress-title"
-          className="grid min-w-0 gap-3"
+          className="grid min-w-0 gap-4"
         >
           <h2
             id="achievement-progress-title"

@@ -133,7 +133,7 @@ export function WordBank({ admin = false }: { admin?: boolean }) {
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!data && !error && <p role="status" className="text-sm text-muted">Carregando palavras…</p>}
     {data && tab === "words" && <ul aria-label="Palavras do banco" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {data.words.map(item => <li key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-contrast/8 bg-surface px-3 py-1">
+      {data.words.map(item => <li key={item.id} className="flex min-w-0 items-center gap-2 rounded-panel border border-contrast/8 bg-surface px-3 py-1">
         {admin && editing === item.id ? <form className="min-w-0 flex-1" onSubmit={event => {
             event.preventDefault();
             const word = String(new FormData(event.currentTarget).get("word"));
@@ -167,7 +167,7 @@ export function WordBank({ admin = false }: { admin?: boolean }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex-1 text-sm text-muted">{item.kind === "add" ? "Adição" : "Remoção"}</span><Badge variant="secondary">{statuses[item.status]}</Badge>
           </div>
-          <strong className="text-center text-lg wrap-anywhere bg-contrast/6 p-2 rounded-xl">{item.word}</strong>
+          <strong className="text-center text-lg wrap-anywhere bg-contrast/6 p-2 rounded-panel">{item.word}</strong>
           <div className="flex items-center gap-2 text-xs text-muted"><span>Sugerido por</span><ProfileAvatar profile={{ username: item.author, name: item.authorName ?? item.author ?? "Conta excluída", avatarUrl: item.authorAvatarUrl, equippedHatUrl: item.equippedHatUrl }} size="xs" className="shrink-0" /><span>{item.authorName ?? item.author ?? "Conta excluída"}</span></div>
         </div>
         <VoteRatio positive={item.positive} negative={item.negative} word={item.word} />

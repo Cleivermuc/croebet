@@ -32,7 +32,7 @@ export function PlayingCard({ card, flipped = false, compact = false, fluid = fa
       <div className={cn("relative size-full transition-transform duration-700 [transform-style:preserve-3d] motion-reduce:transition-none", flipped && "[transform:rotateY(180deg)]")}>
         <div aria-hidden={flipped} style={{ "--card-color": !compact && card.type === "chance" ? "var(--color-brand)" : `var(--color-flip-${color})` } as CSSProperties}
           className={cn("absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-flip-card shadow-md [backface-visibility:hidden] after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:[box-shadow:var(--inset-shadow-flip-card)]",
-            compact ? "rounded-md" : "rounded-[18cqi] text-(--card-color)",
+            compact ? "rounded-panel" : "rounded-[18cqi] text-(--card-color)",
             !compact && !numeric && "bg-(--card-color) text-white",
             compact && (numeric ? "text-(--card-color)" : "bg-(--card-color) text-white"),
             compact && card.type === "chance" && "bg-brand text-white",
@@ -60,7 +60,7 @@ export function PlayingCard({ card, flipped = false, compact = false, fluid = fa
             </svg>}
           </>}
         </div>
-        <div aria-hidden="true" className={cn("absolute inset-0 overflow-hidden bg-flip-card-back [box-shadow:var(--inset-shadow-flip-card)] [backface-visibility:hidden] [transform:rotateY(180deg)]", compact ? "rounded-md" : "rounded-[18cqi]")}>
+        <div aria-hidden="true" className={cn("absolute inset-0 overflow-hidden bg-flip-card-back [box-shadow:var(--inset-shadow-flip-card)] [backface-visibility:hidden] [transform:rotateY(180deg)]", compact ? "rounded-panel" : "rounded-[18cqi]")}>
           <span className={cn("absolute flex items-center justify-center bg-flip-card-inset overflow-hidden", compact ? "inset-1 rounded-sm" : "inset-2.5 rounded-[12cqi]")}>
             <span className={cn("rotate-12 font-bold leading-none text-contrast/6", compact ? "text-2xl" : "text-[120cqi]")}>7</span>
           </span>

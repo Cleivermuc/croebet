@@ -71,6 +71,7 @@ export function AccountMenu({
         </DropdownMenuTrigger>
       )}
       <DropdownMenuContent
+        className="w-56 max-w-[calc(100vw-2rem)]"
         side={sidebar ? "top" : "bottom"}
         align={sidebar ? "start" : "end"}
         onCloseAutoFocus={(event) => {
@@ -81,12 +82,36 @@ export function AccountMenu({
         }}
       >
         {username && (
-          <DropdownMenuItem asChild>
-            <Link href={`/perfil/${encodeURIComponent(username)}`}>
-              <UserRound className="size-4" aria-hidden="true" />
-              Perfil
-            </Link>
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem asChild className="p-1 focus:bg-transparent">
+              <Link
+                href={`/perfil/${encodeURIComponent(username)}`}
+                className="flex items-center gap-2 rounded-panel p-2 hover:bg-contrast/10 focus:bg-contrast/10"
+              >
+                <ProfileAvatar
+                  profile={{ ...profile, username }}
+                />
+
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {visibleName}
+                  </span>
+                  <span className="truncate text-xs text-muted">
+                    @{username}
+                  </span>
+                </span>
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+              <DropdownMenuItem asChild>
+                <Link href={`/perfil/${encodeURIComponent(username)}`}>
+                  <UserRound className="size-4" aria-hidden="true" />
+                  Perfil
+                </Link>
+              </DropdownMenuItem>
+          </>
         )}
         <DropdownMenuItem
           onSelect={() => {

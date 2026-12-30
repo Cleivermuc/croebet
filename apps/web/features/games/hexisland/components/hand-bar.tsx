@@ -10,7 +10,7 @@ export function HandBar({ view }: { view: GameView }) {
   return (
     <div data-hand-target={view.viewer} className="flex justify-center items-center gap-2" aria-label="Sua mão">
       {RESOURCES.map((r) => (
-        <div key={r} className="flex items-center gap-4 justify-center rounded-2xl bg-surface py-2 px-4" style={{ borderBottomColor: skin.resources[r].color, borderBottomWidth: 4 }}>
+        <div key={r} className="flex items-center gap-4 justify-center rounded-panel bg-surface py-2 px-4" style={{ borderBottomColor: skin.resources[r].color, borderBottomWidth: 4 }}>
           <ResourceIcon resource={r} size={40} />
           <span className="text-xl font-bold tabular-nums" data-testid={`hand-${r}`}>{me?.resources?.[r] ?? 0}</span>
         </div>
@@ -26,7 +26,7 @@ export function BankPanel({ view }: { view: GameView }) {
       <h2 className="text-sm font-medium">Banco</h2>
       <ul data-bank-target className="grid grid-cols-3 gap-1">
         {RESOURCES.map(resource => (
-          <li key={resource} className="flex items-center justify-center gap-2 rounded-md bg-contrast/6 p-2 text-sm font-semibold tabular-nums">
+          <li key={resource} className="flex items-center justify-center gap-2 rounded-panel bg-contrast/6 p-2 text-sm font-semibold tabular-nums">
             <ResourceIcon resource={resource} size={20} />
             <span className="sr-only">{skin.resources[resource].label}: </span>{view.bank[resource]}
           </li>

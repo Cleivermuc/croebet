@@ -908,7 +908,7 @@ export function LobbyScreen({
       {!connected && (
         <p
           role="status"
-          className="rounded-2xl bg-contrast/6 p-4 text-center text-sm text-muted"
+          className="rounded-panel bg-contrast/6 p-4 text-center text-sm text-muted"
         >
           Conectando às salas…
         </p>

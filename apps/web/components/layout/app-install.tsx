@@ -367,7 +367,7 @@ export function AppInstall() {
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute top-2 right-2 size-7 rounded-lg z-10"
+          className="absolute top-2 right-2 size-7 rounded-panel z-10"
           aria-label="Fechar sugestão de instalação"
           disabled={closing}
           onClick={dismiss}

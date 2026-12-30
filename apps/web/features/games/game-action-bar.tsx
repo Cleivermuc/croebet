@@ -361,7 +361,7 @@ export function GameShortcutButton({ shortcut, label, children, ...props }: Omit
         {children}
 
         {shortcut && (
-          <kbd aria-hidden="true" className="hidden sm:inline whitespace-nowrap bg-contrast/12 py-1 px-2 rounded-xl font-sans text-xs z-1 backdrop-blur-xl">
+          <kbd aria-hidden="true" className="hidden sm:inline whitespace-nowrap bg-contrast/12 py-1 px-2 rounded-panel font-sans text-xs z-1 backdrop-blur-xl">
             {shortcutLabel(shortcut)}
           </kbd>
         )}

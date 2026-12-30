@@ -58,7 +58,7 @@ export function ActiveMatchesMenu() {
                 imageUrl={getTurnAlertCoverUrl(item.game)}
                 name={item.gameName}
                 alt=""
-                className="size-14 shrink-0 rounded-md"
+                className="size-14 shrink-0 rounded-panel"
                 iconClassName="size-4"
               />
               Sua vez em {title}
@@ -105,14 +105,14 @@ export function ActiveMatchesMenu() {
   return <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
     <DropdownMenuTrigger asChild><Button variant="default" size="icon" className="relative bg-secondary" aria-label={`Minhas partidas (${items.length})`}>{icon}</Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-80 space-y-1 p-2 max-h-[min(32rem,70dvh)] overflow-y-auto">
-      {items.map(item => <div key={item.code} className="rounded-lg bg-contrast/4 p-2">
+      {items.map(item => <div key={item.code} className="rounded-panel bg-contrast/4 p-2">
       <DropdownMenuItem asChild>
         <Link href={destination(item)} prefetch={false} aria-current={currentCode === item.code ? "page" : undefined} className="gap-3">
           <GameCover
             imageUrl={getGameCoverUrl(item.game)}
             name={item.gameName}
             alt=""
-            className="size-10 shrink-0 rounded-md"
+            className="size-10 shrink-0 rounded-panel"
             iconClassName="size-5"
           />
           <span className="flex min-w-0 flex-1 flex-col gap-1">

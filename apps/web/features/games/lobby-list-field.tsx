@@ -286,7 +286,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                     setDropIndex(null);
                   }}
                   className={cn(
-                    "rounded-xl bg-contrast/6 py-1.5 pr-1.5 pl-2 text-sm transition-shadow",
+                    "rounded-panel bg-contrast/6 py-1.5 pr-1.5 pl-2 text-sm transition-shadow",
                     canDrag && "cursor-grab active:cursor-grabbing",
                     dragIndex === index && "opacity-45",
                     dropIndex === index && dragIndex !== null && dragIndex !== index && "ring-2 ring-brand/60",
@@ -313,7 +313,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                         <Button
                           variant="tertiary"
                           size="icon-sm"
-                          className="rounded-lg"
+                          className="rounded-panel"
                           aria-label="Confirmar edição"
                           onClick={confirmEdit}
                         >
@@ -322,7 +322,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="rounded-lg"
+                          className="rounded-panel"
                           aria-label="Cancelar edição"
                           onClick={cancelEdit}
                         >
@@ -339,7 +339,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Editar ${item}`}
                         onClick={() => startEdit(index)}
                       >
@@ -348,7 +348,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Mover ${item} para cima`}
                         disabled={index === 0 || editingIndex !== null}
                         onClick={() => move(index, index - 1)}
@@ -358,7 +358,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Mover ${item} para baixo`}
                         disabled={index === draft.length - 1 || editingIndex !== null}
                         onClick={() => move(index, index + 1)}
@@ -368,7 +368,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="rounded-lg"
+                        className="rounded-panel"
                         aria-label={`Remover ${item}`}
                         disabled={atMin}
                         onClick={() => remove(index)}
@@ -419,7 +419,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
               {savedLists.length > 0 && (
                 <ul className="grid gap-1.5">
                   {savedLists.map(list => (
-                    <li key={list.id} className="flex min-w-0 items-center gap-2 rounded-xl bg-contrast/6 py-1.5 pr-1.5 pl-3 text-sm">
+                    <li key={list.id} className="flex min-w-0 items-center gap-2 rounded-panel bg-contrast/6 py-1.5 pr-1.5 pl-3 text-sm">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{list.name}</span>
                         <span className="block text-xs text-muted">{list.items.length} {label.toLocaleLowerCase()}</span>
@@ -427,7 +427,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                       <Button variant="secondary" size="sm" aria-label={`Usar lista ${list.name}`} onClick={() => applyPreset(list)}>
                         Usar
                       </Button>
-                      <Button variant="ghost" size="icon-sm" className="rounded-lg" aria-label={`Excluir lista ${list.name}`} onClick={() => deletePreset(list)}>
+                      <Button variant="ghost" size="icon-sm" className="rounded-panel" aria-label={`Excluir lista ${list.name}`} onClick={() => deletePreset(list)}>
                         <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     </li>
@@ -444,7 +444,7 @@ export function LobbyListField({ label, rules, items, ideas, storage, disabled =
                 {visibleIdeas.map(idea => (
                   <li
                     key={idea.name}
-                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-contrast/6 p-2 pl-3 text-sm"
+                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-panel bg-contrast/6 p-2 pl-3 text-sm"
                   >
                     <span className="min-w-0 flex-1 wrap-anywhere">
                       {idea.name} <span className="text-muted">· {idea.by}</span>

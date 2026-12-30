@@ -28,7 +28,7 @@ import { WordCard } from "./word-card";
 
 const centeredBoard = "mx-auto w-full max-w-(--game-table-center-width)";
 const maxClueQuantity = clueQuantitySchema.options[0].maxValue ?? 9;
-const clueLabel = "rounded-xl bg-black/40";
+const clueLabel = "rounded-panel bg-black/40";
 
 function WaitingForClue({ view, members }: { view: CodenamesView; members: MatchParticipant[] }) {
   const masters = view.players.flatMap((person, seat) =>
@@ -73,7 +73,7 @@ export function CodenamesTeamPanel({ team, view, members, waitingTeams, waitingM
       {players.map(person => {
         const profile = playerProfile(members, person.seat, person.name);
         return <li key={person.seat} className="w-16 max-w-full">
-          <ProfileLink profile={profile} className="grid justify-items-center gap-0.5 rounded-lg focus-visible:outline-2"
+          <ProfileLink profile={profile} className="grid justify-items-center gap-0.5 rounded-panel focus-visible:outline-2"
             aria-label={profile.name} title={profile.name}>
             <ProfileAvatar profile={profile} size="md" />
             <span data-profile-name className="block w-fit max-w-full truncate text-center text-xs font-semibold">{profile.name}</span>
@@ -105,8 +105,8 @@ export function CodenamesTeamPanel({ team, view, members, waitingTeams, waitingM
     </li>
     <li className="flex justify-center">
       <GameCard label={remaining === undefined ? "Palavras restantes após iniciar" : `${remaining} palavras restantes`}
-        className={cn("flex h-20 w-36 items-center justify-center rounded-xl px-2 text-white shadow-sm", identityBackgrounds[team])}>
-        <span aria-hidden="true" className="absolute inset-2 -z-10 rounded-lg bg-black/16" />
+        className={cn("flex h-20 w-36 items-center justify-center rounded-panel px-2 text-white shadow-sm", identityBackgrounds[team])}>
+        <span aria-hidden="true" className="absolute inset-2 -z-10 rounded-panel bg-black/16" />
         <strong aria-hidden="true" className="text-5xl leading-none font-extrabold tabular-nums">{remaining ?? "—"}</strong>
       </GameCard>
     </li>

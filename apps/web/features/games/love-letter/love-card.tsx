@@ -31,13 +31,13 @@ export function LoveCard({ value, mode, small = false, compact = false, fill = f
   const artwork = value === undefined ? loveArtwork[mode].back : loveArtwork[mode].faces[value];
   const size = fill ? "absolute inset-0 size-full" : compact ? "relative w-11" : small ? "relative w-16" : "relative w-32 sm:w-36";
   if (artwork) return <span aria-hidden={decorative || undefined} className={cn(
-    "@container block shrink-0 aspect-[586/888] select-none", size, !fill && "rounded-xl",
+    "@container block shrink-0 aspect-[586/888] select-none", size, !fill && "rounded-panel",
   )}>
     <CardArtwork artwork={artwork} label={name ? `${value} · ${name}` : "Verso da carta"}
       valueClassName="top-[11.5%] left-[16%] h-[15%] w-[26%] rounded-none bg-[#470a15] font-serif text-[length:25cqw] leading-none font-normal text-[#ffd9cd]" />
   </span>;
   return (
-    <span aria-hidden={decorative || undefined} className={cn("flex shrink-0 flex-col items-center justify-between aspect-[586/888] border border-contrast/10 p-3 select-none", size, !fill && "rounded-xl", compact && "p-2 [&>span:first-child]:text-sm", name ? "bg-surface text-foreground" : "bg-brand/10 text-brand")}>
+    <span aria-hidden={decorative || undefined} className={cn("flex shrink-0 flex-col items-center justify-between aspect-[586/888] border border-contrast/10 p-3 select-none", size, !fill && "rounded-panel", compact && "p-2 [&>span:first-child]:text-sm", name ? "bg-surface text-foreground" : "bg-brand/10 text-brand")}>
       {name ? <><span className={cn("self-start font-semibold leading-none text-brand", small ? "text-lg" : "text-3xl")}>{value}</span><Icon aria-hidden className={small ? "size-5 text-brand" : "size-10 text-brand sm:size-12"} /><span className={cn("font-medium", small ? "sr-only" : "text-xs sm:text-sm")}>{name}</span></> : <><span /><Icon aria-hidden className={small ? "size-5" : "size-10"} /><span className="h-3" /></>}
     </span>
   );

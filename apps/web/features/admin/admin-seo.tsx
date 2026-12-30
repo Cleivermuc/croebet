@@ -90,7 +90,7 @@ export function AdminSeo({ initial }: { initial: SeoSettings }) {
     </div>
     <Card className="grid min-w-0 gap-2 sticky top-17">
       <p className="text-muted">Prévia</p>
-      <div className="border border-contrast/6 rounded-xl">
+      <div className="border border-contrast/6 rounded-panel">
         <div className="p-4">
           <p className="text-lg font-medium">{value.title}</p>
           <p className="text-sm text-muted">{value.description}</p>

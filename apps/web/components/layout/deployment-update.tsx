@@ -99,7 +99,7 @@ export function DeploymentUpdate() {
       className="pointer-events-none fixed inset-x-4 top-[calc(var(--header-height)+0.5rem)] z-50 mx-auto max-w-[26.25rem] border border-contrast/12 shadow-lg"
     >
       <div role="status" className="flex items-start gap-3">
-        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-contrast/6" aria-hidden="true">
+        <div className="grid size-10 shrink-0 place-items-center rounded-panel bg-contrast/6" aria-hidden="true">
           <Clock className={cn("col-start-1 row-start-1 size-4 text-muted motion-safe:transition-opacity", phase !== "scheduled" && "opacity-0")} />
           <LoaderCircle className={cn("col-start-1 row-start-1 size-4 text-secondary motion-safe:transition-opacity", phase === "switching" ? "motion-safe:animate-spin" : "opacity-0")} />
           <CircleCheck className={cn("col-start-1 row-start-1 size-4 text-tertiary motion-safe:transition-opacity", !available && phase !== "aborted" && "opacity-0")} />

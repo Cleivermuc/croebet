@@ -45,7 +45,7 @@ export function useCardMotion(board: RefObject<HTMLElement | null>, revision: nu
       if (move.kind === "shuffle") {
         const art = cardFace(deck);
         if (anchor && art) {
-          const piece = floatingPiece(table, art.cloneNode(true) as HTMLElement, start, "invisible overflow-hidden rounded-lg");
+          const piece = floatingPiece(table, art.cloneNode(true) as HTMLElement, start, "invisible overflow-hidden rounded-panel");
           if (piece) {
             timeline.set(piece, { visibility: "visible" }, offset);
             travelCard(timeline, piece, { x: start.left, y: start.top, rotation: 6 }, { x: deckRect.left, y: deckRect.top, rotation: 0 }, offset);
@@ -55,7 +55,7 @@ export function useCardMotion(board: RefObject<HTMLElement | null>, revision: nu
       } else if (move.kind === "collect" && origin) {
         const art = cardFace(deck);
         if (art) {
-          const piece = floatingPiece(table, art.cloneNode(true) as HTMLElement, start, "invisible overflow-hidden rounded-lg");
+          const piece = floatingPiece(table, art.cloneNode(true) as HTMLElement, start, "invisible overflow-hidden rounded-panel");
           if (piece) {
             piece.dataset.tableCollecting = "";
             timeline.set(piece, { visibility: "visible" }, offset);

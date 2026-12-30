@@ -48,7 +48,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
           </div>
           {data.totals.movements > 0 ? <>
             <div role="img" aria-label={data.buckets.map(entry => `${shortDay(entry.day)}: ${entry.movements} movimentações, ${formatBalance.format(entry.credits)} Croins recebidos e ${formatBalance.format(entry.debits)} retirados`).join("; ")} className="mt-6 flex h-44 items-end gap-1 border-b border-contrast/6 pb-2 sm:gap-2">
-              {data.buckets.map(entry => <div key={entry.day} className="flex h-full min-w-0 flex-1 items-end" title={`${shortDay(entry.day)} · ${entry.movements} movimentações`}><div className={cn("w-full rounded-t-sm", entry.movements ? "bg-brand" : "bg-contrast/6")} style={{ height: entry.movements ? `${entry.movements / maximum * 100}%` : "0.25rem" }} /></div>)}
+              {data.buckets.map(entry => <div key={entry.day} className="flex h-full min-w-0 flex-1 items-end" title={`${shortDay(entry.day)} · ${entry.movements} movimentações`}><div className={cn("w-full rounded-t-panel", entry.movements ? "bg-brand" : "bg-contrast/6")} style={{ height: entry.movements ? `${entry.movements / maximum * 100}%` : "0.25rem" }} /></div>)}
             </div>
             <div aria-hidden="true" className="mt-2 flex justify-between text-xs text-muted"><span>{shortDay(data.buckets[0].day)}</span>{data.days > 1 && <span>{shortDay(data.buckets.at(-1)!.day)}</span>}</div>
           </> : <div className="flex min-h-52 items-center justify-center text-center text-sm text-muted">Nenhuma movimentação registrada neste período.</div>}

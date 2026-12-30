@@ -98,7 +98,7 @@ function DixitCardPreview({ preview, onClose }: { preview: CardPreview; onClose:
           preview.trigger.focus({ preventScroll: true });
         }}>
         <Dialog.Title className="sr-only">{preview.label}</Dialog.Title>
-        <div className="w-[min(100%,calc((100dvh-7rem)*2/3))] rounded-xl [&>img]:origin-top-left">
+        <div className="w-[min(100%,calc((100dvh-7rem)*2/3))] rounded-panel [&>img]:origin-top-left">
           <Artwork card={preview.card} alt={preview.card.alt || preview.label} imageRef={mountImage} />
         </div>
         <Dialog.Close asChild>
@@ -302,7 +302,7 @@ export function DixitTable({ state, table, participants, ownSeat, busy, play, re
       if (source) setPreview({ card, label, cardKey, trigger, source });
     };
 
-    return <div data-dixit-card={cardKey} className={cn("group relative rounded-xl motion-safe:transition-transform",
+    return <div data-dixit-card={cardKey} className={cn("group relative rounded-panel motion-safe:transition-transform",
       pending && (editingClue ? "-translate-y-10" : "-translate-y-5"))}>
       <Button type="button" variant="flat" disabled={canSelect && busy} onClick={canSelect ? () => inGallery ? setVote(vote === index ? null : index) : selectCard(card.slot) : zoom}
         aria-label={canSelect ? `${inGallery ? "Selecionar voto" : "Selecionar"}: ${label}${card.alt ? `, ${card.alt}` : ""}` : `Ampliar ${label.toLowerCase()}`}
@@ -316,7 +316,7 @@ export function DixitTable({ state, table, participants, ownSeat, busy, play, re
       {canSelect && <Button type="button" size="icon" variant="secondary" aria-label={`Ampliar ${label.toLowerCase()}`}
         className="absolute right-1 bottom-1 size-8 bg-background/50 text-foreground [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100"
         onClick={zoom}><Maximize2 className="size-4" aria-hidden="true" /></Button>}
-      {inGallery && !revealed && card.own && <span className="pointer-events-none absolute bottom-2 left-2 rounded-xl bg-contrast/12 backdrop-blur-lg p-2 text-xs">Sua carta</span>}
+      {inGallery && !revealed && card.own && <span className="pointer-events-none absolute bottom-2 left-2 rounded-panel bg-contrast/12 backdrop-blur-lg p-2 text-xs">Sua carta</span>}
       {votes.length > 0 && <span role="group" aria-label={`${votes.length} ${votes.length === 1 ? "voto recebido" : "votos recebidos"}`}
         className={cn("pointer-events-none absolute top-2 right-2 min-w-6 rounded-full bg-black/70 px-1.5 py-0.5 text-center text-xs font-semibold text-white tabular-nums",
           reveal && badgeEntrance)}><span aria-hidden="true">{votes.length}</span></span>}
@@ -412,7 +412,7 @@ export function DixitTable({ state, table, participants, ownSeat, busy, play, re
         </div> : showPile && <div className="flex items-center justify-center -space-x-[clamp(2.5rem,10vw,5rem)] px-4 py-3"
           role="group" aria-label={submittedCount === 1 ? "Uma carta enviada" : `${submittedCount} cartas enviadas`}>
           {Array.from({ length: submittedCount }, (_, index) => <div key={index} data-dixit-card={`pile:${index}`} data-dixit-angle={index % 2 ? 4 : -4}
-            className="w-[clamp(4rem,15dvh,8rem)] min-w-0 -rotate-4 rounded-xl even:rotate-4">
+            className="w-[clamp(4rem,15dvh,8rem)] min-w-0 -rotate-4 rounded-panel even:rotate-4">
             {index === 0 && table.submittedClueCard
               ? <Artwork card={table.submittedClueCard} alt={table.submittedClueCard.alt || "Sua carta da pista"} />
               : <Image src={dixitCardBack} alt="" width={586} height={888} unoptimized draggable={false}
@@ -441,7 +441,7 @@ export function DixitTable({ state, table, participants, ownSeat, busy, play, re
             {handOpen ? <ChevronDown className="size-5" aria-hidden="true" /> : <>
               <span aria-hidden="true" className="flex h-[clamp(4.5rem,12dvh,7rem)] items-start justify-center -space-x-24 pt-3">
                 {table.hand.slice(0, 3).map((card, index) => <span key={card.slot} data-dixit-card={`hand:${card.slot}`} data-dixit-angle={(index - 1) * 8}
-                  className={cn("block w-32 rounded-xl shadow-lg", index === 1 ? "relative z-10" : "translate-y-3", index === 0 && "-rotate-8", index === 2 && "rotate-8")}>
+                  className={cn("block w-32 rounded-panel shadow-lg", index === 1 ? "relative z-10" : "translate-y-3", index === 0 && "-rotate-8", index === 2 && "rotate-8")}>
                   <Artwork card={card} alt="" />
                 </span>)}
               </span>

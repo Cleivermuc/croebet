@@ -47,10 +47,10 @@ export function HomeBanners() {
         )}
       </Banner>
       <Banner
-        className="bg-radial-[circle_at_center_right] from-quaternary to-surface justify-between inset-shadow-[0_0_4rem_0] inset-shadow-quaternary/50"
+        className="bg-radial-[circle_at_center_right] from-quaternary to-surface inset-shadow-[0_0_4rem_0] inset-shadow-quaternary/50"
         title={<>Resgate seu <br />bônus diário</>}
         titleClassName="text-foreground"
-        decoration={<div className="pointer-events-none absolute -bottom-16 left-[50%] w-[22rem] h-[25rem] -z-1">
+        decoration={<div className="pointer-events-none absolute -bottom-16 left-[50%] w-88 h-100 -z-1">
           <DecorativeBanner kind="crystal" className="h-full w-full" />
         </div>}
       >
@@ -65,7 +65,7 @@ export function HomeBanners() {
               <div className="flex items-center gap-2" role="timer">
                 {countdown.split(":").map((value, index) => (
                   <div key={index} className="flex items-center gap-2">
-                    <div className="flex min-w-16 flex-col items-center rounded-xl bg-contrast/6 pt-4 px-6 pb-3 backdrop-blur-3xl">
+                    <div className="flex min-w-16 flex-col items-center rounded-panel bg-contrast/6 pt-4 px-6 pb-3 backdrop-blur-3xl">
                       <span className="text-3xl font-semibold leading-none tabular-nums">
                         {value}
                       </span>

@@ -36,7 +36,7 @@ export function AdminUserBalance({ userId, balance }: { userId: string; balance:
       }}
     >
       <DialogTitle>Ajustar Croins</DialogTitle>
-      <div className="my-5 rounded-xl bg-contrast/6 p-4" aria-label="Saldo atual em Croins">
+      <div className="my-5 rounded-panel bg-contrast/6 p-4" aria-label="Saldo atual em Croins">
         <div className="text-xl font-semibold"><Balance value={balance} /></div>
       </div>
       <form

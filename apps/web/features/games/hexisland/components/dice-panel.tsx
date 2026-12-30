@@ -27,7 +27,7 @@ export function DicePanel({ dice, roller, onRoll, canRoll }: RollProps & { rolle
   return <Card role="region" aria-label="Dados" className="hidden justify-items-center gap-2 p-3 @3xl/game-table:grid">
     <div className="flex items-center gap-2" role="img" aria-label={dice ? `Dados: ${dice[0]} e ${dice[1]}` : "Dados ainda não rolados"}>
       {(dice ?? [null, null]).map((value, index) => (
-        <div key={index} aria-hidden="true" className="grid size-16 place-items-center rounded-2xl bg-contrast/5 text-2xl font-semibold text-muted">
+        <div key={index} aria-hidden="true" className="grid size-16 place-items-center rounded-panel bg-contrast/5 text-2xl font-semibold text-muted">
           {value === null ? "?" : <Die value={value} size={64} />}
         </div>
       ))}
