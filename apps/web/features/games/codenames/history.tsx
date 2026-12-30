@@ -25,7 +25,7 @@ export function codenamesHistory(view: CodenamesView, members: MatchParticipant[
       entries.push({
         message: <div className="grid gap-2">
           <div className={cn(bebasNeue.className, identityBackgrounds[team],
-            "flex items-center gap-1.5 rounded-md p-1 text-base leading-none font-normal text-black sm:text-lg")}>
+            "flex items-center gap-1.5 rounded-panel p-1 text-base leading-none font-normal text-black sm:text-lg")}>
             <span className="sr-only">{teamLabels[team]}</span>
             <ProfileLink profile={author} aria-label={author.name} className="shrink-0">
               <ProfileAvatar profile={author} size="sm" />

@@ -135,7 +135,7 @@ function Invitation({ invite, coverUrl, onDismiss }: { invite: Invite; coverUrl:
   return (
     <div className="relative space-y-3 p-4">
       <div className="flex items-center gap-3">
-        <GameCover imageUrl={coverUrl} name={invite.gameName} alt="" className="size-15 shrink-0 rounded-md" iconClassName="size-6" />
+        <GameCover imageUrl={coverUrl} name={invite.gameName} alt="" className="size-15 shrink-0 rounded-panel" iconClassName="size-6" />
         <div className={onDismiss ? "min-w-0 pe-7" : "min-w-0"}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="min-w-0 break-words text-base font-semibold">{invite.gameName}</p>

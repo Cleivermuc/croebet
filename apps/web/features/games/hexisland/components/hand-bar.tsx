@@ -26,7 +26,7 @@ export function BankPanel({ view }: { view: GameView }) {
       <h2 className="text-sm font-medium">Banco</h2>
       <ul data-bank-target className="grid grid-cols-3 gap-1">
         {RESOURCES.map(resource => (
-          <li key={resource} className="flex items-center justify-center gap-2 rounded-md bg-contrast/6 p-2 text-sm font-semibold tabular-nums">
+          <li key={resource} className="flex items-center justify-center gap-2 rounded-panel bg-contrast/6 p-2 text-sm font-semibold tabular-nums">
             <ResourceIcon resource={resource} size={20} />
             <span className="sr-only">{skin.resources[resource].label}: </span>{view.bank[resource]}
           </li>

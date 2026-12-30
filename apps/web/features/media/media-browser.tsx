@@ -460,7 +460,7 @@ export function MediaBrowser({ onSelect, onSelectMany, onDelete, folderNavigatio
       <Input ref={fileInput} type="file" multiple accept={mediaContentTypes.join(",")} aria-label="Enviar imagens" className="hidden" disabled={busy}
         onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void upload(files); }} />
       {uploadStatus.length > 0 && <div className="flex items-start gap-2">
-        <details className="min-w-0 flex-1 rounded-md border border-contrast/10 px-3 py-2 text-sm">
+        <details className="min-w-0 flex-1 rounded-panel border border-contrast/10 px-4 py-2 text-sm">
           <summary className="cursor-pointer">
             {uploadStatus.filter(item => item.status === "done").length} de {uploadStatus.length} enviadas
             {uploadStatus.some(item => item.status === "failed") && ` · ${uploadStatus.filter(item => item.status === "failed").length} com erro`}
@@ -558,7 +558,7 @@ export function MediaBrowser({ onSelect, onSelectMany, onDelete, folderNavigatio
             <p className="text-xs text-muted wrap-anywhere">{mediaFolderPath(folders ?? [], activeItem.folderId).map(folder => folder.name).join(" / ") || "Sem pasta"}</p>
             <label className="grid gap-2 text-sm">Título<Input value={title} disabled={busy} maxLength={160} onChange={event => setTitle(event.target.value)} /></label>
             <label className="grid gap-2 text-sm">Descrição
-              <Textarea className="min-h-20 w-full rounded-md border border-contrast/10 bg-transparent p-3 text-sm" disabled={busy}
+              <Textarea className="min-h-20 w-full rounded-panel border border-contrast/10 bg-transparent p-3 text-sm" disabled={busy}
                 value={description} maxLength={2000} onChange={event => setDescription(event.target.value)} />
             </label>
             <div><Button type="button" variant="ghost" size="sm" disabled={busy || (title === activeItem.title && description === activeItem.description)}

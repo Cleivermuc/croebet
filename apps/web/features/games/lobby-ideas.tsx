@@ -106,7 +106,7 @@ function LobbyIdeaNotice({
   return (
     <div role="alert" className="relative min-w-0 flex-1 space-y-3 p-4">
       <div className="flex items-center gap-3">
-        <GameCover imageUrl={coverUrl} name={item.gameName} alt="" className="size-15 shrink-0 rounded-md" iconClassName="size-6" />
+        <GameCover imageUrl={coverUrl} name={item.gameName} alt="" className="size-15 shrink-0 rounded-panel" iconClassName="size-6" />
         <div className="min-w-0 pe-7">
           <p className="min-w-0 break-words text-base font-semibold">{item.gameName}</p>
           <p className="mt-1 break-words text-sm text-muted">

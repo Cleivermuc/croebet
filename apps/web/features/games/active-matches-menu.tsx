@@ -58,7 +58,7 @@ export function ActiveMatchesMenu() {
                 imageUrl={getTurnAlertCoverUrl(item.game)}
                 name={item.gameName}
                 alt=""
-                className="size-14 shrink-0 rounded-md"
+                className="size-14 shrink-0 rounded-panel"
                 iconClassName="size-4"
               />
               Sua vez em {title}
@@ -112,7 +112,7 @@ export function ActiveMatchesMenu() {
             imageUrl={getGameCoverUrl(item.game)}
             name={item.gameName}
             alt=""
-            className="size-10 shrink-0 rounded-md"
+            className="size-10 shrink-0 rounded-panel"
             iconClassName="size-5"
           />
           <span className="flex min-w-0 flex-1 flex-col gap-1">

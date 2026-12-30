@@ -11,6 +11,7 @@ import {
 import { GameHistory, type GameHistoryEntry } from "./game-history";
 import { useStoredFlag } from "./use-stored-flag";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 const panelInteraction = "pointer-events-none group-hover/panel:pointer-events-auto group-focus-within/panel:pointer-events-auto";
 
@@ -170,12 +171,11 @@ export function GameTableLayout({
             </SidebarPanel>}
 
             {history && <SidebarPanel pinned={pinned} label="Espiar histórico" className={cn("flex min-h-0", fillViewport && pinned && "@max-3xl:shrink-0 @3xl:min-h-24")}>
-              <div
+              <Card
                 role="complementary"
                 aria-label="Histórico da partida"
                 className={cn(
                   "min-h-0 w-full overflow-y-auto overscroll-contain",
-                  "rounded-panel bg-surface p-4 text-xs leading-relaxed text-muted",
                   "max-h-[calc(100dvh-var(--header-height)-1rem)]",
                   "@3xl:max-h-none",
                   !pinned && panelInteraction,
@@ -184,7 +184,7 @@ export function GameTableLayout({
                 data-lenis-prevent
               >
                 <GameHistory entries={history} />
-              </div>
+              </Card>
             </SidebarPanel>}
           </div>
         </div>
