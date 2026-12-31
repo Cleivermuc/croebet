@@ -191,7 +191,7 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
       {win9 && <Button disabled={busy} onClick={()=>{captureSelection(win9.discard!);void play({...base,type:"cacheta-win",win:win9});}}>Bater 9 · sai {cachetaLabel(win9.discard!)}</Button>}
       {win10 && <Button disabled={busy} onClick={()=>play({...base,type:"cacheta-win",win:win10})}>Bater 10</Button>}
     </>}
-    {playing && s.canAnnounce && <Button variant="secondary" disabled={busy} onClick={()=>play({...base,type:"cacheta-announce"})}>Na boa</Button>}
+    {playing && s.canAnnounce && <Button variant="secondary" disabled={busy} onClick={()=>play({...base,type:"cacheta-announce"})}>Pifado</Button>}
     {playing && current?.ready && s.phase!=="claim" && <Button variant="secondary" disabled={busy} onClick={()=>play({...base,type:"cacheta-withdraw"})}>Retirar aviso</Button>}
     {playing && s.canClaim && <Button disabled={busy} title="Se não bater, você fica queimado nesta rodada." onClick={()=>play({...base,type:"cacheta-claim"})}>Furar fila</Button>}
   </div>;
