@@ -167,8 +167,8 @@ function respond(path: string, method: string, body: Record<string, unknown> = {
   if (upcoming?.moduleId === "codenames" && path === "/api/v1/matches/lobbies") return { status: 200, data: {
     items: [], joined: [], owned: null, active: null, continuousRooms: wordRoom ? [{ room: wordRoom, boardStatus: wordBoard?.status ?? null }] : [],
   } };
-  if((upcoming?.moduleId==="coup" || upcoming?.moduleId==="adedonha") && path==="/api/v1/matches")return {status:200,data:{items:[]}};
-  if((upcoming?.moduleId==="coup" || loveRoom?.game==="adedonha" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
+  if((upcoming?.moduleId==="coup" || upcoming?.moduleId==="adedonha" || loveRoom?.game==="cacheta") && path==="/api/v1/matches")return {status:200,data:{items:[]}};
+  if((upcoming?.moduleId==="coup" || loveRoom?.game==="adedonha" || loveRoom?.game==="cacheta" || loveRoom?.casual) && path==="/api/v1/matches/lobbies"){
     const lobby=loveRoom?.status==="lobby" && !loveRoom.development ? loveRoom : null;
     return {status:200,data:{items:lobby?[lobby]:[],joined:lobby?[lobby]:[],owned:lobby,active:null}};
   }
@@ -2319,6 +2319,38 @@ test("Cacheta explica cada opção da sala em um popover acessível por vez",asy
   await expect(popover).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(info("Ás")).toBeFocused();
+});
+
+test("Cacheta mostra vidas e regras em dois badges no cartão da sala",async({page})=>{
+  upcoming={...game,id:matchId,moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  loveRoom=lobbySchema.parse({
+    id:matchId,code:"ABCDEF654321",game:"cacheta",rulesVersion:1,version:1,status:"lobby",
+    state:null,capacity:5,hostId:id,beta:true,bots:0,onlyBots:false,
+    participants:[{userId:id,username:"Ana",displayName:"Ana",avatarUrl:null,seat:0}],
+    options:{...gameDefinitions.cacheta.defaults,lives:"5",claim:"all",natural:true,takeVira:true},
+  });
+
+  await page.goto("/jogos/cacheta");
+  const settings=page.locator('p[title="Sala de Ana"] + div');
+  await expect(settings.locator('[data-slot="badge"],[data-slot="button"]')).toHaveCount(2);
+
+  const lives=settings.getByText("5 vidas",{exact:true});
+  await expect(lives).toBeVisible();
+  expect(await lives.evaluate(element=>element.closest("button")!==null)).toBe(false);
+
+  const trigger=settings.getByRole("button",{name:"+4 regras"});
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const dialog=page.getByRole("dialog",{name:"Regras da sala"});
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "Curinga: Mesmo naipe",
+    "Furar fila: Todos",
+    "Permitir curinga como carta natural",
+    "Comprar a vira na primeira vez",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });
 
 function prepareSolo(){
