@@ -2260,6 +2260,67 @@ test("Cacheta recalcula a marcação dos jogos ao reorganizar a mão",async({pag
   await expect(marker(32)).toHaveCount(1);
 });
 
+test("Cacheta explica cada opção da sala em um popover acessível por vez",async({page})=>{
+  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  await page.goto("/jogos/cacheta");
+  await page.getByRole("button",{name:"Criar sala",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Configurar sala"});
+  const info=(label:string)=>dialog.getByRole("button",{name:`Informação sobre ${label}`,exact:true});
+  const triggers=dialog.getByRole("button",{name:/^Informação sobre /});
+  await expect(triggers).toHaveCount(16);
+  expect(await triggers.evaluateAll(elements=>elements.every(element=>{
+    const control=element.previousElementSibling;
+    const row=element.parentElement;
+    if(!control||!row)return false;
+    const rect=element.getBoundingClientRect();
+    return rect.left>=control.getBoundingClientRect().right
+      && Math.abs(rect.right-row.getBoundingClientRect().right)<1;
+  }))).toBe(true);
+  const lives=info("Vidas");
+  await expect(lives).toBeVisible();
+  await lives.focus();
+  await expect(lives).toBeFocused();
+  await page.keyboard.press("Enter");
+  const popover=page.getByRole("tooltip");
+  await expect(popover).toHaveCount(1);
+  await expect(popover).toBeVisible();
+  await expect(popover).toBeInViewport();
+  expect(await popover.evaluate(element=>{
+    const rect=element.getBoundingClientRect();
+    const top=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+    return top!==null&&element.contains(top);
+  })).toBe(true);
+  await expect(popover).toContainText("Vidas iniciais");
+  await expect(lives).toHaveAttribute("aria-expanded","true");
+  await popover.click();
+  await expect(popover).toHaveCount(1);
+  await expect(dialog).toBeVisible();
+  await info("Curinga").focus();
+  await page.keyboard.press("Enter");
+  await expect(popover).toHaveCount(1);
+  await expect(popover).toContainText("carta seguinte do mesmo naipe");
+  await expect(lives).toHaveAttribute("aria-expanded","false");
+  await expect(info("Curinga")).toHaveAttribute("aria-expanded","true");
+  await info("Curinga").click();
+  await expect(popover).toHaveCount(0);
+  await lives.click();
+  await expect(popover).toHaveCount(1);
+  await info("Ás").click();
+  await expect(popover).toHaveCount(1);
+  await expect(popover).toContainText("Onde o Ás pode entrar");
+  await expect(lives).toHaveAttribute("aria-expanded","false");
+  await expect(info("Ás")).toHaveAttribute("aria-expanded","true");
+  await dialog.getByRole("heading",{name:"Configurar sala"}).click();
+  await expect(popover).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await info("Ás").click();
+  await expect(popover).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(info("Ás")).toBeFocused();
+});
+
 function prepareSolo(){
  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"solo",slug:"solo",name:"Solo"};
  const red={id:"red5",kind:"number",number:5,color:"red"};

@@ -22,11 +22,13 @@ Na sua vez, compre do monte ou do topo do lixo. Descarte uma das dez cartas ou e
 
 Puxe uma carta do monte ou do lixo até a posição desejada. Arraste ou use Alt e as setas para reorganizar a mão. Para descartar, solte sobre o lixo, lance para cima em direção a ele ou selecione a carta e use o botão de descarte. Esc cancela o arraste. A ordenação é privada. **Organizar** coloca os jogos completos e os pares prováveis lado a lado. O número grande identifica o valor da carta. A cor acompanha o naipe no número e no símbolo. Paus é verde, espadas é azul, ouros é amarelo e copas é rosa. A estrela indica curinga. Os traços abaixo das cartas identificam os jogos e os pontos sugerem pares. Se houver várias saídas válidas, selecione a carta que quer deixar de fora e confira a indicada no botão de batida.
 
-O aviso **Na boa** é público, permite blefe por padrão e sai na compra seguinte. É possível retirá-lo antes da disputa. Sem blefe, o servidor procura uma carta teoricamente útil, sem consultar as mãos adversárias ou a ordem do monte. A regra não garante que a carta ainda esteja disponível.
+O aviso **Pifado** é público, permite blefe por padrão e sai na compra seguinte. É possível retirá-lo antes da disputa. Sem blefe, o servidor procura uma carta teoricamente útil, sem consultar as mãos adversárias ou a ordem do monte. A regra não garante que a carta ainda esteja disponível.
 
-**Furar fila** começa desligado. A sala pode aceitar todos os adversários ou exigir aviso prévio. Com a segunda opção mantenha **Na boa** ativo. A janela padrão é de quatro segundos. O pedido solicita ao servidor a melhor batida possível usando o descarte. O servidor resolve as tentativas juntas, primeiro por dez contra nove e depois por ordem de assento a partir do descarte. A sala também pode priorizar só a ordem ou empatar batidas do mesmo tipo sem perda. Uma tentativa inválida bloqueia novas tentativas de furar até a próxima rodada, sem afetar a vez normal.
+**Furar fila** começa desligado. A sala pode aceitar todos os adversários ou exigir aviso prévio. Com a segunda opção mantenha **Pifado** ativo. A janela padrão é de quatro segundos. O pedido solicita ao servidor a melhor batida possível usando o descarte. O servidor resolve as tentativas juntas, primeiro por dez contra nove e depois por ordem de assento a partir do descarte. A sala também pode priorizar só a ordem ou empatar batidas do mesmo tipo sem perda. Uma tentativa inválida bloqueia novas tentativas de furar até a próxima rodada, sem afetar a vez normal.
 
 Cada compra e descarte tem 60 segundos por padrão. Ao expirar, o servidor decide a ação e mantém o controle da vaga com a pessoa. Abandono transfere a vaga para um bot. Reconectar recupera a projeção atual, sem reiniciar prazos.
+
+No formulário de criação e edição da sala, cada opção tem um ícone de informação alinhado à direita que abre uma explicação sem fechar o diálogo. Os textos ficam em [`settings-help.ts`](../apps/web/features/games/cacheta/settings-help.ts) e resumem as regras aplicadas pelo motor; apenas uma explicação fica aberta por vez e Esc ou um clique fora a fecha.
 
 ## Integração
 

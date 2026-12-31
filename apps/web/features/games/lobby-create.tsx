@@ -1,18 +1,20 @@
 "use client";
 
-import { useId, type Dispatch, type SetStateAction } from "react";
+import { useId, useState, type Dispatch, type SetStateAction } from "react";
 import { Gamepad2, Minus, Plus, Trophy } from "lucide-react";
-import { gameOptionsForPlayers, gameOptionsSchema, maxGamePlayers, settingValue, visibleSettings, type Economy, type GameDefinition, type Lobby } from "@croebet/shared";
+import { cachetaOptionsSchema, gameOptionsForPlayers, gameOptionsSchema, maxGamePlayers, settingValue, visibleSettings, type Economy, type GameDefinition, type Lobby } from "@croebet/shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { BetInput } from "@/components/ui/bet-input";
 import { Field } from "@/components/ui/field";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/features/auth/session-context";
+import { cachetaSettingHelp } from "./cacheta/settings-help";
 import { LobbyListField } from "./lobby-list-field";
 
 type Choice = Partial<Lobby["options"] & { count: number }>;
@@ -66,6 +68,7 @@ export function LobbyCreateDialog({
 }) {
   const fieldId = useId();
   const { userId } = useSession();
+  const [openHelp, setOpenHelp] = useState<string | null>(null);
   const limit = Math.min(maxGamePlayers(definition, settings), playerLimit ?? Infinity);
   const canCreate = limit >= definition.minPlayers && capacity <= limit;
   const showCapacity = editing || !casual || definition.casual?.chooseCapacity;
@@ -73,10 +76,11 @@ export function LobbyCreateDialog({
     const options = gameOptionsForPlayers(definition, settings, count);
     onChange(options, count, entry, { ...options, count });
   };
-  return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
+  return <Dialog open={open} onOpenChange={next => { if (!busy) { setOpenHelp(null); onOpenChange(next); } }}>
     <DialogContent aria-describedby={undefined} className="w-[min(28rem,calc(100%-2rem))]">
       <DialogTitle>{editing ? "Editar partida" : "Configurar sala"}</DialogTitle>
-      <form className="mt-5 grid gap-4" onSubmit={event => { event.preventDefault(); if (editing) onOpenChange(false); else if (canCreate) {
+      <form className="mt-5 grid gap-4" onSubmit={event => { event.preventDefault(); if (editing) { setOpenHelp(null); onOpenChange(false); } else if (canCreate) {
+        setOpenHelp(null);
         const name = new FormData(event.currentTarget).get("name");
         onCreate(typeof name === "string" ? name : undefined);
       } }}>
@@ -106,11 +110,19 @@ export function LobbyCreateDialog({
           {visibleSettings(definition, settings).map(field => {
             const value = settingValue(settings, field.key);
             const change = (next: string | boolean | string[]) => {
+              setOpenHelp(null);
               const choice = { ...field.reset, [field.key]: next };
               const options = gameOptionsSchema.parse(definition.options.parse({ ...settings, ...choice }));
               const count = Math.min(capacity, definition.maxPlayers(options));
               onChange(options, count, entry, { ...choice, count });
             };
+            const help = definition.options === cachetaOptionsSchema
+              ? cachetaSettingHelp[field.key as keyof typeof cachetaSettingHelp]
+              : undefined;
+            const helpButton = help ? <InfoPopover label={field.label} open={openHelp === field.key}
+              onOpenChange={next => setOpenHelp(current => next ? field.key : current === field.key ? null : current)}>
+              {help}
+            </InfoPopover> : null;
             if (field.type === "list" && field.list) return <LobbyListField key={field.key} label={field.label} rules={field.list}
               items={Array.isArray(value) ? value : []} ideas={editing ? definition.ideas?.read(settings) ?? [] : []}
               storage={gameId && userId ? { gameId, fieldKey: field.key, userId } : undefined}
@@ -128,7 +140,9 @@ export function LobbyCreateDialog({
               }} />;
             if (field.presentation === "segmented") {
               return <fieldset key={field.key} className="min-w-0" aria-label={field.ariaLabel}>
-                <legend className="mb-2 text-sm font-semibold">{field.label}</legend>
+                <legend className="mb-2 flex w-full items-center justify-between gap-2 text-sm font-semibold">
+                  <span>{field.label}</span>{helpButton}
+                </legend>
                 <div className="inline-grid auto-cols-fr grid-flow-col gap-1 rounded-panel bg-contrast/6 p-1">
                   {field.choices?.map(choice => <label key={choice.value} className="relative cursor-pointer rounded-panel px-3 py-1.5 text-center text-sm font-semibold text-muted hover:text-foreground has-checked:bg-contrast/12 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-foreground">
                     <Radio name={`${fieldId}-${field.key}`}
@@ -139,11 +153,22 @@ export function LobbyCreateDialog({
               </fieldset>;
             }
             const descriptionId = field.description ? `${fieldId}-${field.key}-description` : undefined;
+            const control = field.type === "select"
+              ? <Select className="max-w-full" aria-label={field.ariaLabel ?? field.label} aria-describedby={descriptionId} value={String(value)} onChange={event => change(event.target.value)}>{field.choices?.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</Select>
+              : <Switch aria-label={field.label} aria-describedby={descriptionId} checked={value === true} onCheckedChange={change} />;
+            if (help) {
+              return <div key={field.key} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 text-sm font-semibold">
+                <span className="min-w-0">
+                  <span className="block">{field.label}</span>
+                  {field.description && <span id={descriptionId} className="mt-1 block font-normal text-muted">{field.description}</span>}
+                </span>
+                {control}
+                {helpButton}
+              </div>;
+            }
             return <Field key={field.key} className="grid-cols-[1fr_auto] items-center gap-4">
               <span>{field.label}{field.description && <span id={descriptionId} className="mt-1 block font-normal text-muted">{field.description}</span>}</span>
-              {field.type === "select"
-                ? <Select className="max-w-full" aria-label={field.ariaLabel ?? field.label} value={String(value)} onChange={event => change(event.target.value)}>{field.choices?.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</Select>
-                : <Switch aria-label={field.label} aria-describedby={descriptionId} checked={value === true} onCheckedChange={change} />}
+              {control}
             </Field>;
           })}
           {definition.continuous ? <Field>Nome da sala<Input name="name" defaultValue={"name" in settings ? settings.name : undefined}

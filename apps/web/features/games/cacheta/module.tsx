@@ -97,7 +97,7 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
   };
   const flag=(i:number)=>{
     const p=s.players[i];
-    return !p.lives?"Eliminado":p.burned?"Queimado":p.ready?"Na boa":null;
+    return !p.lives?"Eliminado":p.burned?"Queimado":p.ready?"Pifado":null;
   };
   const aside=<GamePlayersPanel>
     {s.players.map((p,i)=><GamePlayerRow key={i} seat={i} profile={profile(i)} current={active(i)} inactive={!p.lives} bot={p.kind==="normal"}

@@ -155,9 +155,9 @@ function play(s:State,a:CachetaAction,now:number){
   const p=s.players[a.seat];
   switch(a.type){
     case "cacheta-announce":
-      p.ready=true;log(s,p.name+" está na boa.");break;
+      p.ready=true;log(s,p.name+" está pifado.");break;
     case "cacheta-withdraw":
-      p.ready=false;p.withdrawn=s.step;log(s,p.name+" retirou o aviso de na boa.");break;
+      p.ready=false;p.withdrawn=s.step;log(s,p.name+" retirou o aviso de pifado.");break;
     case "cacheta-claim":
       s.claims.push(a.seat);break;
     case "cacheta-draw":{
@@ -179,7 +179,7 @@ function play(s:State,a:CachetaAction,now:number){
       s.move="drop";
       log(s,p.name+" descartou "+cachetaLabel(a.card)+".");
       if(p.kind==="normal" && solveCacheta(p.hand,s.vira,s.options).coverage>=6 && canAnnounce(s,a.seat)){
-        p.ready=true;log(s,p.name+" está na boa.");
+        p.ready=true;log(s,p.name+" está pifado.");
       }
       if(s.players.some((_,i)=>eligible(s,i))){
         phase(s,"claim",now);

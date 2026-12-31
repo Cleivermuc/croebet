@@ -108,7 +108,7 @@ test("Cacheta: concorrência por um só descarte, prioridade por regra e empate"
     if(winner===null)assert.deepEqual(end.players.map(p=>p.lives),[7,7,7,7]);
   }
 });
-test("Cacheta: na boa, queima e timeout não bloqueiam o turno regular",()=>{
+test("Cacheta: pifado, queima e timeout não bloqueiam o turno regular",()=>{
   let s=dispute();
   s=applyCacheta(s,action(s,{type:"cacheta-claim",seat:3}));
   s=applyCacheta(s,advance);

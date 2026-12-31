@@ -72,6 +72,8 @@ A apresentação exibe título, mensagens e campo de envio. As duas visualizaç�
 
 - `components/ui/tooltip.tsx` fornece o tooltip compartilhado, com provider global. No Skull, a quantidade de discos nas pilhas adversárias aparece nesse tooltip por hover ou foco, inclusive quando a revelação está desabilitada.
 
+- `components/ui/info-popover.tsx` é o botão de informação com explicação sob demanda, controlado pelo consumidor para permitir apenas um aberto por vez. Abre por clique ou teclado, mantém o foco no botão e fecha com novo clique, clique fora ou Esc sem acionar o diálogo que o contém; em telas com espaço, posiciona o texto ao lado do ícone para não cobrir a coluna de informações. Na sala de Cacheta, cada opção usa esse botão ao final da linha, com textos centralizados em `features/games/cacheta/settings-help.ts`.
+
 - `components/ui/avatar.tsx` aplica a sombra interna e controla seis tamanhos com a prop `size` (`2xs` 20 px, `xs` 24 px, `sm` 32 px, `md` 40 px por padrão, `lg` 56 px e `xl` 96 px). `UserAvatar` posiciona o chapéu equipado sobre a foto ou inicial e mantém o indicador online na borda inferior direita. Ambos podem passar da borda do círculo.
 
 - `components/ui/badge.tsx` oferece `size="sm"` para rótulos compactos. Omitir o tamanho usa as dimensões padrão.
