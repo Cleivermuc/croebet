@@ -11,6 +11,7 @@ const start=(n=3,options={},kind="human")=>createCacheta({
 const action=(s,data)=>({seat:s.turn,step:s.step,...data});
 const draw=(s,source="stock")=>applyCacheta(s,action(s,{type:"cacheta-draw",source}));
 const drop=(s,card)=>applyCacheta(s,action(s,{type:"cacheta-drop",card}));
+const dropAt=(s,card,now)=>applyCacheta(s,action(s,{type:"cacheta-drop",card}),now);
 const advance={type:"cacheta-advance"};
 function conserved(s){
   const all=[...s.stock,...s.discard,...s.players.flatMap(p=>p.hand),...s.tookVira?[]:[s.vira]];
@@ -108,9 +109,48 @@ test("Cacheta: concorrência por um só descarte, prioridade por regra e empate"
     if(winner===null)assert.deepEqual(end.players.map(p=>p.lives),[7,7,7,7]);
   }
 });
+test("Cacheta: a janela só espera quando alguém pode vencer com o descarte",()=>{
+  const now=1_000_000;
+  const noWin=[[0,5,10,15,20,25,30,35,40],[1,6,11,16,21,26,31,36,41]];
+  for(const n of [2,3]){
+    const s=start(n,{claim:"announced",seconds:"6",timer:"30"});
+    s.phase="drop";s.turn=0;
+    s.players[0].hand=[44,45,46,60,61,62,75,76,77,90];
+    for(const [index,p] of s.players.slice(1).entries()){
+      p.hand=[...noWin[index]];
+      p.ready=true;
+      assert.equal(solveCacheta([...p.hand,90],s.vira,s.options).wins.length,0);
+    }
+    const next=dropAt(s,90,now);
+    assert.equal(next.phase,"draw");
+    assert.equal(next.turn,1);
+    assert.equal(next.deadline,now+30_000);
+  }
+});
+test("Cacheta: jogador que acabou de jogar não disputa mesmo ficando pifado",()=>{
+  const now=1_000_000;
+  const s=start(3,{claim:"announced",seconds:"6",timer:"30"},"normal");
+  s.phase="drop";s.turn=0;
+  s.players[0].hand=[2,3,4,5,16,17,18,32,33,34];
+  assert.ok(solveCacheta(s.players[0].hand,s.vira,s.options).wins.some(win=>win.discard===null));
+  const opponents=[[52,57,62,67,72,77,82,87,97],[0,6,12,19,25,31,37,43,49]];
+  for(const [index,p] of s.players.slice(1).entries()){
+    p.hand=opponents[index];
+    p.ready=true;
+    assert.equal(solveCacheta([...p.hand,5],s.vira,s.options).wins.length,0);
+  }
+  const next=dropAt(s,5,now);
+  assert.equal(next.players[0].ready,true);
+  assert.equal(next.phase,"draw");
+  assert.equal(next.turn,1);
+  assert.equal(next.deadline,now+30_000);
+});
 test("Cacheta: pifado, queima e timeout não bloqueiam o turno regular",()=>{
   let s=dispute();
+  for(const seat of [1,2,3])assert.equal(projectCacheta(s,seat).canClaim,true);
+  const deadline=s.deadline;
   s=applyCacheta(s,action(s,{type:"cacheta-claim",seat:3}));
+  assert.equal(s.deadline,deadline);
   s=applyCacheta(s,advance);
   assert.equal(s.players[3].burned,true);
   assert.equal(s.players[3].lives,7);

@@ -115,6 +115,9 @@ function claimWin(s:State,seat:number){
   const hand=[...s.players[seat].hand,s.discard.at(-1)!];
   return solveCacheta(hand,s.vira,s.options).wins.find(win=>win.discard!==s.discard.at(-1));
 }
+function canWinClaim(s:State,seat:number){
+  return eligible(s,seat) && !!claimWin(s,seat);
+}
 function resolve(s:State,now:number){
   // Seat order is stable regardless of packet arrival order. Transfer exactly once.
   const attempts=order(s,s.turn).filter(i=>s.claims.includes(i));
@@ -181,10 +184,10 @@ function play(s:State,a:CachetaAction,now:number){
       if(p.kind==="normal" && solveCacheta(p.hand,s.vira,s.options).coverage>=6 && canAnnounce(s,a.seat)){
         p.ready=true;log(s,p.name+" está pifado.");
       }
-      if(s.players.some((_,i)=>eligible(s,i))){
+      if(s.players.some((_,i)=>canWinClaim(s,i))){
         phase(s,"claim",now);
         for(const [i,other] of s.players.entries()){
-          if(other.kind==="normal" && eligible(s,i) && claimWin(s,i))s.claims.push(i);
+          if(other.kind==="normal" && canWinClaim(s,i))s.claims.push(i);
         }
       }else nextTurn(s,now);
       break;
