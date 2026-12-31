@@ -13,6 +13,7 @@ import { CroinIcon } from "@/components/shared/croin-icon";
 import { useSession } from "@/features/auth/session-context";
 import { GameCover } from "@/features/games/game-cover";
 import { gameUrl } from "@/features/games/game-url";
+import { CachetaRoomBadges } from "@/features/games/cacheta/room-badges";
 import { changeLobby } from "@/features/games/match-api";
 import { useRoomLive } from "@/features/games/use-room-live";
 import { randomUUID } from "@/lib/uuid";
@@ -75,17 +76,21 @@ export function OpenMatches({ initialDirectory, games }: { initialDirectory: Lob
 
   if (rooms.length === 0) return null;
 
-  return <section className="mt-4" aria-labelledby="open-matches-title">
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 id="open-matches-title" className="text-2xl font-medium">Partidas abertas</h2>
+  return <section className="mt-8" aria-labelledby="open-matches-title">
+    <div className="mb-3 flex items-center justify-between gap-4">
+      <h2 id="open-matches-title" className="text-xl font-medium">Partidas abertas</h2>
       {rooms.length > 2 && <Button variant="ghost" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}>{expanded ? "Mostrar menos" : "Ver todas"}</Button>}
     </div>
-    {error && <p role="alert" className="mb-3 text-sm text-destructive">{error.message}</p>}
-    <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+    {error && <p role="alert" className="mb-2 text-sm text-destructive">{error.message}</p>}
+    <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(expanded ? rooms : rooms.slice(0, 2)).map(room => {
           const game = games.find(item => (item.moduleId ?? item.slug) === room.game)!;
           const joined = room.participants.some(person => person.userId === userId);
-          const badges = gameSettingBadges(getGameDefinition(room.game)!, room.options);
+          // Cacheta resume as regras em dois badges: vidas informativas e modal de regras.
+          const settings = room.game === "cacheta"
+            ? <CachetaRoomBadges options={room.options} />
+            : gameSettingBadges(getGameDefinition(room.game)!, room.options)
+                .map(badge => <Badge key={badge.label} variant={badge.variant}>{badge.label}</Badge>);
           return <li key={room.code} className="min-w-0" aria-label={`Sala de ${game.name}`}>
             <Card className="flex h-full min-w-0 items-center gap-4 overflow-x-auto p-2">
               <div className="flex shrink-0 items-center gap-4">
@@ -93,7 +98,7 @@ export function OpenMatches({ initialDirectory, games }: { initialDirectory: Lob
                 <div className="flex shrink-0 items-center gap-2">
                   <p className="max-w-24 truncate text-base font-semibold" title={game.name}>{game.name}</p>
                   {room.beta && <Badge>Beta</Badge>}
-                  {badges.map(badge => <Badge key={badge.label} variant={badge.variant}>{badge.label}</Badge>)}
+                  {settings}
                   {room.entryAmount > 0 && <span className="flex items-center gap-2 text-sm font-medium text-muted tabular-nums" title={`Entrada: ${room.entryAmount.toLocaleString("pt-BR")} Croins`}>
                     <span aria-hidden="true"><CroinIcon /></span>
                     <span className="sr-only">Entrada em Croins: </span>{room.entryAmount.toLocaleString("pt-BR")}
@@ -111,7 +116,7 @@ export function OpenMatches({ initialDirectory, games }: { initialDirectory: Lob
                   </li>;
                 })}
               </ul>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="flex shrink-0 items-center gap-4">
                 <span className="text-sm text-muted tabular-nums" aria-label={`${room.participants.length} de ${room.capacity} lugares ocupados`}>{room.participants.length} / {room.capacity}</span>
                 <Button variant={joined ? "secondary" : "default"} className={joined ? undefined : "bg-tertiary text-white"} disabled={!!busy || !sessionReady || !connected} onClick={() => void enter(room)}>
                   {busy === room.code ? "Entrando…" : joined ? "Voltar à sala" : room.entryAmount ? `Entrar · ${room.entryAmount.toLocaleString("pt-BR")} Croins` : "Entrar"}

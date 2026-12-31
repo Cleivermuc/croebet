@@ -1,11 +1,12 @@
-import { lobbySchema } from "@croebet/shared";
+import { gameDefinitions, lobbySchema } from "@croebet/shared";
 import { expect, test } from "@playwright/test";
-import { startPublicApi } from "../public-api-fixture";
+import { fixtureGames, startPublicApi } from "../public-api-fixture";
 import { fixtureUser, matchesFixture, matchUsers } from "../matches-api-fixture";
 
 let fixture: ReturnType<typeof matchesFixture>;
 let close: (() => Promise<void>) | undefined;
 const code = "AABBCCDDEEFF";
+const cacheta = { id: "93089d02-0b34-4b78-9d3e-f2679c190b71", slug: "cacheta", name: "Cacheta", description: "", enabled: true, imageUrl: null, version: 1 };
 test.beforeEach(async ({ context }) => {
   fixture = matchesFixture();
   const host = matchUsers[1];
@@ -15,7 +16,14 @@ test.beforeEach(async ({ context }) => {
     options: { mode: "classic", brutal: false }, entryAmount: 10,
     participants: [{ userId: host.id, username: host.username, displayName: host.displayName, avatarUrl: null, equippedHatUrl: "/croin.png", seat: 0 }],
   }), frames: [] });
-  close = await startPublicApi(fixtureUser, fixture.handler, fixture.attach);
+  close = await startPublicApi(fixtureUser, async (request, response) => {
+    if (new URL(request.url ?? "/", "http://fixture").pathname === "/api/v1/games") {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ items: [...fixtureGames, cacheta] }));
+      return true;
+    }
+    return fixture.handler(request, response);
+  }, fixture.attach);
   await context.addCookies([{ name: "croebet-session", value: "game-fixture-marco", url: "http://127.0.0.1:3100" }]);
 });
 test.afterEach(async ({ context }) => { try { await context.close(); } finally { await close?.(); } });
@@ -76,4 +84,32 @@ test("home oculta a seção quando não há salas elegíveis", async ({ page }) 
   ] });
   await page.reload();
   await expect(page.getByRole("region", { name: "Partidas abertas" })).toHaveCount(0);
+});
+
+test("home mostra vidas e regras em dois badges no card da sala de Cacheta", async ({ page }) => {
+  const host = matchUsers[1];
+  fixture.states.set(code, { room: lobbySchema.parse({
+    id: host.id, code, game: "cacheta", rulesVersion: 1, version: 1,
+    status: "lobby", state: null, hostId: host.id, capacity: 5,
+    options: { ...gameDefinitions.cacheta.defaults, claim: "all" }, entryAmount: 0,
+    participants: [{ userId: host.id, username: host.username, displayName: host.displayName, avatarUrl: null, seat: 0 }],
+  }), frames: [] });
+
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Partidas abertas" });
+  const row = section.locator('p[title="Cacheta"]').locator("xpath=..");
+  await expect(row.locator('[data-slot="badge"],[data-slot="button"]')).toHaveCount(2);
+
+  const lives = row.getByText("7 vidas", { exact: true });
+  await expect(lives).toBeVisible();
+  expect(await lives.evaluate(element => element.closest("button") !== null)).toBe(false);
+
+  const trigger = row.getByRole("button", { name: "+2 regras" });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Regras da sala" });
+  await expect(dialog.getByRole("listitem")).toHaveText(["Curinga: Mesmo naipe", "Furar fila: Todos"]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });

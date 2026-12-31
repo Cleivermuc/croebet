@@ -9,8 +9,8 @@ export default function Home() {
     <PageShell>
       <HomeBanners />
       <HomeOpenMatches />
-      <section className="mt-4 grid gap-4" aria-labelledby="games-title">
-        <h2 className="text-2xl font-medium" id="games-title">
+      <section className="mt-8 grid gap-4" aria-labelledby="games-title">
+        <h2 className="text-xl font-medium" id="games-title">
           Jogos
         </h2>
         <GameGrid sort="most-played" />

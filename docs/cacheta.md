@@ -30,7 +30,7 @@ Cada compra e descarte tem 60 segundos por padrão. Ao expirar, o servidor decid
 
 No formulário de criação e edição da sala, cada opção tem um ícone de informação alinhado à direita que abre uma explicação sem fechar o diálogo. Os textos ficam em [`settings-help.ts`](../apps/web/features/games/cacheta/settings-help.ts) e resumem as regras aplicadas pelo motor; apenas uma explicação fica aberta por vez e Esc ou um clique fora a fecha.
 
-No lobby, o cartão da sala traz dois badges em [`room-badges.tsx`](../apps/web/features/games/cacheta/room-badges.tsx): as vidas configuradas, apenas informativas, e **+N regras**, que abre um modal com as regras que a sala definiu fora do padrão, incluindo o curinga. As vidas ficam fora de N para não duplicar a informação. Sem nenhuma regra fora do padrão, o badge mostra **Sem regras** e o modal explica que só o padrão vale. O modal usa o mesmo diálogo dos demais cartões, com Esc e clique fora para fechar.
+No lobby e no card de **Partidas abertas** da home, o cartão da sala traz dois badges em [`room-badges.tsx`](../apps/web/features/games/cacheta/room-badges.tsx): as vidas configuradas, apenas informativas, e **+N regras**, que abre um modal com as regras que a sala definiu fora do padrão, incluindo o curinga. As vidas ficam fora de N para não duplicar a informação. Sem nenhuma regra fora do padrão, o badge mostra **Sem regras** e o modal explica que só o padrão vale. O modal usa o mesmo diálogo dos demais cartões, com Esc e clique fora para fechar.
 
 ## Integração
 

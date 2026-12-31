@@ -3,6 +3,10 @@ import { fixedMenuPages } from "@croebet/shared";
 
 // HTTP fixtures support both Server Components and browser requests. Account
 // state never comes from localStorage; each spec owns its fixture lifetime.
+const game = { id: "93089d02-0b34-4b78-9d3e-f2679c190b5c", slug: "flip7", name: "Flip da comunidade", description: "Texto cadastrado no painel para jogar com os amigos.", enabled: true, imageUrl: null, version: 1 };
+/** Base catalog; specs that need another game answer `/api/v1/games` with an extended list. */
+export const fixtureGames = [game];
+
 export async function startPublicApi(session: (request: IncomingMessage) => unknown, handler?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>, attach?: (server: Server) => () => void) {
   const main = Object.entries(fixedMenuPages).map(([fixed, item], index) => ({
     id: `93089d02-0b34-4b78-9d3e-f2679c190b${60 + index}`,
@@ -14,14 +18,13 @@ export async function startPublicApi(session: (request: IncomingMessage) => unkn
     published: true, status: "published", publishAt: null, authorId: null, authorName: null,
     showInMenu: false, version: 1, createdAt: null, updatedAt: null, publishedAt: null, lastEditedBy: null,
   };
-  const game = { id: "93089d02-0b34-4b78-9d3e-f2679c190b5c", slug: "flip7", name: "Flip da comunidade", description: "Texto cadastrado no painel para jogar com os amigos.", enabled: true, imageUrl: null, version: 1 };
   const server = createServer(async (request, response) => {
     if (handler && await handler(request, response)) return;
     const path = new URL(request.url ?? "/", "http://fixture").pathname;
     response.setHeader("content-type", "application/json");
     const body = path === "/api/v1/health/deployment" ? { notice: null } : path === "/api/v1/health/ready" ? { status: "ready" } : path === "/api/v1/matches" ? { items: [] } : path === "/api/v1/me" ? { user: session(request) }
       : path === "/api/v1/matches/lobbies" ? { items: [], joined: [], owned: null, active: null }
-      : path === "/api/v1/games" ? { items: [game] }
+      : path === "/api/v1/games" ? { items: fixtureGames }
       : path === "/api/v1/games/flip7" ? game
       : path === "/api/v1/navigation" ? { main, footer: [] }
       : path === "/api/v1/pages/sobre" ? about
