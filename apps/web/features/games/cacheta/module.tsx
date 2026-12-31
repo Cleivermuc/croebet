@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, Check, Clock3, Heart, WandSparkles } from 'lucide-react';
+import { ArrowUp10, Bot, Check, Clock3, Club, Heart, WandSparkles } from 'lucide-react';
 import {
   cachetaLabel,
   cachetaViewSchema,
@@ -55,11 +55,11 @@ function Clock({ deadline }: { deadline: number }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-xs tabular-nums text-muted',
+        'inline-flex items-center gap-2 text-sm tabular-nums text-muted',
         left !== null && left <= 5 && 'text-flip-red',
       )}
     >
-      <Clock3 className='size-3.5' />
+      <Clock3 className='size-4' />
       {left ?? '–'}s
     </span>
   );
@@ -444,18 +444,17 @@ export function CachetaTable({
   const sortToolbar = (
     <div className='flex flex-wrap items-center justify-end gap-1 text-xs'>
       <Button
-        size='sm'
+        size='icon-sm'
         variant='secondary'
-        className='gap-1 px-2'
+        className='px-2'
         onClick={() =>
           arrange([...plan.groups.flat(), ...plan.pairs.flat(), ...plan.loose])
         }
       >
-        <WandSparkles className='size-3.5' />
-        Organizar
+        <WandSparkles className='size-4' />
       </Button>
       <Button
-        size='sm'
+        size='icon-sm'
         variant='flat'
         className='px-2'
         onClick={() =>
@@ -466,10 +465,10 @@ export function CachetaTable({
           )
         }
       >
-        Naipe
+        <Club className='size-4' />
       </Button>
       <Button
-        size='sm'
+        size='icon-sm'
         variant='flat'
         className='px-2'
         onClick={() =>
@@ -480,13 +479,13 @@ export function CachetaTable({
           )
         }
       >
-        Valor
+        <ArrowUp10 className='size-4' />
       </Button>
       <span
-        className='inline-flex items-center gap-1 whitespace-nowrap text-muted'
+        className='inline-flex items-center gap-2 whitespace-nowrap bg-contrast/6 rounded-full p-2'
         title='Cartas em jogos completos'
       >
-        <Check className='size-3.5 text-flip-green' />
+        <Check className='size-4 text-tertiary' />
         {plan.coverage} de {cards.length}
       </span>
     </div>
@@ -597,7 +596,7 @@ export function CachetaTable({
       )}
       {playing && s.canAnnounce && (
         <Button
-          variant='secondary'
+          className='bg-quaternary'
           disabled={busy}
           onClick={() => play({ ...base, type: 'cacheta-announce' })}
         >

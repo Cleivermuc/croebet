@@ -70,7 +70,7 @@ export function Hand({state,cards,arrange,plan,selected,choose,onDiscard}:Props)
         const pair=group<0 && ungrouped.some(other=>other!==id && cachetaPair(id,other,state.options));
         const wild=wilds.includes(id%52), active=selected===id;
         const label=cachetaLabel(id)+(wild?", curinga":"")+(group>=0?", jogo "+(group+1):pair?", par possível":"");
-        const markerColor=group===0?"bg-[#51c997]":group===1?"bg-[#60bdef]":group===2?"bg-[#c38df5]":
+        const markerColor=group===0?"bg-brand":group===1?"bg-secondary":group===2?"bg-quaternary":
           "left-[calc(50%-8px)] right-auto w-4 bg-[radial-gradient(circle,#949494_1.4px,transparent_1.6px)] bg-[length:6px_3px] bg-center";
         return <div key={id} data-slot-card={id}
           className="group relative aspect-[2/3] w-[min(8.6cqi,12dvh,5.1rem)] flex-none touch-none rounded-[16%/10.66%] focus-within:z-[3] @max-[35rem]:w-full data-[held]:bg-surface data-[held]:outline-1 data-[held]:outline-dashed data-[held]:outline-[#8888] data-[held]:-outline-offset-1 data-[gap]:after:absolute data-[gap]:after:inset-[10%_auto_10%_-4px] data-[gap]:after:w-[3px] data-[gap]:after:rounded-[5px] data-[gap]:after:bg-brand data-[gap]:after:shadow-[0_0_8px_#ff2c67aa] data-[gap]:after:content-[''] data-[gap=end]:after:left-auto data-[gap=end]:after:right-[-4px]">

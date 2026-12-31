@@ -2260,6 +2260,29 @@ test("Cacheta recalcula a marcação dos jogos ao reorganizar a mão",async({pag
   await expect(marker(32)).toHaveCount(1);
 });
 
+test("Cacheta mantém a altura da barra de ações na disputa pelo descarte",async({page})=>{
+  const driver=gameDriver("cacheta"),options={...gameDefinitions.cacheta.defaults,announce:"off" as const};
+  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  const state=driver.create({setup:Array.from({length:5},(_,i)=>({name:"Pessoa "+i,kind:i?"normal":"human"})),options},"Ana") as {phase:string;deadline:number};
+  state.deadline=0;
+  const open=async()=>{
+    loveRoom=gameRoomSchema.parse({id:matchId,code:"ABCDEF654321",game:"cacheta",rulesVersion:1,version:2,capacity:5,
+      options,hostId:id,participants:[{userId:id,username:"Admin",displayName:"Ana",avatarUrl:null,seat:0}],
+      development:true,bots:4,onlyBots:false,status:"playing",state:{...driver.projectFor(state,0),turn:0}});
+    await page.goto("/jogos/cacheta?partida=ABCDEF654321&teste=1");
+    const panel=page.getByTestId("cacheta-table").locator("[data-game-action-panel]");
+    await expect(panel.getByRole("status")).toBeVisible();
+    return panel;
+  };
+  const withActions=await open();
+  await expect(withActions.getByRole("status")).toHaveText("Sua vez de comprar");
+  const withActionsHeight=(await withActions.boundingBox())!.height;
+  state.phase="claim";
+  const claim=await open();
+  await expect(claim.getByRole("status")).toHaveText("Disputa pelo descarte");
+  expect((await claim.boundingBox())!.height).toBe(withActionsHeight);
+});
+
 test("Cacheta explica cada opção da sala em um popover acessível por vez",async({page})=>{
   upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
   await page.goto("/jogos/cacheta");

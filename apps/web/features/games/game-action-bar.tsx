@@ -79,7 +79,9 @@ export function GameActionBar({ children, status, inlineStatus = false, inlineAc
                 inlineActions && "grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-1"
               )
             : cn(
-                "flex flex-wrap items-center justify-center p-2 [&:not(:has(button,summary))_h2]:p-2",
+                // 3.75rem is a default action button plus the panel padding, so the
+                // bar never shrinks when only the status is left.
+                "flex min-h-15 flex-wrap items-center justify-center p-2 [&:not(:has(button,summary))_h2]:p-2",
                 inlineStatus ? "gap-2" : "gap-4",
                 wide && "min-w-[min(36rem,100%)]"
               ),
