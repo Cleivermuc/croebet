@@ -1,6 +1,6 @@
 # Cacheta
 
-O módulo `cacheta` usa as salas gratuitas em Beta, permite adicionar bots pelo lobby (nível único, sem jogadores locais), mantém os controles de desenvolvimento com bots e o histórico do Croebet. Não aceita entrada em Croins, reentrada ou participação tardia. O resultado não entra nos rankings oficiais. Cachetão e Pif-Paf ficam fora deste módulo.
+Cacheta está fora do Beta. Novas salas podem ser gratuitas ou usar Croins, com entrada, pote e prêmio transacionais na API, e as partidas oficiais concluídas contam nos rankings de vitórias e derrotas. O módulo mantém os controles de desenvolvimento com bots e o histórico do Croebet. Não aceita reentrada ou participação tardia. Salas Beta criadas antes da saída do Beta preservam essa origem, continuam gratuitas e fora dos rankings. Cachetão e Pif-Paf ficam fora deste módulo.
 
 ## Mesa
 
@@ -34,7 +34,7 @@ No lobby e no card de **Partidas abertas** da home, o cartão da sala traz dois 
 
 ## Integração
 
-Aplique a migração incremental `apps/api/drizzle/0084_cacheta.sql` pelo fluxo normal de publicação, junto com a API e a web atualizadas. A migração preserva o conteúdo de um cadastro provisório compatível e não substitui um módulo já vinculado. Se houver conflito de slug ou histórico, revise o vínculo no catálogo. Para suspender novas entradas, desabilite o jogo no catálogo e preserve os registros das partidas.
+Aplique a migração incremental `apps/api/drizzle/0084_cacheta.sql` pelo fluxo normal de publicação, junto com a API e a web atualizadas. A migração preserva o conteúdo de um cadastro provisório compatível e não substitui um módulo já vinculado. Se houver conflito de slug ou histórico, revise o vínculo no catálogo. A saída do Beta e a liberação de Croins e rankings são definidas no registro compartilhado do jogo; não há migração adicional e as partidas Beta antigas permanecem identificadas e fora das estatísticas oficiais. Para suspender novas entradas, desabilite o jogo no catálogo e preserve os registros das partidas.
 
 A rota padrão é `/jogos/cacheta`. Com uma conta habilitada para desenvolvimento, selecione o modo de teste, configure o número de vagas e bots e inicie a sala. Os testes de integração exigem `TEST_DATABASE_URL` apontando exclusivamente para uma base marcada como `test`.
 

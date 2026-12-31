@@ -76,7 +76,9 @@ test("Cacheta: contrato do lobby e rejeição de comandos internos do cliente",(
   const def=gameDefinitions.cacheta;
   assert.equal(maxGamePlayers(def,rules),5);
   assert.throws(()=>gameOptionsForPlayers(def,rules,6));
-  assert.equal(def.croins,false);
+  assert.equal(def.beta,false);
+  assert.equal(def.croins,true);
+  assert.equal(def.ranked,true);
   assert.deepEqual(lobbySeatOptions("cacheta",{beta:true,development:false}),{localPlayers:false,botDifficulty:false});
   assert.equal(lobbySeatOptions("cacheta",{beta:false,development:false}),undefined);
   for(const field of def.settings){

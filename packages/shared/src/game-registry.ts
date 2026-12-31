@@ -83,7 +83,7 @@ export const gameDefinitions = {
   },
   cacheta: {
     options:cachetaOptionsSchema,action:cachetaActionSchema,view:cachetaViewSchema,defaults:cachetaDefaults,
-    developmentOnly:false,beta:true,betaLobbyBots:true,croins:false,ranked:false,replay:true,kickDuringPlay:false,
+    developmentOnly:false,beta:false,betaLobbyBots:true,croins:true,ranked:true,replay:true,kickDuringPlay:false,
     media:{card:true,turn:true},minPlayers:2,maxPlayers:()=>5,
     settings:[
       {key:"lives",label:"Vidas",type:"select",choices:["5","7","10"].map(value=>({value,label:value}))},

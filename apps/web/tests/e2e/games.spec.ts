@@ -2376,6 +2376,39 @@ test("Cacheta mostra vidas e regras em dois badges no cartão da sala",async({pa
   await expect(trigger).toBeFocused();
 });
 
+test("Cacheta abre sala oficial com entrada em Croins e ranking de vitórias",async({page})=>{
+  upcoming={...game,id:matchId,moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  sessionRole="user";
+  const code="ABCDEF654321";
+  let creation:Record<string,unknown>|undefined;
+  createRequest=input=>{
+    creation=input;
+    loveRoom=lobbySchema.parse({
+      game:"cacheta",options:input.options,capacity:input.capacity,entryAmount:input.entryAmount,
+      id:matchId,code,rulesVersion:1,version:1,status:"lobby",state:null,hostId:id,onlineUserIds:[id],
+      participants:[{userId:id,username:"Ana",displayName:"Ana",avatarUrl:null,seat:0}],
+      confirmedUserIds:input.entryAmount?[id]:[],
+    });
+    return loveRoom;
+  };
+  await page.goto("/jogos/cacheta");
+  await expect(page.getByText("Beta",{exact:true})).toHaveCount(0);
+  await expect(page.getByRole("list",{name:"Ranking de vitórias em Cacheta"})).toBeVisible();
+  await page.getByRole("button",{name:"Criar sala",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Configurar sala"});
+  await expect(dialog.getByRole("group",{name:"Modalidade"})).toHaveCount(0);
+  await expect(dialog.getByText("Este jogo ainda é beta. As partidas são gratuitas e não contam para os rankings oficiais.",{exact:true})).toHaveCount(0);
+  const betting=dialog.getByRole("switch",{name:"Jogar apostando"});
+  await expect(dialog.getByRole("group",{name:"Aposta da partida"})).toBeVisible();
+  await expect(betting).not.toBeChecked();
+  await betting.check();
+  await dialog.getByRole("button",{name:"Criar sala",exact:true}).click();
+  await expect(page).toHaveURL(`/jogos/cacheta?partida=${code}`);
+  expect(creation).toMatchObject({game:"cacheta",entryAmount:5,bots:0,onlyBots:false});
+  expect(creation).not.toHaveProperty("development");
+  await expect(page.getByText("Beta",{exact:true})).toHaveCount(0);
+});
+
 function prepareSolo(){
  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"solo",slug:"solo",name:"Solo"};
  const red={id:"red5",kind:"number",number:5,color:"red"};
