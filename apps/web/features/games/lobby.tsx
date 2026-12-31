@@ -57,6 +57,7 @@ import { InvitePlayers } from "./invite-players";
 import { KickPlayer } from "./kick-player";
 import { LobbyAside } from "./lobby-aside";
 import { LobbyCreateDialog } from "./lobby-create";
+import { CachetaRoomBadges } from "./cacheta/room-badges";
 import { playerName, playerProfile } from "./player-name";
 import {
   defaultGamePreferences,
@@ -99,6 +100,8 @@ function LobbySettings({ gameId, options, casual }: {
   casual?: boolean;
 }) {
   const categories = gameId === "adedonha" ? adedonhaOptionsSchema.safeParse(options).data?.categories : undefined;
+
+  if (gameId === "cacheta") return <CachetaRoomBadges options={options} />;
 
   return (
     <>
