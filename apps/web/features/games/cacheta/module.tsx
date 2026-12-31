@@ -238,7 +238,7 @@ export function CachetaTable({
         identityBadge={
           <>
             {p.kind === 'normal' && (
-              <Bot aria-label='Bot' className='size-3.5 shrink-0 text-muted' />
+              <Bot aria-label='Bot' className='size-4 shrink-0 text-muted' />
             )}
             {flag(i) && (
               <Badge
