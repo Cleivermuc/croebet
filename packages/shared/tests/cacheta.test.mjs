@@ -17,11 +17,32 @@ test("Cacheta: baralhos físicos, ás e limites de sequência",()=>{
 });
 test("Cacheta: trinca e extensões respeitam o quarto naipe",()=>{
   assert.ok(ok([6,19,32]));
-  assert.ok(ok([6,19,32,58,71]));
+  assert.ok(!ok([6,19,32,58,71]));
   assert.ok(!ok([6,19,58]));
   assert.ok(!ok([6,19,32,45]));
   assert.ok(ok([6,19,32,45],{fourthSuit:true}));
   assert.ok(!ok([6,19,32,58,71,84]));
+  assert.ok(!ok([6,19,32,58,71,84],{fourthSuit:true}));
+});
+test("Cacheta: naipes repetidos são rejeitados inclusive com curinga",()=>{
+  // 7♣ (6), 7♣ (58), 7♠ (19), 7♦ (32): dois 7♣ não formam jogo válido.
+  assert.ok(!ok([6,58,19,32]));
+  assert.ok(!ok([6,58,19,32],{fourthSuit:true}));
+  // Vira 6♥ (44) torna 7♥ (45) curinga; ele não compensa dois 7♣ naturais.
+  const wild={...rules,wild:"suit"};
+  assert.ok(!cachetaGroup([6,58,19,45],44,wild));
+  assert.ok(!ok([6,58,19,32,45],{fourthSuit:true}));
+  assert.ok(cachetaGroup([6,19,45],44,wild));
+  const hand=[6,58,19,45,0,1,2,3,4,51];
+  assert.ok(!validCachetaWin(hand,{groups:[[6,58,19,45],[0,1,2,3,4]],discard:51},44,wild));
+  const validHand=[6,19,45,0,1,2,3,4,5,51];
+  assert.ok(validCachetaWin(validHand,{groups:[[6,19,45],[0,1,2,3,4,5]],discard:51},44,wild));
+  // Cópias repetidas sem trinca válida não entram em nenhum jogo.
+  assert.deepEqual(solveCacheta([6,58,19,51],51,rules).groups,[]);
+  const repeated=solveCacheta([6,58,19,32,51],51,rules);
+  assert.equal(repeated.coverage,3);
+  assert.ok(repeated.groups.every(g=>g.length===3));
+  assert.ok(!(repeated.groups.flat().includes(6) && repeated.groups.flat().includes(58)));
 });
 test("Cacheta: identidade do curinga, passagem do rei e limite por grupo",()=>{
   assert.deepEqual(wildFaces(38,cachetaDefaults),[26]);
@@ -65,6 +86,19 @@ test("Cacheta: contrato do lobby e rejeição de comandos internos do cliente",(
   }
   assert.ok(!cachetaActionSchema.safeParse({type:"cacheta-advance"}).success);
   assert.ok(!cachetaActionSchema.safeParse({type:"cacheta-draw",step:1,seat:0,source:"stock",card:12}).success);
+});
+test("Cacheta: proximidade na mão desempata combinações com mesma cobertura",()=>{
+  // 5♣ (4), 6♣ (5), 7♣ (6) formam sequência; 7♣, 7♠ (19), 7♦ (32) formam trinca.
+  // K♥ (51) é apenas uma carta neutra que separa os grupos conforme a ordem visual.
+  const sequenceFirst=solveCacheta([4,5,6,51,19,32],51,rules);
+  assert.equal(sequenceFirst.coverage,3);
+  assert.deepEqual(sequenceFirst.groups,[[4,5,6]]);
+  const tripleFirst=solveCacheta([4,51,5,6,19,32],51,rules);
+  assert.equal(tripleFirst.coverage,3);
+  assert.deepEqual(tripleFirst.groups,[[6,19,32]]);
+  for(const plan of [sequenceFirst,tripleFirst]){
+    assert.ok(plan.groups.flat().every(id=>[4,5,6,19,32].includes(id)));
+  }
 });
 test("Cacheta: pares potenciais entre cartas soltas",()=>{
   // 2♠ (14), 3♠ (15), 3♦ (28): o par guloso é [2♠, 3♠], mas 3♦ também forma par potencial com 3♠.

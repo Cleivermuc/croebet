@@ -75,8 +75,9 @@ export function cachetaGroup(ids:number[], vira:number, rules:CachetaOptions):nu
   for(const joker of (!wilds.length || rules.natural ? [null,...wilds] : wilds)){
     const fixed=ids.filter(id=>id!==joker);
     if(ids.length<=5 && fixed.every(id=>rankOf(id)===rankOf(fixed[0]))){
-      const suits=new Set(fixed.map(suitOf)).size;
-      if(suits+Number(joker!==null)>=3 && (rules.fourthSuit || suits<=3))return [...fixed,...(joker===null?[]:[joker])];
+      const suits=new Set(fixed.map(suitOf)).size, total=suits+Number(joker!==null);
+      if(suits===fixed.length && total>=3 && total<=4 && (rules.fourthSuit || total<=3))
+        return [...fixed,...(joker===null?[]:[joker])];
     }
     if(!fixed.every(id=>suitOf(id)===suitOf(fixed[0])))continue;
     const byRank=new Map(fixed.map(id=>[rankOf(id),id]));
@@ -132,23 +133,30 @@ export function solveCacheta(hand:number[],vira:number,rules:CachetaOptions){
       }
     }
   }
+  const positions=new Map(hand.map((id,i)=>[id,i]));
+  const spread=(layout:number[][])=>layout.reduce((total,group)=>{
+    const slots=group.map(id=>positions.get(id)!);
+    return total+Math.max(...slots)-Math.min(...slots)-(slots.length-1);
+  },0);
   const layouts=new Map<number,number[][]>([[0,[]]]);
   for(const [mask,group] of groups){
     for(const [used,layout] of layouts){
-      if(!(used&mask) && !layouts.has(used|mask))layouts.set(used|mask,[...layout,group]);
+      if(used&mask)continue;
+      const next=[...layout,group], key=used|mask, current=layouts.get(key);
+      if(!current || spread(next)<spread(current))layouts.set(key,next);
     }
   }
   const free=(mask:number)=>hand.filter((_,i)=>!(mask&(1<<i)));
   const wins:CachetaWin[]=[];
-  let best=0, coverage=0;
+  let best=0, coverage=0, bestSpread=0;
   for(const [mask,layout] of layouts){
-    const count=layout.reduce((sum,g)=>sum+g.length,0);
-    if(count>coverage){coverage=count;best=mask;}
+    const count=layout.reduce((sum,g)=>sum+g.length,0), distance=spread(layout);
+    if(count>coverage || (count===coverage && distance<bestSpread)){coverage=count;best=mask;bestSpread=distance;}
     if(hand.length===10 && count>=9 && allowed(layout,count===10,rules)){
       wins.push({groups:layout,discard:free(mask)[0]??null});
     }
   }
-  wins.sort((a,b)=>Number(a.discard!==null)-Number(b.discard!==null));
+  wins.sort((a,b)=>Number(a.discard!==null)-Number(b.discard!==null) || spread(a.groups)-spread(b.groups));
   const ungrouped=free(best), n=ungrouped.length;
   const full=(1<<n)-1;
   const bestCount=new Int16Array(full+1);

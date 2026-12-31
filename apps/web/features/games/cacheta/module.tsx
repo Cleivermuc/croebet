@@ -46,7 +46,6 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
   const board=useRef<HTMLElement>(null);
   const [picked,pick]=useState<number|null>(null);
   const selected=picked!==null && s.hand.includes(picked)?picked:null;
-  const plan=useMemo(()=>solveCacheta(s.hand,s.vira,s.options),[s.hand,s.vira,s.options]);
   const wilds=wildFaces(s.vira,s.options);
   const current=seat===undefined?null:s.players[seat];
   const playing=!!current?.lives && !!s.hand.length && !s.result && !replay && !controls;
@@ -60,6 +59,8 @@ export function CachetaTable({state:s,seat,participants,busy,play,replay,header,
     cards.splice(insert?.step===s.step?insert.index:cards.length,0,...added);
     setOrder(cards);
   }
+  const layout=cards.join(",");
+  const plan=useMemo(()=>solveCacheta(layout?layout.split(",").map(Number):[],s.vira,s.options),[layout,s.vira,s.options]);
   const arrange=(next:number[])=>{
     if(next.some((id,i)=>cards[i]!==id)){setOrder(next);audio?.play("card");}
   };

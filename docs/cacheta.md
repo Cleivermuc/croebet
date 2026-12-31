@@ -13,7 +13,7 @@ Na sua vez, compre do monte ou do topo do lixo. Descarte uma das dez cartas ou e
 ## Jogos e vidas
 
 - Sequências têm pelo menos três cartas consecutivas do mesmo naipe. O ás pode ficar antes do dois ou depois do rei. Não liga rei e dois.
-- Trincas começam com três naipes diferentes de um valor. Quarta e quinta cartas repetem um desses naipes, salvo se a sala autorizar o quarto naipe.
+- Trincas usam cartas de um mesmo valor e naipes diferentes, no mínimo três. Sem o quarto naipe, o jogo admite até três naipes; com ele autorizado, admite o quarto. O curinga ocupa a vaga de um dos naipes.
 - Cada jogo admite uma substituição por curinga. Usar outro curinga como carta natural depende de configuração.
 - Na batida de nove, a décima carta vai para o lixo e os demais perdem uma vida. Na batida de dez, todas entram nos jogos, pelo menos um deles com quatro ou mais cartas, e os demais perdem duas vidas.
 - Cada participante começa com sete vidas por padrão. Quem chega a zero deixa de receber cartas. Vence a última pessoa com vidas.

@@ -2235,6 +2235,31 @@ test("Cacheta mostra somente a mão local e mantém organização fora do turno"
   await expect(page.locator("[data-ct-ghost]")).toHaveCount(0);
 });
 
+test("Cacheta recalcula a marcação dos jogos ao reorganizar a mão",async({page})=>{
+  const driver=gameDriver("cacheta"),options=gameDefinitions.cacheta.defaults;
+  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"cacheta",slug:"cacheta",name:"Cacheta"};
+  const state=driver.create({setup:Array.from({length:5},(_,i)=>({name:"Pessoa "+i,kind:i?"normal":"human"})),options},"Ana") as {vira:number;players:{hand:number[]}[]};
+  state.vira=51;
+  state.players[0].hand=[4,5,6,49,19,32,40,42,48];
+  const view=driver.projectFor(state,0);
+  loveRoom=gameRoomSchema.parse({id:matchId,code:"ABCDEF654321",game:"cacheta",rulesVersion:1,version:2,capacity:5,
+    options,hostId:id,participants:[{userId:id,username:"Admin",displayName:"Ana",avatarUrl:null,seat:0}],
+    development:true,bots:4,onlyBots:false,status:"playing",state:{...view,turn:1}});
+  await page.goto("/jogos/cacheta?partida=ABCDEF654321&teste=1");
+  const table=page.getByTestId("cacheta-table");
+  const marker=(id:number)=>table.locator(`[data-slot-card="${id}"] [data-group="0"]`);
+  await expect(marker(4)).toHaveCount(1);
+  await expect(marker(5)).toHaveCount(1);
+  await expect(marker(6)).toHaveCount(1);
+  await expect(marker(19)).toHaveCount(0);
+  await table.locator('[data-cacheta-card="49"]').press("Alt+ArrowLeft");
+  await expect(marker(4)).toHaveCount(0);
+  await expect(marker(5)).toHaveCount(0);
+  await expect(marker(6)).toHaveCount(1);
+  await expect(marker(19)).toHaveCount(1);
+  await expect(marker(32)).toHaveCount(1);
+});
+
 function prepareSolo(){
  upcoming={...game,id:"93089d02-0b34-4b78-9d3e-f2679c190b5e",moduleId:"solo",slug:"solo",name:"Solo"};
  const red={id:"red5",kind:"number",number:5,color:"red"};
