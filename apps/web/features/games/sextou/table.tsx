@@ -117,7 +117,7 @@ export function SextouTable({ game, room, viewerId, busy, controls, exit, play, 
   const standings = state.players.map((player, index) => ({ player, index })).sort((a, b) => a.player.score - b.player.score);
 
   const players = <GamePlayersPanel label="Jogadores da mesa" role="region"
-    className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1">
+    className="@max-3xl/game-table:[&>ul]:grid @max-3xl/game-table:[&>ul]:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] @max-3xl/game-table:[&>ul]:gap-1 @max-md/game-table:[&>ul>li:last-child:nth-child(odd)]:col-span-full">
     {state.players.map((player, index) => {
       const card = state.plays.find(item => item.seat === index)?.card;
       const acting = (state.phase === "resolve" || state.phase === "pay") && activePlay?.seat === index;

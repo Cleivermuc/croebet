@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { sextouRowCost, sextouRowLimit, type SextouView } from "@croebet/shared";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/features/profile/profile-link";
@@ -25,6 +25,18 @@ function shoutOf(state: SextouView) {
   return null;
 }
 
+/**
+ * Any number of cards, always centered. Wide tables use a single line and larger cards when there are fewer of them;
+ * phones split into two balanced lines, so 7 become 4 and 3. Sizes follow the window height, so the table fills large
+ * monitors and still fits short ones.
+ */
+function CardSpread({ label, count, className, children }: { label: string; count: number; className?: string; children: ReactNode }) {
+  const columns = count > 5 ? Math.ceil(count / 2) : count;
+  return <ul aria-label={label} style={{ "--columns": columns, "--count": count } as CSSProperties}
+    className={cn("mx-auto flex w-full max-w-[calc(var(--columns)*20%)] flex-wrap justify-center gap-y-2 @2xl:max-w-none",
+      "*:w-[calc(100%/var(--columns))] *:min-w-0 *:px-[3px] @2xl:*:w-[min(calc(100%/var(--count)),max(6rem,17dvh))]", className)}>{children}</ul>;
+}
+
 function Plays({ state, participants }: { state: SextouView; participants: Participants }) {
   const revealing = state.phase === "reveal";
   const [turned, setTurned] = useState(!revealing);
@@ -32,10 +44,10 @@ function Plays({ state, participants }: { state: SextouView; participants: Parti
     const flip = window.setTimeout(() => setTurned(true), revealing ? 800 : 0);
     return () => window.clearTimeout(flip);
   }, [revealing]);
-  return <ul aria-label="Cartas jogadas" className="grid grid-cols-5 gap-x-1.5 gap-y-2 @2xl:grid-cols-10">
+  return <CardSpread label="Cartas jogadas" count={state.plays.length}>
     {state.plays.map((play, index) => {
       const landed = play.row !== null, current = state.active === index;
-      return <li key={play.seat} data-sextou-play={play.seat} className={cn("min-w-0 text-center transition-opacity", landed && !current && "opacity-30")}>
+      return <li key={play.seat} data-sextou-play={play.seat} className={cn("text-center transition-opacity", landed && !current && "opacity-30")}>
         <span data-sextou-card={play.card} data-sextou-area="play"
           className={cn("block rounded-[12%/9%]", current && "outline-3 outline-offset-2 outline-brand")}>
           {turned ? <SextouCard key="face" card={play.card} className={revealing ? "motion-safe:animate-codenames-reveal" : undefined} />
@@ -47,7 +59,7 @@ function Plays({ state, participants }: { state: SextouView; participants: Parti
         </span>
       </li>;
     })}
-  </ul>;
+  </CardSpread>;
 }
 
 export function SextouBoard({ state, participants, seat, pick = null, hidden = false, disabled = false, onPick, onPay }: {
@@ -77,7 +89,7 @@ export function SextouBoard({ state, participants, seat, pick = null, hidden = f
         {state.rows.map((row, index) => {
           const cost = sextouRowCost(row);
           return <li key={index} aria-label={`Mesa ${index + 1}: ${row.length} de ${sextouRowLimit} cartas, ${billsLabel(cost)}`}
-            className={cn("relative mx-auto grid w-full max-w-2xl grid-cols-[repeat(6,minmax(0,1fr))_minmax(2.75rem,0.8fr)] items-center gap-1 rounded-panel bg-cover-krepinho p-1.5 text-white transition-colors",
+            className={cn("relative mx-auto grid w-full max-w-[max(28rem,78dvh)] grid-cols-[repeat(6,minmax(0,1fr))_minmax(2.75rem,0.8fr)] items-center gap-1 rounded-panel bg-cover-krepinho p-1.5 text-white transition-colors",
               landed?.row === index && "bg-[#8c1440]")}>
             {Array.from({ length: sextouRowLimit }, (_, slot) => {
               const card = row[slot], owner = card === undefined ? undefined : owners.get(card);
@@ -102,17 +114,17 @@ export function SextouBoard({ state, participants, seat, pick = null, hidden = f
       </ol>
       {shout && <div key={`${state.turn}:${state.active}`} role="status" className="pointer-events-none absolute inset-0 z-10 grid place-items-center motion-safe:animate-sextou-shout">
         <p className="-rotate-4 rounded-panel bg-brand px-6 pt-3 pb-3 text-center text-white">
-          <span className={cn(bebasNeue.className, "block text-6xl leading-none @md:text-8xl")}>{shout.title}</span>
+          <span className={cn(bebasNeue.className, "block text-6xl leading-none @md:text-8xl @7xl:text-9xl")}>{shout.title}</span>
           <span className="text-sm font-semibold">{shout.text}</span>
         </p>
       </div>}
     </div>
 
     {showPlays ? <Plays key={`${state.round}:${state.turn}`} state={state} participants={participants} />
-      : state.hand.length > 0 && (state.phase === "choose" || paying) ? <ul aria-label="Sua mão" className="grid grid-cols-5 gap-1.5 pt-1.5 @2xl:grid-cols-10">
+      : state.hand.length > 0 && (state.phase === "choose" || paying) ? <CardSpread label="Sua mão" count={state.hand.length} className="pt-1.5">
         {state.hand.map(card => {
           const marked = pick === card;
-          return <li key={card} className="min-w-0">
+          return <li key={card}>
             {hidden ? <SextouCardBack label="Carta escondida" />
               : <Button variant="flat" data-sextou-card={card} data-sextou-area="hand" aria-pressed={marked} aria-label={sextouCardLabel(card)}
                 disabled={disabled || !onPick || state.phase !== "choose"} onClick={() => onPick?.(card)}
@@ -122,6 +134,6 @@ export function SextouBoard({ state, participants, seat, pick = null, hidden = f
               </Button>}
           </li>;
         })}
-      </ul> : null}
+      </CardSpread> : null}
   </div>;
 }
